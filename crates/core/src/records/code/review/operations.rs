@@ -76,7 +76,8 @@ impl Records {
             .await
     }
 
-    /// Forgets the comments `sent` of a review, and with `is_whole` its summary too, because they are on GitHub now.
+    /// Forgets the comments `sent` of a review and its summary, because they are on GitHub now. Each is named with the
+    /// revision that was sent: what somebody changed on its way there stays, to be sent too.
     ///
     /// # Errors
     ///
@@ -84,10 +85,10 @@ impl Records {
     pub async fn review_sent(
         &self,
         at: ReviewAt,
-        sent: Vec<Id>,
-        is_whole: bool,
+        sent: Vec<(Id, u32)>,
+        summary: Option<u32>,
     ) -> Result<Review, RecordError> {
-        self.on_disk(move |store| store.review_sent(&at, &sent, is_whole))
+        self.on_disk(move |store| store.review_sent(&at, &sent, summary))
             .await
     }
 }

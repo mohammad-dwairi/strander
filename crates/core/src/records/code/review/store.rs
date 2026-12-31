@@ -148,12 +148,12 @@ impl Store {
         })
     }
 
-    /// Forgets the comments `sent`, and with `is_whole` the summary too: they are on GitHub now.
+    /// Forgets the comments `sent` and the summary, each when it still is at the revision that is on GitHub now.
     pub(super) fn review_sent(
         &self,
         at: &ReviewAt,
-        sent: &[Id],
-        is_whole: bool,
+        sent: &[(Id, u32)],
+        summary: Option<u32>,
     ) -> Result<Review, RecordError> {
         self.write_place(at.workspace, Some(at.project), |transaction, place| {
             codebase::check(transaction, at.project, at.codebase)?;
@@ -161,14 +161,17 @@ impl Store {
                 return whole(transaction, at);
             };
             let operation = place.begin(transaction, OffsetDateTime::now_utc())?;
-            for id in sent {
-                delete_comment(transaction, &operation, *id)?;
+            for comment in whole(transaction, at)?.comments {
+                if sent.contains(&(comment.id, comment.revision)) {
+                    delete_comment(transaction, &operation, comment.id)?;
+                }
             }
             let left = whole(transaction, at)?;
-            if is_whole && left.comments.is_empty() {
+            let is_summary_sent = summary == Some(left.revision);
+            if is_summary_sent && left.comments.is_empty() {
                 transaction.execute("DELETE FROM reviews WHERE id = ?1", [review])?;
                 operation.deleted_for_good(Record::Review, review)?;
-            } else if is_whole {
+            } else if is_summary_sent {
                 transaction.execute(
                     "UPDATE reviews SET revision = revision + 1, summary = '' WHERE id = ?1",
                     [review],
