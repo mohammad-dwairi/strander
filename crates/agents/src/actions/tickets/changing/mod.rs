@@ -2,18 +2,18 @@
 
 use schemars::JsonSchema;
 use serde::Deserialize;
-use strander_core::foundation::values::{Day, Id, Line, Whole};
+use strander_core::foundation::values::{Id, Line, List, Whole};
 use strander_core::records::{
     Board, MOST_CRITERIA, Priority, RecordError, Records, TicketKind, TicketProperty, TicketSpot,
     TicketStart, TicketSummary, TicketText,
 };
 
 use crate::actions::done::Done;
-use crate::actions::given::{line, text};
+use crate::actions::given::{day, line, text};
 use crate::actions::places::name_of;
 use crate::actions::refusal::Refusal;
 use crate::actions::trackers::column;
-use crate::actions::{given, places, tickets};
+use crate::actions::{places, tickets};
 use crate::open::OpenNow;
 
 /// What a ticket is.
@@ -328,16 +328,15 @@ impl Given {
         }
         if let Some(labels) = &self.labels {
             let labels = labels.iter().map(|label| line("labels", label));
-            let labels = given::list("labels", labels.collect::<Result<_, _>>()?)?;
-            all.push(TicketProperty::Labels(labels));
+            let labels = List::try_from(labels.collect::<Result<Vec<_>, _>>()?);
+            all.push(TicketProperty::Labels(Refusal::of("labels", labels)?));
         }
         if let Some(points) = self.points {
             let points = Refusal::of("points", Whole::new(points))?;
             all.push(TicketProperty::Points(Some(points)));
         }
         if let Some(due) = &self.due {
-            let day = Day::parse(due).ok_or("it is no day such as 2027-01-11");
-            all.push(TicketProperty::Due(Some(Refusal::of("due", day)?)));
+            all.push(TicketProperty::Due(Some(day("due", due)?)));
         }
         Ok(all)
     }

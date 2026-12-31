@@ -16,9 +16,7 @@ pub(super) async fn create(
     title: &str,
     content: Content,
 ) -> Result<Done, Refusal> {
-    let folder = folder
-        .map(|folder| places::id("folder", folder))
-        .transpose()?;
+    let folder = places::optional("folder", folder)?;
     let title = line("title", title)?;
     let details = ItemDetails { title, content };
     let item = records

@@ -3,10 +3,10 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use strander_core::foundation::values::Line;
 use strander_core::records::{Found, FoundKind, Records, Whereabouts};
 
 use super::done::Done;
+use super::given::line;
 use super::refusal::Refusal;
 
 const MOST_FOUND: usize = 30;
@@ -19,7 +19,7 @@ pub(crate) struct Search {
 }
 
 pub(super) async fn search(records: &Records, takes: Search) -> Result<Done, Refusal> {
-    let words = Refusal::of("words", Line::parse(&takes.words))?;
+    let words = line("words", &takes.words)?;
     let found = records.search(words, MOST_FOUND).await?;
     let found: Vec<_> = found.iter().map(describe_found).collect();
     Ok(Done::read(json!({ "found": found })))

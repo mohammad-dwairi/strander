@@ -3,7 +3,8 @@
 
 use schemars::JsonSchema;
 use serde::Deserialize;
-use strander_core::foundation::values::{Day, DayTime, Line, List, Text};
+use strander_core::foundation::values::{Day, DayTime, Line, Text};
+use strander_core::records::CommentText;
 
 use super::refusal::Refusal;
 
@@ -39,7 +40,7 @@ pub(crate) fn text<const MAX: usize>(field: &str, given: &str) -> Result<Text<MA
     Refusal::of(field, Text::parse(&given.replace("\r\n", "\n")))
 }
 
-pub(super) fn list<T, const MAX: usize>(field: &str, all: Vec<T>) -> Result<List<T, MAX>, Refusal> {
-    let checked = List::try_from(all);
-    Refusal::of(field, checked)
+/// A comment on a ticket or on lines of a pull request, which every action takes as `text`.
+pub(super) fn comment(given: &str) -> Result<CommentText, Refusal> {
+    Refusal::of("text", CommentText::try_from(text("text", given)?))
 }
