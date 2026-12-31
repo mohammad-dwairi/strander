@@ -16,18 +16,22 @@ export {
   useCreatePullRequest,
   useGitHubPlace,
   useLinkedPulls,
+  useMarkViewed,
   useOpenGhPage,
   useOpenOnGitHub,
   usePullRequest,
+  usePullRequestCommit,
   usePullRequestFile,
   usePullRequestFiles,
   usePullRequestImage,
   usePullRequests,
   usePullRequestStart,
+  useReadAgain,
   useReview,
   useSendAnswer,
   useStartAfterPush,
   useTitles,
+  useViewedFiles,
   useWriteReview
 } from './queries'
 export { SaidOf } from './said-of'

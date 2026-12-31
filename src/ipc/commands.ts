@@ -36,7 +36,9 @@ import type { CommandError } from './types/command-error'
 import type { CommentChange } from './types/comment-change'
 import type { CommentDeletion } from './types/comment-deletion'
 import type { CommitOfCodebase } from './types/commit-of-codebase'
+import type { CommitOnGitHub } from './types/commit-on-github'
 import type { CommitRead } from './types/commit-read'
+import type { CommitToRead } from './types/commit-to-read'
 import type { Commits } from './types/commits'
 import type { CommitsOfCodebase } from './types/commits-of-codebase'
 import type { CommittedFile } from './types/committed-file'
@@ -167,6 +169,8 @@ import type { TrackerDeletion } from './types/tracker-deletion'
 import type { TrackerSummary } from './types/tracker-summary'
 import type { UpdateState } from './types/update-state'
 import type { VersionToInstall } from './types/version-to-install'
+import type { ViewedFile } from './types/viewed-file'
+import type { ViewedMark } from './types/viewed-mark'
 import type { WindowNews } from './types/window-news'
 import type { WindowOf } from './types/window-of'
 import type { WindowSought } from './types/window-sought'
@@ -202,6 +206,9 @@ export interface Commands {
   create_pull_request: { args: PullRequestToCreate; result: number }
   /** This one too, below a comment that is there. */
   send_answer: { args: AnswerToSend; result: null }
+  /** So does this one: the mark of a file that the person is done with. */
+  mark_file_viewed: { args: ViewedMark; result: null }
+  list_viewed_files: { args: PullRequestOfCodebase; result: ViewedFile[] }
   /** It gives what is left to send, which is nothing. */
   send_review: { args: ReviewToSend; result: Review }
   write_review_summary: { args: ReviewSummary; result: Review }
@@ -301,6 +308,8 @@ export interface Commands {
   pull_commits: { args: Pull; result: null }
   push_commits: { args: CodebaseOfProject; result: null }
   read_pull_request: { args: PullRequestOfCodebase; result: PullRequestRead }
+  /** What one of its commits says and changes. */
+  read_pull_request_commit: { args: CommitToRead; result: CommitOnGitHub }
   read_pull_request_file: {
     args: FileStatesOfPullRequest
     result: FileStates
@@ -427,6 +436,8 @@ export const changesRecords: Record<CommandName, boolean> = {
   unlink_pull_request: true,
   start_pull_request: false,
   create_pull_request: false,
+  mark_file_viewed: false,
+  list_viewed_files: false,
   send_answer: false,
   send_review: true,
   write_review_summary: true,
@@ -441,6 +452,7 @@ export const changesRecords: Record<CommandName, boolean> = {
   open_web_page: false,
   open_on_github: false,
   read_pull_request: false,
+  read_pull_request_commit: false,
   read_pull_request_file: false,
   read_pull_request_image: false,
   attach_files: true,

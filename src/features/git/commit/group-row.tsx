@@ -1,10 +1,10 @@
 import type { FC } from 'react'
 import { TreeItem, TreeItemContent } from 'react-aria-components'
 
+import { Check } from '@components/controls'
 import { Chevron, treeStyles } from '@components/lists'
 import { choose, type CommitDraft, isChosen } from '@records/git'
 import styles from '../git.module.css'
-import { Check } from './check'
 import { FileRow } from './file-row'
 import type { Group } from './groups'
 

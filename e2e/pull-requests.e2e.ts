@@ -39,6 +39,9 @@ case "$*" in
   *) asked="$*" ;;
 esac
 case "$asked" in
+  *mutation*) printf '%s' "$asked" > marked.json; echo '{"data": {"done": {"pullRequest": {"id": "PR_128"}}}}' ;;
+  *viewerViewedState*) cat viewed.json ;;
+  */commits/*) cat commit.json ;;
   *total_commits*) cat commits.json ;;
   *'pulls?state=open'*) echo "[]" ;;
   */git/ref/*) echo '{"sha": "${HEAD}"}' ;;
@@ -84,6 +87,12 @@ const said = (login: string, body: string) => ({
   isMinimized: false,
   state: 'SUBMITTED'
 })
+
+const answerViewed = (...paths: string[]) => {
+  const nodes = paths.map((path) => ({ path, viewerViewedState: 'VIEWED' }))
+  const files = { pageInfo: { hasNextPage: false }, nodes }
+  answer('viewed', { data: { repository: { pullRequest: { files } } } })
+}
 
 const writeAnswers = () => {
   const waiting = [
@@ -131,6 +140,7 @@ const writeAnswers = () => {
       repository: {
         pullRequest: {
           ...row(128, 'Keep the connection to the bank open'),
+          id: 'PR_128',
           viewerDidAuthor: false,
           createdAt: at,
           state: 'OPEN',
@@ -213,6 +223,21 @@ const writeAnswers = () => {
       hunks: [[1, 4, 1, 4]]
     }))
   )
+  answerViewed('README.md')
+  answer('commit', {
+    message: 'Keep the connection open\n\nEach payment opened a new one.',
+    parents: [BASE],
+    files: [
+      {
+        filename: 'src/payment.ts',
+        status: 'modified',
+        previous_filename: null,
+        additions: 1,
+        deletions: 1,
+        hunks: [[1, 4, 1, 4]]
+      }
+    ]
+  })
   const file = (text: string) => ({
     text,
     byteSize: text.length,
@@ -335,6 +360,34 @@ describe('Pull requests in the built app', () => {
       )
     )
     await expect($('main img[src=x]')).not.toExist()
+  })
+
+  it('should mark a file as viewed on GitHub once the person ticks it', async () => {
+    const page = $("article[aria-label='Pull request #128']")
+    await expect(page).toHaveText(expect.stringContaining('1 of 2 files viewed'))
+    expect(existsSync(`${GH}/marked.json`)).toBe(false)
+    answerViewed('README.md', 'src/payment.ts')
+    await page.$('label=Viewed').click()
+
+    await expect(page).toHaveText(expect.stringContaining('2 of 2 files viewed'))
+    await browser.waitUntil(() => existsSync(`${GH}/marked.json`))
+    const { query, variables } = JSON.parse(readFileSync(`${GH}/marked.json`, 'utf8'))
+    expect(query).toContain(' markFileAsViewed(')
+    expect(variables).toEqual({ pullRequest: 'PR_128', path: 'src/payment.ts' })
+  })
+
+  it('should show what one commit changes, and go back to the files', async () => {
+    const page = $("article[aria-label='Pull request #128']")
+    await page.$('button*=Commits').click()
+    await page.$('[role=option]').click()
+
+    await expect(page).toHaveText(expect.stringContaining('Each payment opened a new one.'))
+    await expect(page.$("[aria-label='Files of the commit'] [aria-selected=true]")).toHaveText(
+      expect.stringContaining('payment.ts')
+    )
+    await expect(page.$('.cm-merge-b')).toHaveText(expect.stringContaining('reuse();'))
+    await page.$('button*=Files').click()
+    await expect(page.$("[aria-label='Files of the pull request'] [aria-selected=true]")).toBeDisplayed()
   })
 
   it('should write a comment on a line, and send nothing before the person does', async () => {

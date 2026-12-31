@@ -27,7 +27,8 @@ enum Why {
     DecidesOnApps,
     /// The person alone moves something into another project or workspace: it changes who can see it, and which apps can.
     ChangesWhoSees,
-    /// The person alone creates a pull request, sends a review and says what it comes to: what goes to GitHub is said in their name.
+    /// The person alone creates a pull request, sends a review, says what it comes to and marks what they
+    /// viewed: what goes to GitHub is said in their name.
     SpeaksForThePerson,
     /// The person alone says when the code of a page runs, and when it stops.
     RunsCode,
@@ -167,12 +168,14 @@ const HAS: &[(&str, Has)] = &[
     ("list_running_programs", Nothing(HasItsOwnTools)),
     ("list_tickets_of_pull_request", Actions(&["read_ticket"])),
     ("list_trackers", Actions(&["list_contents"])),
+    ("list_viewed_files", Nothing(SpeaksForThePerson)),
     ("list_workspaces", Actions(&["list_projects"])),
     ("list_worktrees", Nothing(HasItsOwnTools)),
     (
         "look_up_record",
         Actions(&["read_item", "read_tracker", "read_ticket"]),
     ),
+    ("mark_file_viewed", Nothing(SpeaksForThePerson)),
     ("move_elsewhere", Nothing(ChangesWhoSees)),
     ("move_folder", Actions(&["move"])),
     ("move_item", Actions(&["move"])),
@@ -203,6 +206,7 @@ const HAS: &[(&str, Has)] = &[
     ("read_last_saved", Actions(&["read_item"])),
     ("read_notifications", Nothing(IsOfThePage)),
     ("read_pull_request", Actions(&["read_pull_request"])),
+    ("read_pull_request_commit", Nothing(HasItsOwnTools)),
     (
         "read_pull_request_file",
         Actions(&["read_pull_request_file"]),

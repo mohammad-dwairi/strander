@@ -119,30 +119,6 @@
   font-size: 12px;
 }
 
-.check {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px var(--line-field);
-  color: transparent;
-}
-
-.check[data-selected],
-.check[data-indeterminate] {
-  background: var(--action);
-  box-shadow: none;
-  color: var(--on-colour);
-}
-
-.check[data-focus-visible] {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
 .form {
   display: flex;
   flex: none;

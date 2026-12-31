@@ -1,11 +1,11 @@
 import type { FC } from 'react'
 import { TreeItem, TreeItemContent } from 'react-aria-components'
 
+import { Check } from '@components/controls'
 import { treeStyles } from '@components/lists'
 import type { GitChange } from '@ipc/types/git-change'
 import { choose, type CommitDraft, isChosen } from '@records/git'
 import { NameOfChange } from '../changed-file'
-import { Check } from './check'
 
 export interface FileRowProps {
   readonly change: GitChange

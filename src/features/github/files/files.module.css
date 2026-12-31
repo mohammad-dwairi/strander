@@ -1,0 +1,101 @@
+.columns {
+  display: flex;
+  container-type: inline-size;
+  flex: 1;
+  min-height: 0;
+}
+
+.files {
+  display: flex;
+  flex: 0 1 280px;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--line-soft);
+}
+
+@container (max-width: 760px) {
+  .files {
+    flex-basis: 180px;
+  }
+}
+
+.count,
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 36px;
+}
+
+.count {
+  padding: 0 14px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.rows {
+  flex: 1;
+  min-height: 0;
+  padding-left: 8px;
+}
+
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* The person is done with it. */
+.row[data-viewed] [data-change] {
+  color: var(--text-muted);
+}
+
+.diff {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.head {
+  gap: 12px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 12px;
+}
+
+.path {
+  display: flex;
+  min-width: 0;
+  user-select: text;
+}
+
+.folders {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  flex: none;
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.changed {
+  color: var(--waiting);
+}
+
+.note {
+  flex: none;
+  padding: 6px 14px;
+  color: var(--text-muted);
+}
+
+.problem {
+  flex: none;
+  padding: 4px 8px 8px;
+}

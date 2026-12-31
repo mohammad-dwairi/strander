@@ -17,10 +17,10 @@ pub(in crate::code::github) use answer::ChangedFile;
 const FILE: &str = include_str!("file.graphql");
 
 /// How many files GitHub gives at once.
-const FILES_AT_ONCE: usize = 100;
+pub(super) const FILES_AT_ONCE: usize = 100;
 
 /// The most files of a pull request that are listed.
-const MOST_FILES: usize = 1_000;
+pub(super) const MOST_FILES: usize = 1_000;
 
 /// What is asked of each file. What was changed in it would be most of the answer, so of that there is only where: the numbers
 /// of each head of a hunk, such as `@@ -17,7 +17 @@`, in which a count of one is left out.

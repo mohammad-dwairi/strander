@@ -1,0 +1,7 @@
+mutation ($pullRequest: ID!, $path: String!) {
+  done: markFileAsViewed(input: { pullRequestId: $pullRequest, path: $path }) {
+    pullRequest {
+      id
+    }
+  }
+}

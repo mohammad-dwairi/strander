@@ -3,8 +3,8 @@
 use serde::Deserialize;
 use strander_core::code::git::{BranchName, FileStates};
 use strander_core::code::github::{
-    self, GitHub, NewPullRequest, PullRequest, PullRequestFiles, PullRequestRead, PullRequestStart,
-    PullRequests, WrittenAddress,
+    self, CommitOnGitHub, GitHub, NewPullRequest, PullRequest, PullRequestFiles, PullRequestRead,
+    PullRequestStart, PullRequests, WrittenAddress,
 };
 use strander_core::foundation::values::{CommitId, List, Way};
 use strander_core::records::Records;
@@ -60,6 +60,16 @@ pub struct FilesOfPullRequest {
     base: CommitId,
     #[ts(type = "string")]
     head: CommitId,
+}
+
+/// A commit of a pull request, by its whole hash.
+#[derive(Debug, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct CommitToRead {
+    codebase: CodebaseOfProject,
+    #[ts(type = "string")]
+    commit: CommitId,
 }
 
 /// An image to show in the text of a pull request.
@@ -141,6 +151,18 @@ pub async fn list_pull_request_files(
     Ok(github
         .files(&repository, args.number, &args.base, &args.head)
         .await?)
+}
+
+/// What a commit of a pull request says and changes. The codebase here can be without it.
+#[tauri::command]
+pub async fn read_pull_request_commit(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<CommitToRead>,
+) -> Result<CommitOnGitHub, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    Ok(github.commit(&repository, &args.commit).await?)
 }
 
 /// The text of a file before a pull request and after it.

@@ -13,6 +13,11 @@ impl CommitId {
         is_one.then(|| Self(text.to_owned()))
     }
 
+    /// Git's empty folder, which has the same hash everywhere. The first commit of all is compared with that.
+    pub(crate) fn nothing() -> Self {
+        Self("4b825dc642cb6eb9a060e54bf8d69288fbee4904".to_owned())
+    }
+
     pub fn as_str(&self) -> &str {
         &self.0
     }
