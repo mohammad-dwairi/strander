@@ -1,0 +1,53 @@
+/* On an upright phone or tablet the words stand in the middle. What shows the app, and lists with marks, begin at the left. */
+@media (max-width: 859px) and (orientation: portrait) {
+  .beat,
+  .sheet {
+    text-align: center;
+  }
+
+  :is(.beat, .sheet) :is(h2, h3, p, dt, dd, li) {
+    margin-inline: auto;
+    text-wrap: balance;
+  }
+
+  .sheet .words {
+    margin-inline: auto;
+  }
+
+  .buttons,
+  .kinds,
+  footer nav {
+    justify-content: center;
+  }
+
+  .apps .choice {
+    width: min(88%, 270px);
+    margin-inline: auto;
+    font-size: 16px;
+  }
+
+  /* The strand from the chosen app goes by at the right. */
+  .apps ul + p {
+    max-width: 62vw;
+  }
+
+  .switch .tile {
+    margin-inline: auto;
+  }
+
+  .try .card,
+  .try .paper,
+  .bounds {
+    text-align: left;
+  }
+
+  .try .card {
+    margin-inline: auto;
+  }
+
+  footer nav .name {
+    justify-content: center;
+    width: 100%;
+    margin-right: 0;
+  }
+}
