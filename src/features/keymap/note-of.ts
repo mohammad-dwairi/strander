@@ -6,6 +6,7 @@ const where: Readonly<Record<Place, string>> = {
   code: 'code',
   diff: 'a diff',
   canvas: 'a canvas',
+  tour: 'a tour of code',
   contents: 'the contents',
   changes: 'the changed files',
   tabs: 'a tab',

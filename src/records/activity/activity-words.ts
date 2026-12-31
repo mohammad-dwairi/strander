@@ -33,6 +33,7 @@ const takenBack: Readonly<Record<TakenBack, string>> = {
   document: 'a document',
   canvas: 'a canvas',
   page: 'a page',
+  tour: 'a tour',
   scratch: 'a scratch',
   reminder: 'a reminder',
   pinnednote: 'a pinned note',

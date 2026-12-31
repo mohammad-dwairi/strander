@@ -1,0 +1,79 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--code-ground);
+  box-shadow: var(--shadow-raised);
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 8px 0 18px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.name {
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.way {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 18px;
+  background: var(--canvas-orange-ground);
+  color: var(--text-strong);
+  font-size: 13px;
+}
+
+.note > svg {
+  color: var(--waiting);
+}
+
+.note > span:first-of-type {
+  flex: 1;
+  min-width: 12em;
+}
+
+.nothing {
+  padding: 18px;
+  color: var(--text-muted);
+}
+
+.fold {
+  flex: none;
+  padding: 5px 18px 5px 50px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fold:hover {
+  background: var(--code-line);
+  color: var(--text-strong);
+}

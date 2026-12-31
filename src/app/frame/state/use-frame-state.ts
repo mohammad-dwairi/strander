@@ -11,6 +11,7 @@ import { useOpenCode } from './use-open-code'
 import { useOpenRecords } from './use-open-records'
 import { usePageFiles } from './use-page-files'
 import { usePanels } from './use-panels'
+import { useTourSteps } from './use-tour-steps'
 
 export type FrameState = ReturnType<typeof useFrameState>
 
@@ -33,6 +34,7 @@ export const useFrameState = (props: FrameProps) => {
   const asks = useAsks()
   const codeAsks = useCodeAsks()
   const pageFiles = usePageFiles()
+  const tourSteps = useTourSteps()
   /** Whether the parts of the page of the workspace are moved now. */
   const [isArranging, setArranging] = useState(false)
   const records = useOpenRecords(workspace, workspaces, places)
@@ -51,6 +53,7 @@ export const useFrameState = (props: FrameProps) => {
     asks,
     codeAsks,
     pageFiles,
+    tourSteps,
     isArranging,
     setArranging,
     records,

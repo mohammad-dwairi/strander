@@ -50,7 +50,7 @@ export const LiveFile: FC<LiveFileProps> = ({ file, words, roots, project }) => 
           {linesWords && <span>{linesWords}</span>}
         </>
       }
-      onOpen={() => links?.open(file, at?.from)}
+      onOpen={() => links?.open(file, at)}
     >
       {root &&
         (isDrawn ? (

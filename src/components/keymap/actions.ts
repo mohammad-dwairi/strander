@@ -5,7 +5,7 @@ import type { Chord } from './chords'
  * its element with `data-keys`. A key does what the innermost one says, and else what it does everywhere.
  */
 export type Place =
-  'everywhere' | 'text' | 'code' | 'diff' | 'canvas' | 'contents' | 'changes' | 'tabs' | 'tickets' | 'terminal'
+  'everywhere' | 'text' | 'code' | 'diff' | 'canvas' | 'tour' | 'contents' | 'changes' | 'tabs' | 'tickets' | 'terminal'
 
 interface ActionWords {
   readonly name: string
@@ -30,6 +30,8 @@ const code = ['code'] as const
 const codeOrDiff = ['code', 'diff'] as const
 
 const canvas = ['canvas'] as const
+
+const tour = ['tour'] as const
 
 /** All that the person can give keys to, in the order that it is listed in. */
 export const groups = [
@@ -397,6 +399,13 @@ export const groups = [
         keys: ['⌘’'],
         isPlain: true
       }
+    }
+  },
+  {
+    name: 'Tour of code',
+    actions: {
+      nextStep: { name: 'Next step', in: tour, keys: ['→'], repeats: true, isPlain: true },
+      previousStep: { name: 'Previous step', in: tour, keys: ['←'], repeats: true, isPlain: true }
     }
   },
   {

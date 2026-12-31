@@ -2,12 +2,11 @@ import type { FC } from 'react'
 
 import { Icon } from '@components/controls'
 import { StartCard, Starts } from '@components/nothing'
-import type { ItemKind } from '@ipc/types/item-kind'
-import { KindIcon } from '@records/item'
+import { type CreatedKind, KindIcon } from '@records/item'
 import { TrackerIcon } from '@records/tracker'
 
 export interface BeginningsProps {
-  readonly onCreate: (kind: ItemKind) => void
+  readonly onCreate: (kind: CreatedKind) => void
   readonly onNewTracker: () => void
   readonly onLinkCodebase: () => void
   readonly onShowApps: () => void

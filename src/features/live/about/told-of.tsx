@@ -12,7 +12,8 @@ const ofItem: Record<ItemKind, string> = {
   document: 'All of its text',
   scratch: 'All of its text',
   canvas: 'All that is on it',
-  page: 'Its still picture, without its code'
+  page: 'Its still picture, without its code',
+  tour: 'What it is about, without its steps'
 }
 
 const ofRecord = (workspaceId: string, href: string, { what, projectId, id }: FoundRecord): Told => {

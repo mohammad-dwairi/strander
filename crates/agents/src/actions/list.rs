@@ -15,6 +15,7 @@ use super::items::documents::{ChangeDocument, CreateDocument, CreateScratch};
 use super::items::linking::LinkRecords;
 use super::items::pages::{ChangePage, CreatePage};
 use super::items::reading::{ReadItem, ReadItems};
+use super::items::tours::{ChangeTour, CreateTour};
 use super::person::{AskPerson, ReportStatus, WaitForAnswer};
 use super::projects::{ChangeProject, CreateProject};
 use super::pull_requests::ReadPullRequestFile;
@@ -82,13 +83,13 @@ actions! {
     ListProjects(Nothing), "list_projects", "List projects", true,
         "Lists every workspace that you may use with its projects, and the folders of their codebases on this Mac. The project that you work for is the one with the folder that you are in, or that yours is a part or a worktree of.";
     ListContents(ListContents), "list_contents", "List what is in a project", true,
-        "Lists what a project has: folders, documents, canvases, pages, trackers and the folders of its codebases on this Mac, and the notes and what else is pinned on its home page. With `workspace` it lists what is in no project of that workspace, and the notes and what else is pinned on its home page. In Personal, the workspace of the person alone, these are their scratches and reminders too. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
+        "Lists what a project has: folders, documents, canvases, pages, tours, trackers and the folders of its codebases on this Mac, and the notes and what else is pinned on its home page. With `workspace` it lists what is in no project of that workspace, and the notes and what else is pinned on its home page. In Personal, the workspace of the person alone, these are their scratches and reminders too. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
     Search(Search), "search", "Search", true,
-        "Finds projects, documents, canvases, pages, scratches, trackers and tickets by the words in their names and texts, in every workspace that you may use. It finds what has all of the words, so give one or two that would be written there, and not a question.";
+        "Finds projects, documents, canvases, pages, tours, scratches, trackers and tickets by the words in their names and texts, in every workspace that you may use. It finds what has all of the words, so give one or two that would be written there, and not a question.";
     ReadItem(ReadItem), "read_item", "Read a document", true,
-        "Reads a document, a canvas, a page or a scratch, with its revision, which every change of it has to name.";
+        "Reads a document, a canvas, a page, a tour or a scratch, with its revision, which every change of it has to name.";
     ReadItems(ReadItems), "read_items", "Read several documents", true,
-        "Reads several documents, canvases, pages and scratches at once, each as read_item gives it, in the order of `ids`. Use it to learn what a project is about, with the ids of list_contents. What is too much for one answer is in `not_read`: give that as `ids` to go on. One that cannot be read says why.";
+        "Reads several documents, canvases, pages, tours and scratches at once, each as read_item gives it, in the order of `ids`. Use it to learn what a project is about, with the ids of list_contents. What is too much for one answer is in `not_read`: give that as `ids` to go on. One that cannot be read says why.";
     ReadTracker(ReadTracker), "read_tracker", "Read a tracker", true,
         "Reads a tracker: its columns, its sprints and its tickets in the order of the person, with who has taken which. A ticket is a story, a task, a bug, an epic or a subtask, with a name such as PAY-12. With `with_details` each has its description, criteria and comments too. A long answer comes in parts and says how many tickets are left. `as_of` of an answer goes into `changed_since` of a later call, which then has only what changed meanwhile.";
     ReadTicket(ReadTicket), "read_ticket", "Read a ticket", true,
@@ -96,19 +97,19 @@ actions! {
     ListChanges(ListChanges), "list_changes", "List what was changed", true,
         "Lists the last changes in a project or a workspace, by the person, by you and by other apps, the last first. Of the person only what they wrote is listed.";
     ReadChange(OneChange), "read_change", "Read what a change did", true,
-        "Reads the text before and after a change of a document, a canvas, a page, a scratch or the words of a ticket. list_changes has the numbers.";
+        "Reads the text before and after a change of a document, a canvas, a page, a tour, a scratch or the words of a ticket. list_changes has the numbers.";
     CreateProject(CreateProject), "create_project", "Create a project", false,
         "Creates a project in a workspace. Look with list_projects first whether there is one for it.";
     ChangeProject(ChangeProject), "change_project", "Change a project", false,
         "Changes the name, the description or the color of a project. list_projects has its revision.";
     CreateFolder(CreateFolder), "create_folder", "Create a folder", false,
-        "Creates a folder for documents, canvases and pages, in a project or in a workspace itself.";
+        "Creates a folder for documents, canvases, pages and tours, in a project or in a workspace itself.";
     RenameFolder(RenameFolder), "rename_folder", "Rename a folder", false,
         "Gives a folder another name. list_contents has its revision.";
     SortFolder(SortFolder), "sort_folder", "Sort a folder", false,
         "Puts what is in a folder in order by name, once, folders first. The order is the person's own, so do it only when they ask for it.";
     Move(Move), "move", "Move an item or a folder", false,
-        "Moves a document, a canvas, a page or a folder into a folder or to the top level, or to another spot in the order there. It stays in its project. A scratch is in no folder and only changes its spot.";
+        "Moves a document, a canvas, a page, a tour or a folder into a folder or to the top level, or to another spot in the order there. It stays in its project. A scratch is in no folder and only changes its spot.";
     CreateReminder(CreateReminder), "create_reminder", "Create a reminder", false,
         "Creates a reminder in Personal: one line for the person alone, with the day it is for and, when it matters, the time. Strander shows it on the home page of Personal from that day on, and notifies the person at its time, or in the morning without one.";
     ChangeReminder(ChangeReminder), "change_reminder", "Change a reminder", false,
@@ -118,7 +119,7 @@ actions! {
     ChangePinnedNote(ChangePinnedNote), "change_pinned_note", "Change a pinned note", false,
         "Changes the title or the text of a pinned note. list_contents has them, with their revisions.";
     PinRecord(PinRecord), "pin", "Pin something to a home page", false,
-        "Pins a document, a canvas, a page, a scratch or a tracker to the home page of its workspace or of its project, where the person finds it at the top. A page has 12 at most.";
+        "Pins a document, a canvas, a page, a tour, a scratch or a tracker to the home page of its workspace or of its project, where the person finds it at the top. A page has 12 at most.";
     UnpinRecord(PinRecord), "unpin", "Unpin something from a home page", false,
         "Takes something from a home page that it is pinned to. It stays where it is. list_contents says what is pinned.";
     UndoChange(OneChange), "undo_change", "Undo a change of yours", false,
@@ -139,6 +140,10 @@ actions! {
         "Draws a diagram from Mermaid on a canvas, beside what is there. It becomes shapes and lines that the person can move and go on with. Strander reads flowchart, classDiagram, erDiagram, stateDiagram-v2 and sequenceDiagram, and leaves out colors and styles. Read the canvas first and name its revision.";
     ChangeCanvas(ChangeCanvas), "change_canvas", "Change a canvas", false,
         "Changes a canvas: adds cards, sheets of paper, groups, shapes and lines, and changes or takes away what is there. All of it is done at once, or nothing. Say what belongs together and leave sizes and places to Strander, which puts new things beside what they are joined to. Read the canvas first and name its revision.";
+    CreateTour(CreateTour), "create_tour", "Create a tour of the code", false,
+        "Creates a tour: the person reads code step by step, in the order that you choose, each step beside the lines that it explains, with Previous and Next. Use it when they ask how a feature works, where to start in a codebase or to be walked through code. You name files and lines, and Strander shows them as they are: never paste code. It says when lines changed since. Read the guide write-documents first.";
+    ChangeTour(ChangeTour), "change_tour", "Change a tour of the code", false,
+        "Changes a tour. `change_steps` changes some steps and leaves the others as they were, which is what it takes when the code changed: read each step's file again since its commit, correct what is not true any more, and give the lines as they are now. Read the tour first with read_item and name its revision.";
     CreateTracker(CreateTracker), "create_tracker", "Create a tracker", false,
         "Creates a tracker in a project: a board with tickets in columns, or one with a backlog and sprints too. Look with list_contents first whether the project has one that fits.";
     ChangeTracker(ChangeTracker), "change_tracker", "Change a tracker", false,
@@ -182,7 +187,7 @@ actions! {
     UnlinkPullRequest(PullRequestOfTicket), "unlink_pull_request", "Take the link to a pull request away", false,
         "Takes away the link between a ticket and a pull request. read_ticket has them. Nothing changes on GitHub.";
     LinkRecords(LinkRecords), "link", "Link two things", false,
-        "Links two documents, canvases or pages of one project, or one of them with a ticket.";
+        "Links two documents, canvases, pages or tours of one project, or one of them with a ticket.";
     ReportStatus(ReportStatus), "report_status", "Say what you are doing", false,
         "Shows the person in Strander what you are doing. Say \"working\" with what you work on when you start or turn to something else, and \"finished\" with a short summary when the work is done. The person may not look at your own window, so always say when you finished.";
     AskPerson(AskPerson), "ask_person", "Ask the person", false,

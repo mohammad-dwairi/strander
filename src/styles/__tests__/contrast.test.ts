@@ -152,6 +152,7 @@ const pairs: readonly Pair[] = [
   ['kind-document', 3, grounds],
   ['kind-canvas', 3, grounds],
   ['kind-page', 3, grounds],
+  ['kind-tour', 3, grounds],
   ['kind-scratch', 3, grounds],
   ['kind-tracker', 3, grounds],
   ['kind-code', 3, grounds],

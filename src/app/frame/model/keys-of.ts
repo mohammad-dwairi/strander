@@ -95,7 +95,7 @@ export const keysOf = (model: Omit<FrameModel, 'isCovered'>): KeyActions => {
         isActivityThere: Boolean(agents.panel)
       }),
     ...tabKeys(model),
-    ...(item?.kind === 'document' && { present: () => ways.present(item.id) }),
+    ...((item?.kind === 'document' || item?.kind === 'tour') && { present: () => ways.present(item.id) }),
     ...projectKeys(model)
   }
 }

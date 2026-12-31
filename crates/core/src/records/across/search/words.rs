@@ -7,7 +7,7 @@ use crate::foundation::values::{Id, Line};
 const AROUND: usize = 80;
 
 /// What an item says that nobody wrote as words: what a part of it is, and where and how it is drawn.
-const NO_WORDS: [&str; 18] = [
+const NO_WORDS: [&str; 19] = [
     "kind",
     "id",
     "screens",
@@ -26,6 +26,7 @@ const NO_WORDS: [&str; 18] = [
     "toSide",
     "toEnd",
     "bends",
+    "commit",
 ];
 
 /// Collects what has all the words, first by what it is called and then by what is written in it.

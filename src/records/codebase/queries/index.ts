@@ -2,6 +2,7 @@ export { AGAIN, codebasesKey, LINKS_AGAIN, MOST, noteCodebase, settled } from '.
 export { useApps } from './use-apps'
 export { useCodeFolders } from './use-code-folders'
 export { useCodeText } from './use-code-text'
+export { type FileOfCodebase, useCodeTexts } from './use-code-texts'
 export { useCodebases } from './use-codebases'
 export { useCreateCode } from './use-create-code'
 export { useCreateCodeFiles } from './use-create-code-files'

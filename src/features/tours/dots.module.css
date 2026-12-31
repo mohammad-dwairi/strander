@@ -1,0 +1,108 @@
+.steps {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 20px 18px;
+}
+
+.dots {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* With many steps they stand closer together. */
+.place {
+  position: relative;
+  flex: 0 1 34px;
+  width: 34px;
+  min-width: 12px;
+}
+
+/* The strand to the next one. */
+.place:not(:last-child)::before {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--strand);
+  content: '';
+}
+
+.place[data-was]::before {
+  background: var(--accent);
+}
+
+.hint {
+  position: relative;
+  display: block;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.dot::before {
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--strand);
+  border-radius: 50%;
+  background: var(--bg-panel);
+  content: '';
+}
+
+.dot:hover::before,
+.place[data-was] .dot::before {
+  border-color: var(--accent);
+}
+
+.place[data-was] .dot::before {
+  background: var(--accent);
+}
+
+.dot[aria-current]::before {
+  width: 12px;
+  height: 12px;
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.dot[data-noted]::before,
+.place[data-was] .dot[data-noted]::before {
+  border-color: var(--waiting);
+}
+
+.next > button {
+  border-radius: 50%;
+  background: var(--action);
+}
+
+.next > button svg {
+  color: var(--on-colour);
+}
+
+.next > button:hover:not([data-disabled]) {
+  background: var(--action-hover);
+}
+
+.next > button[data-disabled] {
+  background: none;
+}
+
+.next > button[data-disabled] svg {
+  color: inherit;
+}

@@ -1,4 +1,4 @@
-//! The items of each project and of each workspace itself: documents, canvases, pages and scratches.
+//! The items of each project and of each workspace itself: documents, canvases, pages, tours and scratches.
 
 mod formats;
 mod operations;
@@ -9,11 +9,12 @@ use time::OffsetDateTime;
 use ts_rs::TS;
 
 use crate::foundation::values::{Id, Line};
+use crate::records::RecordError;
 use crate::records::database::changes::AppName;
 pub use formats::{
     Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Document, GroupNode,
     ItemNode, LineEnd, LineStyle, Look, Page, PageNode, Paper, Scratch, Screens, Shape, ShapeNode,
-    Side, TextNode, Width,
+    Side, TextNode, Tour, TourCode, TourLines, TourStep, Width,
 };
 pub(in crate::records) use store::{find, ids_of, item_at, kind_of, put_item, remove, save};
 
@@ -91,6 +92,7 @@ pub enum ItemKind {
     Document,
     Canvas,
     Page,
+    Tour,
     Scratch,
 }
 
@@ -106,10 +108,16 @@ pub struct ItemDetails {
 
 impl ItemKind {
     /// Whether a project has items of this kind, or else a workspace itself, which is Personal or another one.
-    pub(in crate::records) fn is_in(self, project: Option<Id>, is_personal: bool) -> bool {
+    pub(in crate::records) fn check_in(
+        self,
+        project: Option<Id>,
+        is_personal: bool,
+    ) -> Result<(), RecordError> {
         match self {
-            Self::Document | Self::Canvas | Self::Page => true,
-            Self::Scratch => is_personal && project.is_none(),
+            // Only a project has code.
+            Self::Tour if project.is_none() => Err(RecordError::TourWithoutProject),
+            Self::Scratch if !is_personal || project.is_some() => Err(RecordError::ItemElsewhere),
+            _ => Ok(()),
         }
     }
 }

@@ -5,6 +5,7 @@ paths:
   - "src/components/markdown/links/**"
   - "src/components/code/preview/**"
   - "src/features/live/**"
+  - "src/features/tours/**"
   - "src/features/search/link-picker/**"
   - "src/records/lookup/**"
   - "src/records/web-link/**"

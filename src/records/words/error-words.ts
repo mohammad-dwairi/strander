@@ -13,6 +13,7 @@ const reasons: Record<string, string> = {
   'item.other-kind': 'An item stays of the kind it was created as.',
   'item.already-there': 'It is there already.',
   'item.elsewhere': 'Scratches and reminders are in Home alone.',
+  'item.tour-without-project': 'A tour is in a project, because only a project has code.',
   'item.link-to-itself': 'Nothing can be linked to itself.',
   'item.too-many': 'There are 500 of these here already, which is the most. Delete one that you no longer need first.',
   'item.no-folder': 'A scratch stays outside every folder.',

@@ -6,6 +6,7 @@ import { Diagram, isDiagram } from '@components/diagram'
 import { fileOf, isOwn, linesAt, recordAt } from '@components/links'
 import { type NoteKind, noteKinds } from './boxes'
 import { Code } from './code'
+import { codeIn } from './code-in'
 import { drawTable } from './drawn-table'
 import { Folded } from './folded'
 import { FileLink, RecordLink, WebLink } from './links'
@@ -21,21 +22,6 @@ export type Props<Tag extends keyof React.JSX.IntrinsicElements> = ComponentProp
 /** Keeps the addresses of Strander's own too, which `Address` would not show and nothing else follows. */
 export const urlTransform = (url: string) => (isOwn(url) ? url : defaultUrlTransform(url))
 
-/** A block of code that says its language, with its text. */
-const codeIn = (node: Props<'pre'>['node']) => {
-  const [code] = node?.children ?? []
-  if (code?.type !== 'element' || code.tagName !== 'code') {
-    return undefined
-  }
-  const { className } = code.properties
-  const says = Array.isArray(className) ? className.find((one) => String(one).startsWith('language-')) : undefined
-  if (!says) {
-    return undefined
-  }
-  const text = code.children.map((child) => (child.type === 'text' ? child.value : '')).join('')
-  return { language: String(says).slice('language-'.length), text, hasCuts: code.children.length > 1 }
-}
-
 /** What is drawn in the place of the elements that would lead somewhere, load something or take a press. */
 const elements: Components = {
   a: ({ node, href, children }: Props<'a'>) => {
@@ -49,7 +35,7 @@ const elements: Components = {
     const link = { words: node ? wordsOf(node) : '', children }
     const file = fileOf(href)
     if (file) {
-      return <FileLink file={file} line={linesAt(href)?.from} {...link} />
+      return <FileLink file={file} lines={linesAt(href)} {...link} />
     }
     return href && recordAt(href) ? <RecordLink href={href} {...link} /> : <WebLink to={href} {...link} />
   },

@@ -4,10 +4,12 @@ export {
   FileLinksContext,
   fileOf,
   type FileState,
+  type Lead,
   type LinesAt,
   linesAt,
   nameOfFile,
   noteOf,
+  type PointedLink,
   withLines
 } from './file-links'
 export {

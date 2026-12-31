@@ -66,6 +66,29 @@ export const followLines = (before: string, now: string, { from, to }: LineRange
   }
 }
 
+/** Where some lines are by now, as far as that can be said. */
+export interface Found extends Followed {
+  /** Whether it is known that they are the lines that were meant. */
+  readonly isKnown: boolean
+}
+
+/** Finds lines by the text that they were counted in, `then`, or by their numbers alone without it. `hasCommit` says that there should be one. */
+export const findLines = (
+  then: string | null | undefined,
+  text: string,
+  range: LineRange,
+  hasCommit: boolean
+): Found => {
+  const followed = then == null ? undefined : followLines(then, text, range)
+  if (followed) {
+    return { ...followed, isKnown: true }
+  }
+  const lines = linesOf(text, range)
+  const now = lines.length > 0 ? { from: range.from, to: range.from + lines.length - 1 } : undefined
+  // A commit that is not in this repository says nothing about these lines.
+  return { now, isChanged: false, lines, isKnown: !hasCommit }
+}
+
 /** What was there before and what is there now, line by line. */
 const both = (before: string, now: string, top: number): ShownLine[] => {
   const [a, b] = [textOf(before), textOf(now)]
