@@ -1,10 +1,10 @@
 import type { PointerEvent } from 'react'
 
+import { track } from '@components/pointer'
 import { type Box, boxBetween } from '@records/canvas'
 import type { Made } from '../../controls'
 import { type BoardModel, still } from '../state'
 import { pointAt } from './point-at'
-import { track } from './track'
 
 /** Makes something where the pointer is pressed, or as large as it is dragged. */
 export const lay = (event: PointerEvent, { state, doing }: BoardModel, made: Made) => {

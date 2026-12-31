@@ -1,5 +1,4 @@
 import { MenuItem } from '@components/controls'
-import type { LineEnd } from '@ipc/types/line-end'
 import type { Paper } from '@ipc/types/paper'
 import { colour, colourOf, colours, onPaper } from '@records/canvas'
 import styles from '../controls/controls.module.css'
@@ -8,7 +7,7 @@ import type { BoardActions } from './board-actions'
 /** The colours, as items of a menu, for all that is selected. */
 export const colourItems = ({ canvas, selected, onChange }: BoardActions) => {
   const now = colourOf(canvas, selected)
-  return [{ id: null, name: 'None' }, ...colours].map(({ id, name }) => (
+  return colours.map(({ id, name }) => (
     <MenuItem
       key={name}
       icon={<span data-colour={id ?? undefined} className={styles.swatch} />}
@@ -40,13 +39,3 @@ export const paperItems = ({ canvas, selected, onChange }: BoardActions) => {
     />
   ))
 }
-
-export const ways: readonly {
-  readonly name: string
-  readonly fromEnd: LineEnd
-  readonly toEnd: LineEnd
-}[] = [
-  { name: 'No arrow', fromEnd: 'none', toEnd: 'none' },
-  { name: 'One way', fromEnd: 'none', toEnd: 'arrow' },
-  { name: 'Both ways', fromEnd: 'arrow', toEnd: 'arrow' }
-]

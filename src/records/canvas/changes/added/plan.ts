@@ -34,7 +34,11 @@ export const planOf = (canvas: Canvas, parts: readonly NewPart[], newId: () => s
   for (const { key, group, around } of parts) {
     const id = keys.get(key)!
     if (around?.length) {
-      frames.set(id, around.map(idOf))
+      const other = around.find((name) => !there.has(name))
+      if (other !== undefined) {
+        throw new ChangeError(`“${other}” is no part of this canvas. What is new goes into a group by its \`group\`.`)
+      }
+      frames.set(id, around)
     }
     if (group == null) {
       continue

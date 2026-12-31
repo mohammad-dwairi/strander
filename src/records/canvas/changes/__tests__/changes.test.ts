@@ -169,6 +169,26 @@ describe('a canvas that is changed from outside', () => {
     expect(isClear(after)).toBe(true)
   })
 
+  it('should change one side of a part and leave the other as it is, off the grid too', () => {
+    const step: CanvasNode = {
+      type: 'shape',
+      id: 'pay',
+      x: 13,
+      y: 7,
+      width: 104,
+      height: 44,
+      colour: null,
+      shape: 'process',
+      name: 'Pay',
+      stereotype: '',
+      fields: [],
+      methods: []
+    }
+    const after = make({ ...nothing, nodes: [step] }, { change_parts: [to('pay', { x: 200, width: 200 })] })
+
+    expect(after.nodes).toEqual([{ ...step, x: 200, width: 200 }])
+  })
+
   it('should draw a group around what is there', () => {
     const newId = counter()
     const before = make(nothing, { diagram: flow }, newId)
@@ -235,6 +255,7 @@ describe('a canvas that is changed from outside', () => {
       /cannot be in itself/
     ],
     [{ add_parts: [part('a', 'card', { fields: ['x'] })] }, /have rows/],
+    [{ add_parts: [part('a', 'card'), part('b', 'group', { around: ['a'] })] }, /“a” is no part of this canvas/],
     [{ add_parts: [part('a', 'item')] }, /names its `item`/],
     [
       {

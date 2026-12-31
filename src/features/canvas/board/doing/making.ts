@@ -1,7 +1,7 @@
 import { v7 as newId } from 'uuid'
 
 import type { Shape } from '@ipc/types/shape'
-import { emptyShape, isBare, lineBetween, opposite, usualEnds } from '@records/canvas'
+import { emptyShape, isBare, newLine, opposite } from '@records/canvas'
 import { isMaking, type Made, type Tool } from '../../controls'
 import { type BoardState, NONE, type Spot } from '../state'
 import type { Growing } from './growing'
@@ -17,16 +17,10 @@ export const makingOf = (state: BoardState, { grow, focusBoard, focusLater }: Gr
     const side = line && opposite(line.from.side)
     const id = newId()
     const created = newNode(id, node, { at, box, side }, nodes, seen)
-    grow({ nodes: [created], edges: [] }, (canvas) => {
-      if (!line || !side) {
-        return canvas
-      }
-      const edge = {
-        ...lineBetween(newId(), [line.from.id, line.from.side], [id, side]),
-        ...usualEnds(byId.get(line.from.id), created)
-      }
-      return { ...canvas, edges: [...canvas.edges, edge] }
-    })
+    // It can be gone from the board while the menu asks what the line leads to.
+    const from = line && byId.get(line.from.id)
+    const edges = from && side ? [newLine(newId(), [from, line.from.side], [created, side])] : []
+    grow({ nodes: [created], edges })
     return id
   }
   const write = (spot: Spot) => setEditing({ id: put({ type: 'text', text: '' }, spot) })

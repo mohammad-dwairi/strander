@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { boundsOf, type Ids, type Point } from '@records/canvas'
 import type { Tool } from '../../controls'
@@ -19,6 +19,9 @@ export interface Editing {
   /** The end of the line whose label there is written, and nothing for the label in its middle. */
   readonly end?: 'from' | 'to'
 }
+
+/** Why something was not put on the board: this has no more room, or a text is too long for a card. */
+export type Refused = 'full' | 'long'
 
 export type BoardState = ReturnType<typeof useBoardState>
 
@@ -44,14 +47,21 @@ export const useBoardState = (props: BoardProps) => {
   const [isDescribing, setDescribing] = useState(false)
   const [menu, setMenu] = useState<{ at: Point; spot: Spot }>()
   const [picking, setPicking] = useState<Spot>()
-  /** Whether something was refused because there is no more room. */
-  const [isFull, setFull] = useState(false)
+  const [refused, setRefused] = useState<Refused>()
   const history = useHistory(saved, onChange)
+  /** What is kept by now, for what began before: an app can change the canvas during a drag. */
+  const latest = useRef({ saved, history })
+  useLayoutEffect(() => {
+    latest.current = { saved, history }
+  })
   const boardView = useView(place.id, board, boundsOf(saved.nodes), isSpace)
+  const itemsById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items])
+  const shown = shownCanvas(live.canvas ?? saved, chosen, itemsById, boardView)
+  const isThere = (id: string) => shown.byId.has(id) || shown.edges.some((edge) => edge.id === id)
   return {
     ...props,
     ...boardView,
-    ...shownCanvas(live.canvas ?? saved, chosen, items, boardView),
+    ...shown,
     /** The canvas that is kept, and not what is dragged. */
     saved,
     board,
@@ -68,7 +78,8 @@ export const useBoardState = (props: BoardProps) => {
     live,
     setLive,
     setChosen,
-    editing,
+    /** Nothing once what was written is gone, or where a new card found no room. */
+    editing: editing && isThere(editing.id) ? editing : undefined,
     setEditing,
     isDescribing,
     setDescribing,
@@ -76,8 +87,9 @@ export const useBoardState = (props: BoardProps) => {
     setMenu,
     picking,
     setPicking,
-    isFull,
-    setFull,
-    history
+    refused,
+    setRefused,
+    history,
+    latest
   }
 }

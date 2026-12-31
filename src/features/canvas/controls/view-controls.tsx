@@ -4,6 +4,7 @@ import type { PressEvent } from 'react-aria-components'
 import { IconButton } from '@components/controls'
 import styles from './controls.module.css'
 import { ZoomLevel } from './zoom-level'
+import { zoomSteps } from './zoom-steps'
 
 export interface ViewControlsProps {
   readonly scale: number
@@ -43,14 +44,9 @@ export const ViewControls: FC<ViewControlsProps> = ({
         <IconButton icon="undo" label="Undo" fixedKeys="⌘Z" isDisabled={!onUndo} onPress={onUndo} />
         <IconButton icon="redo" label="Redo" fixedKeys="⇧⌘Z" isDisabled={!onRedo} onPress={onRedo} />
         <span className={styles.line} />
-        <IconButton
-          icon="minus"
-          label="Zoom out"
-          keysOf="zoomOut"
-          onPress={then(() => onZoom((scale) => scale / 1.25))}
-        />
-        <ZoomLevel scale={scale} onReset={then(() => onZoom(() => 1))} />
-        <IconButton icon="plus" label="Zoom in" keysOf="zoomIn" onPress={then(() => onZoom((scale) => scale * 1.25))} />
+        <IconButton icon="minus" label="Zoom out" keysOf="zoomOut" onPress={then(() => onZoom(zoomSteps.out))} />
+        <ZoomLevel scale={scale} onReset={then(() => onZoom(zoomSteps.reset))} />
+        <IconButton icon="plus" label="Zoom in" keysOf="zoomIn" onPress={then(() => onZoom(zoomSteps.in))} />
         <IconButton icon="fit" label="Zoom to fit" keysOf="zoomToFit" onPress={then(onShowAll)} />
         <span className={styles.line} />
         <IconButton

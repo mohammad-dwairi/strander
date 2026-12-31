@@ -558,6 +558,7 @@
 	/** Why a canvas cannot be changed so, in words for whoever asked. */
 	var ChangeError = class extends Error {};
 	var toGrid = (value) => Math.round(value / 20) * 20;
+	var upToGrid = (value) => Math.ceil(value / 20) * 20;
 	var middleOf = ({ x, y, width, height }) => ({
 		x: x + width / 2,
 		y: y + height / 2
@@ -835,6 +836,8 @@
 		note: [18, 14],
 		state: [22, 12]
 	};
+	/** The most that it takes of either. */
+	var LARGEST = 2e4;
 	/** Even sizes, so that the middle of each side is on a whole number. */
 	var even = (value) => Math.ceil(value / 2) * 2;
 	var size = (width, height) => ({
@@ -864,6 +867,17 @@
 		return size(Math.max(shape === "note" ? 80 : 100, text.width + 2 * side), Math.max(44, text.height + 2 * above));
 	};
 	var MOST_EDGES = 1e3;
+	/** The most letters of each text on it. */
+	var longest = {
+		card: 1e4,
+		page: 5e4,
+		/** The name of a group, and what a line says in its middle. */
+		label: 200,
+		endLabel: 50,
+		name: 500,
+		stereotype: 80,
+		row: 200
+	};
 	/** How far from the middle of the board anything can be. */
 	var FARTHEST = 1e6;
 	/** How much is written on a node. */
@@ -926,7 +940,9 @@
 		methods: []
 	});
 	var place = (value) => Math.round(Math.min(FARTHEST, Math.max(-FARTHEST, value)));
-	var placed = (node, box) => {
+	var extent = (value) => Math.round(Math.min(LARGEST, Math.max(20, value)));
+	/** A node with another place or size, as near to these as the core takes them. */
+	var placed = (node, box = {}) => {
 		const whole = {
 			...node,
 			...box
@@ -935,8 +951,8 @@
 			...whole,
 			x: place(whole.x),
 			y: place(whole.y),
-			width: Math.round(whole.width),
-			height: Math.round(whole.height)
+			width: extent(whole.width),
+			height: extent(whole.height)
 		};
 	};
 	// src/records/canvas/state/change-nodes.ts
@@ -949,6 +965,13 @@
 	var change$1 = (canvas, id, to) => ({
 		...canvas,
 		nodes: canvas.nodes.map((node) => node.id === id ? to(node) : node)
+	});
+	var changeEdges = (canvas, ids, part) => ({
+		...canvas,
+		edges: canvas.edges.map((edge) => ids.has(edge.id) ? {
+			...edge,
+			...part
+		} : edge)
 	});
 	/** Gives a node another place and size. */
 	var putNode = (canvas, id, box) => change$1(canvas, id, (node) => placed(node, box));
@@ -1025,6 +1048,11 @@
 			toEnd: are("class") ? "open" : "arrow"
 		};
 	};
+	/** A new line from a side of one node to a side of another, with the ends that are usual between these. */
+	var newLine = (id, [from, fromSide], [to, toSide]) => ({
+		...lineBetween(id, [from.id, fromSide], [to.id, toSide]),
+		...usualEnds(from, to)
+	});
 	// src/records/canvas/state/free-spot.ts
 	/** A free spot for a node near a point: another node that was added there before is never covered whole. */
 	var freeSpot = (nodes, { x, y }) => {
@@ -1076,12 +1104,21 @@
 		return isOpen(spot) ? spot : best?.spot ?? freeSpot(nodes, spot);
 	};
 	// src/records/canvas/state/parts.ts
+	var hasNode = ({ nodes }, id) => nodes.some((node) => node.id === id);
 	/** Puts some of a canvas into another one, which has none of its ids. */
 	var join = (canvas, some) => ({
 		...canvas,
 		nodes: [...canvas.nodes, ...some.nodes],
 		edges: [...canvas.edges, ...some.edges]
 	});
+	/** The same with the upper left corner of all of it at a point. */
+	var movedTo = (some, to) => {
+		const { x, y } = boundsOf(some.nodes) ?? to;
+		return move(some, new Set(some.nodes.map(({ id }) => id)), {
+			x: to.x - x,
+			y: to.y - y
+		});
+	};
 	/** The box of a group around some nodes, with a margin that keeps its name off them. */
 	var around = (nodes) => {
 		const bounds = boundsOf(nodes);
@@ -3633,8 +3670,11 @@
 			return spot;
 		});
 	};
-	/** Lays out whole nodes and the lines between them, each part that hangs together by itself. */
-	var arrangeAll = ({ nodes, edges }, parents, direction) => {
+	/**
+	* Lays out whole nodes and the lines between them, each part that hangs together by itself. `parents` has the group of
+	* each node that is in one.
+	*/
+	var laidOut = ({ nodes, edges }, parents, direction) => {
 		const sorted = [...partsOf(nodes, edges, parents).values()].map((nodes) => {
 			const ids = new Set(nodes.map(({ id }) => id));
 			const part = arrangePart(nodes, edges.filter(({ fromNode }) => ids.has(fromNode)), parents, direction);
@@ -3646,15 +3686,15 @@
 		const spots = pack(sorted.map(({ box }) => box));
 		const places = /* @__PURE__ */ new Map();
 		const lines = /* @__PURE__ */ new Map();
-		sorted.forEach(({ placed, edges, box }, index) => {
+		sorted.forEach(({ placed: own, edges, box }, index) => {
 			const by = {
 				x: spots[index].x - box.x,
 				y: spots[index].y - box.y
 			};
-			for (const [id, own] of placed) places.set(id, {
-				...own,
-				x: own.x + by.x,
-				y: own.y + by.y
+			for (const [id, at] of own) places.set(id, {
+				...at,
+				x: at.x + by.x,
+				y: at.y + by.y
 			});
 			for (const edge of edges) lines.set(edge.id, {
 				...edge,
@@ -3665,21 +3705,10 @@
 			});
 		});
 		return {
-			nodes: nodes.map((node) => {
-				const { x, y, width, height } = places.get(node.id);
-				return {
-					...node,
-					x: Math.round(x),
-					y: Math.round(y),
-					width: Math.round(width),
-					height: Math.round(height)
-				};
-			}),
+			nodes: nodes.map((node) => placed(node, places.get(node.id))),
 			edges: edges.map((edge) => lines.get(edge.id))
 		};
 	};
-	/** Lays out a diagram that has no places yet. `parents` has the group of each node that is in one. */
-	var laidOut = (diagram, parents, direction) => arrangeAll(diagram, parents, direction);
 	/** The nodes that a layout of the chosen ones arranges: those with what is in them, or all when none is chosen. */
 	var arranged = ({ nodes }, ids) => ids.size > 0 ? withContents(nodes, ids) : new Set(nodes.map(({ id }) => id));
 	/** Arranges the chosen nodes anew, or all of them, where they are now. The way of their lines stays. */
@@ -3690,16 +3719,10 @@
 			edges: canvas.edges.filter(({ fromNode, toNode }) => all.has(fromNode) && all.has(toNode))
 		};
 		if (some.nodes.length < 2) return canvas;
-		const next = arrangeAll({
+		const inside = movedTo(laidOut({
 			nodes: some.nodes.toSorted((a, b) => a.y - b.y || a.x - b.x),
 			edges: some.edges
-		}, parentsOf(some.nodes), directionOf(some.edges));
-		const before = boundsOf(some.nodes);
-		const after = boundsOf(next.nodes);
-		const inside = move(next, all, {
-			x: before.x - after.x,
-			y: before.y - after.y
-		});
+		}, parentsOf(some.nodes), directionOf(some.edges)), boundsOf(some.nodes));
 		const nodes = new Map(inside.nodes.map((node) => [node.id, node]));
 		const edges = new Map(inside.edges.map((edge) => [edge.id, edge]));
 		return {
@@ -3768,7 +3791,7 @@
 	var cardSize = (text) => {
 		const width = text.length > 160 ? 380 : firstSize.text.width;
 		const { height } = wrapped(text, width - 44);
-		const high = Math.ceil((height * 1.25 + 32) / 20) * 20;
+		const high = upToGrid(height * 1.25 + 32);
 		return {
 			width,
 			height: Math.min(600, Math.max(80, high))
@@ -3859,7 +3882,11 @@
 		const frames = /* @__PURE__ */ new Map();
 		for (const { key, group, around } of parts) {
 			const id = keys.get(key);
-			if (around?.length) frames.set(id, around.map(idOf));
+			if (around?.length) {
+				const other = around.find((name) => !there.has(name));
+				if (other !== void 0) throw new ChangeError(`“${other}” is no part of this canvas. What is new goes into a group by its \`group\`.`);
+				frames.set(id, around);
+			}
 			if (group == null) continue;
 			const parent = idOf(group);
 			if (nodeAt(parent)?.type !== "group") throw new ChangeError(`“${group}” is no group.`);
@@ -3942,19 +3969,18 @@
 			y: toGrid(all.y + all.height) + 80
 		};
 	};
+	var refuseTooMuch = (canvas, some) => {
+		if (!hasRoomFor(canvas, some)) throw new ChangeError("This canvas has no room for all of it. A canvas holds 500 parts, 1000 lines and 200000 characters.");
+	};
 	/** Puts new things where there is room for them, beside what they are joined to if they can be. */
 	var put = (canvas, some, beside) => {
 		if (some.nodes.length === 0) return canvas;
-		if (!hasRoomFor(canvas, some)) throw new ChangeError("This canvas has no room for all of it. A canvas holds 500 parts, 1000 lines and 200000 characters.");
-		const box = boundsOf(some.nodes);
-		const spot = spotFor(canvas, box, beside);
-		return join(canvas, move(some, new Set(some.nodes.map(({ id }) => id)), {
-			x: Math.round(spot.x - box.x),
-			y: Math.round(spot.y - box.y)
-		}));
+		refuseTooMuch(canvas, some);
+		return join(canvas, movedTo(some, spotFor(canvas, boundsOf(some.nodes), beside)));
 	};
 	/** Puts new things into a group that is there, below what is in it, and makes it and those around it large enough. */
 	var putInto = (canvas, some, groupId) => {
+		refuseTooMuch(canvas, some);
 		const group = canvas.nodes.find(({ id }) => id === groupId);
 		const inside = canvas.nodes.filter((node) => node !== group && isWithin(node, group));
 		const box = boundsOf(some.nodes);
@@ -3963,31 +3989,25 @@
 			x: group.x + 40,
 			y: (below ? below.y + below.height : group.y + 20) + 20
 		};
-		const moved = move(some, new Set(some.nodes.map(({ id }) => id)), {
-			x: Math.round(spot.x - box.x),
-			y: Math.round(spot.y - box.y)
-		});
 		const outer = canvas.nodes.filter((node) => node.type === "group" && node !== group && isWithin(group, node));
 		const to = {
 			...box,
 			...spot
 		};
-		const nodes = [group, ...outer].reduce((nodes, { id }) => nodes.map((node) => node.id === id ? {
-			...node,
+		const nodes = [group, ...outer].reduce((nodes, { id }) => nodes.map((node) => node.id === id ? placed(node, {
 			width: Math.max(node.width, to.x + to.width + 40 - node.x),
 			height: Math.max(node.height, to.y + to.height + 40 - node.y)
-		} : node), canvas.nodes);
+		}) : node), canvas.nodes);
 		return join({
 			...canvas,
 			nodes: [...nodes]
-		}, moved);
+		}, movedTo(some, spot));
 	};
 	// src/records/canvas/changes/added/added.ts
 	var edgeOf = (line, { idOf, nodeAt }, newId) => {
-		const [from, to] = [idOf(line.from), idOf(line.to)];
+		const [from, to] = [nodeAt(idOf(line.from)), nodeAt(idOf(line.to))];
 		return {
-			...lineBetween(newId(), [from, "bottom"], [to, "top"]),
-			...usualEnds(nodeAt(from), nodeAt(to)),
+			...newLine(newId(), [from, "bottom"], [to, "top"]),
 			...lineWords(line)
 		};
 	};
@@ -4013,10 +4033,7 @@
 			nodes: own,
 			edges: between
 		}, inner, "TB");
-		if (group) {
-			if (!hasRoomFor(canvas, some)) throw new ChangeError("This canvas has no room for all of it.");
-			return putInto(canvas, some, group);
-		}
+		if (group) return putInto(canvas, some, group);
 		const beside = [...edges.flatMap(({ fromNode, toNode }) => ids.has(fromNode) !== ids.has(toNode) ? [ids.has(fromNode) ? toNode : fromNode] : []), ...own.map(({ id }) => besideOf(id))].find((id) => id && there.has(id));
 		return put(canvas, some, beside ? there.get(beside) : void 0);
 	};
@@ -4025,10 +4042,7 @@
 		const inside = next.nodes.filter((node) => own.includes(node.id) || parents.get(node.id) === id);
 		return {
 			...next,
-			nodes: [{
-				...nodes.get(id),
-				...around(inside)
-			}, ...next.nodes]
+			nodes: [placed(nodes.get(id), around(inside)), ...next.nodes]
 		};
 	}, canvas);
 	/** Draws the new lines that are not there yet, from the sides that are nearest to each other. */
@@ -4091,15 +4105,15 @@
 			};
 			this.#parts.set(id, {
 				...part,
-				name: part.name.slice(0, 500),
-				stereotype: part.stereotype.slice(0, 80),
+				name: part.name.slice(0, longest.name),
+				stereotype: part.stereotype.slice(0, longest.stereotype),
 				group: before?.group ?? more.group
 			});
 		}
 		row(id, kind, row, line) {
 			const rows = this.#parts.get(id)[kind];
 			if (rows.length >= 50) throw new DiagramError(line, `“${id}” has more than 50 rows.`);
-			this.part(id, { [kind]: [...rows, row.slice(0, 200)] });
+			this.part(id, { [kind]: [...rows, row.slice(0, longest.row)] });
 		}
 		group(id, name, line, parent) {
 			if (!this.#groups.has(id)) this.#needRoom(line);
@@ -4109,7 +4123,7 @@
 				if (++depth > MOST_DEPTH) throw new DiagramError(line, `there are more than ${MOST_DEPTH} groups within each other.`);
 			}
 			this.#groups.set(id, {
-				name: name.slice(0, 200),
+				name: name.slice(0, longest.label),
 				parent
 			});
 		}
@@ -4178,9 +4192,9 @@
 						fromEnd: relation.fromEnd ?? "none",
 						toEnd: relation.toEnd ?? "none",
 						style: relation.style ?? "solid",
-						label: (relation.label ?? "").slice(0, 200),
-						fromLabel: (relation.fromLabel ?? "").slice(0, 50),
-						toLabel: (relation.toLabel ?? "").slice(0, 50)
+						label: (relation.label ?? "").slice(0, longest.label),
+						fromLabel: (relation.fromLabel ?? "").slice(0, longest.endLabel),
+						toLabel: (relation.toLabel ?? "").slice(0, longest.endLabel)
 					}];
 				})
 			}, parents, this.direction);
@@ -4200,6 +4214,12 @@
 			"RL"
 		].find((one) => one === word);
 	};
+	/** Reads which way a diagram goes. What a part of it says of itself is known, and does nothing. */
+	var directionReader = (diagram, isOfAll = () => true) => ({ text }) => {
+		const [, way] = /^direction\s+(\w+)$/.exec(text) ?? [];
+		if (way && isOfAll()) diagram.direction = directionFrom(way) ?? diagram.direction;
+		return way !== void 0;
+	};
 	// src/records/canvas/mermaid/classes.ts
 	var NAME$2 = "(`[^`]+`|[\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*(?:~[^\\s]+~)?)";
 	var relation$1 = new RegExp(`^${NAME$2}\\s*(?:"([^"]*)"\\s*)?(<\\||[*<]|o(?=[-.])|\\(\\))?(--|\\.\\.)(\\|>|[*>]|o(?=[\\s"])|\\(\\))?\\s*(?:"([^"]*)"\\s*)?${NAME$2}\\s*(?::\\s*(.*))?$`, "u");
@@ -4217,7 +4237,7 @@
 	/** `List~String~` is `List<String>`. */
 	var generic = (text) => text.replace(/~([^~]*)~/g, "<$1>");
 	var plain = (name) => name.replaceAll("`", "");
-	var readClasses = (_header, lines, most) => {
+	var readClasses = (lines, most) => {
 		const diagram = new DiagramBuilder(most);
 		/** What is open: the rows of a class, or a namespace. */
 		let open;
@@ -4251,11 +4271,6 @@
 			return isEnd;
 		};
 		const readIgnored = ({ text }) => /^(style|classDef|cssClass|click|link|callback|acc\w+)\b/.test(text);
-		const readDirection = ({ text }) => {
-			const [, way] = /^direction\s+(\w+)$/.exec(text) ?? [];
-			if (way) diagram.direction = directionFrom(way) ?? diagram.direction;
-			return way !== void 0;
-		};
 		const readSpace = ({ number, text }) => {
 			const [, within] = /^namespace\s+(\S+)\s*\{$/.exec(text) ?? [];
 			if (!within) return false;
@@ -4323,7 +4338,7 @@
 			readWithinClass,
 			readEndOfSpace,
 			readIgnored,
-			readDirection,
+			directionReader(diagram),
 			readSpace,
 			readNote,
 			readDeclared,
@@ -4347,7 +4362,7 @@
 		"}o": "zeroOrMore",
 		"o{": "zeroOrMore"
 	};
-	var readEntities = (_header, lines, most) => {
+	var readEntities = (lines, most) => {
 		const diagram = new DiagramBuilder(most);
 		let open;
 		const named = (name, line) => {
@@ -4368,11 +4383,6 @@
 			return true;
 		};
 		const readIgnored = ({ text }) => /^(style|classDef|class|acc\w+)\b/.test(text);
-		const readDirection = ({ text }) => {
-			const [, way] = /^direction\s+(\w+)$/.exec(text) ?? [];
-			if (way) diagram.direction = directionFrom(way) ?? diagram.direction;
-			return way !== void 0;
-		};
 		const readRelation = ({ number, text }) => {
 			const related = relation.exec(text);
 			if (!related) return false;
@@ -4401,7 +4411,7 @@
 		readLines(lines, [
 			readWithinTable,
 			readIgnored,
-			readDirection,
+			directionReader(diagram),
 			readRelation,
 			readTable
 		], "no table and no relation.");
@@ -4637,7 +4647,7 @@
 	var ignored = /^(style|classDef|class|click|linkStyle|accTitle|accDescr|direction)\b/;
 	/** Splits a line at each `;` that is not in quotes. */
 	var statementsOf = (text) => text.match(/(?:"[^"]*"|[^;"]|")+/g)?.map((part) => part.trim()) ?? [];
-	var readFlowchart = (header, lines, most) => {
+	var readFlowchart = (lines, most, header) => {
 		const diagram = new DiagramBuilder(most);
 		diagram.direction = directionFrom(header.split(/\s+/)[1] ?? "") ?? "TB";
 		const open = [];
@@ -4670,12 +4680,13 @@
 	// src/records/canvas/mermaid/states.ts
 	var NAME = "([\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*)";
 	var change = new RegExp(`^(?:\\[\\*\\]|${NAME})(?::::\\w+)?\\s*-->\\s*(?:\\[\\*\\]|${NAME})(?::::\\w+)?\\s*(?::\\s*(.*))?$`, "u");
+	var state = new RegExp(`^${NAME}(?:\\s*:\\s*(.+))?$`, "u");
 	var kinds$1 = {
 		choice: "decision",
 		fork: "fork",
 		join: "fork"
 	};
-	var readStates = (_header, lines, most) => {
+	var readStates = (lines, most) => {
 		const diagram = new DiagramBuilder(most);
 		const open = [];
 		let note;
@@ -4726,11 +4737,6 @@
 			if (!open.pop()) throw new DiagramError(number, "“}” closes no state.");
 			return true;
 		};
-		const readDirection = ({ text }) => {
-			const [, way] = /^direction\s+(\w+)$/.exec(text) ?? [];
-			if (way && open.length === 0) diagram.direction = directionFrom(way) ?? diagram.direction;
-			return way !== void 0;
-		};
 		const readNote = ({ number, text }) => {
 			const [, about, words] = /^note\s+(?:left|right)\s+of\s+(\S+)\s*(?::\s*(.*))?$/.exec(text) ?? [];
 			if (!about) return false;
@@ -4771,7 +4777,7 @@
 			return true;
 		};
 		const readState = ({ number, text }) => {
-			const [, id, description] = new RegExp(`^${NAME}(?:\\s*:\\s*(.+))?$`, "u").exec(text) ?? [];
+			const [, id, description] = state.exec(text) ?? [];
 			if (!id) return false;
 			named(id, number);
 			if (description) diagram.part(id, { name: wordsOf(description) });
@@ -4781,7 +4787,7 @@
 			readWithinNote,
 			readIgnored,
 			readClosing,
-			readDirection,
+			directionReader(diagram, () => open.length === 0),
 			readNote,
 			readChange,
 			readDeclared,
@@ -4805,10 +4811,10 @@
 		if (!read) throw new DiagramError(header?.number ?? 1, "a diagram begins with “flowchart”, “classDiagram”, “erDiagram”, “stateDiagram-v2” or “sequenceDiagram”.");
 		const [head, ...rest] = header.text.split(";");
 		const same = rest.join(";").trim();
-		return read(head.trim(), same ? [{
+		return read(same ? [{
 			number: header.number,
 			text: same
-		}, ...lines] : lines, most);
+		}, ...lines] : lines, most, head.trim());
 	};
 	// src/records/canvas/mermaid/sequence-card.ts
 	/** The room that a card has around its text. */
@@ -4816,14 +4822,13 @@
 		x: 36,
 		y: 28
 	};
-	var up = (value) => Math.ceil(value / 20) * 20;
 	/** The text of a card that shows a sequence diagram, and the size that shows it whole. */
 	var sequenceCard = (text) => {
 		const { width, height } = drawSequence(text);
 		return {
 			text: `\`\`\`mermaid\n${withoutFence(text).trim()}\n\`\`\``,
-			width: up(width + AROUND.x),
-			height: up(height + AROUND.y)
+			width: upToGrid(width + AROUND.x),
+			height: upToGrid(height + AROUND.y)
 		};
 	};
 	// src/records/canvas/changes/added/drawn.ts
@@ -4888,20 +4893,20 @@
 		}
 	};
 	// src/records/canvas/changes/placed-as.ts
-	/** Gives a part the place and the size that were asked for, as a drag of a person does. */
+	/** Gives a part the place and the size that were asked for, as a drag of a person does. What is not asked for stays. */
 	var placedAs = (canvas, to) => {
 		const node = canvas.nodes.find(({ id }) => id === to.id);
 		const ids = /* @__PURE__ */ new Set([to.id]);
 		let next = canvas;
 		if (to.x != null || to.y != null) next = move(next, withContents(next.nodes, ids), {
-			x: toGrid(to.x ?? node.x) - node.x,
-			y: toGrid(to.y ?? node.y) - node.y
+			x: to.x == null ? 0 : toGrid(to.x) - node.x,
+			y: to.y == null ? 0 : toGrid(to.y) - node.y
 		});
 		if (to.width != null || to.height != null) {
 			const least = leastSize(node);
 			next = putNode(next, to.id, {
-				width: Math.max(least.x, toGrid(to.width ?? node.width)),
-				height: Math.max(least.y, toGrid(to.height ?? node.height))
+				width: to.width == null ? node.width : Math.max(least.x, toGrid(to.width)),
+				height: to.height == null ? node.height : Math.max(least.y, toGrid(to.height))
 			});
 		}
 		return to.to_front ? toFront(next, ids) : next;
@@ -4917,18 +4922,12 @@
 		for (const id of changes.remove) if (!parts.has(id) && !lines.has(id)) throw new ChangeError(`Nothing on this canvas has the id “${id}”.`);
 		let next = remove(canvas, new Set(changes.remove));
 		for (const to of changes.change_parts) {
-			if (!next.nodes.some(({ id }) => id === to.id)) throw new ChangeError(`No part of this canvas has the id “${to.id}”.`);
+			if (!hasNode(next, to.id)) throw new ChangeError(`No part of this canvas has the id “${to.id}”.`);
 			next = placedAs(change$1(next, to.id, (node) => changedNode(node, to)), to);
 		}
 		for (const to of changes.change_lines) {
 			if (!next.edges.some(({ id }) => id === to.id)) throw new ChangeError(`No line of this canvas has the id “${to.id}”.`);
-			next = {
-				...next,
-				edges: next.edges.map((edge) => edge.id === to.id ? {
-					...edge,
-					...lineWords(to)
-				} : edge)
-			};
+			next = changeEdges(next, /* @__PURE__ */ new Set([to.id]), lineWords(to));
 		}
 		next = added(next, changes.add_parts, changes.add_lines, newId);
 		if (changes.diagram != null) next = drawn(next, changes.diagram, newId);

@@ -7,11 +7,11 @@ import { kindWords } from '@records/item'
 export const nameOf = (node: CanvasNode, item?: ItemSummary) => {
   switch (node.type) {
     case 'text': {
-      const [line] = node.text.split('\n')
+      const [line] = node.text.split('\n', 1)
       return line ? `Card: ${line.slice(0, 80)}` : 'Empty card'
     }
     case 'page': {
-      const [line] = node.text.split('\n')
+      const [line] = node.text.split('\n', 1)
       const words = line.replace(/^#+\s+/, '')
       return words ? `Sheet: ${words.slice(0, 80)}` : 'Empty sheet'
     }

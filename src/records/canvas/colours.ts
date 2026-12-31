@@ -1,9 +1,11 @@
 import type { CanvasColour } from '@ipc/types/canvas-colour'
 
+/** What a node or a line can have, and none first. */
 export const colours: readonly {
-  readonly id: CanvasColour
+  readonly id: CanvasColour | null
   readonly name: string
 }[] = [
+  { id: null, name: 'None' },
   { id: 'red', name: 'Red' },
   { id: 'orange', name: 'Orange' },
   { id: 'yellow', name: 'Yellow' },

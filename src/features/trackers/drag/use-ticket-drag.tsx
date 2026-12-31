@@ -1,7 +1,7 @@
 import { type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Place } from '@components/motion'
-import { track } from '@features/canvas'
+import { track } from '@components/pointer'
 import { DragOver } from './drag-over'
 import { createShownDrag } from './shown-drag'
 

@@ -6,7 +6,7 @@ import { readEntities } from './entities'
 import { readFlowchart } from './flowchart'
 import { readStates } from './states'
 
-const kinds: readonly (readonly [RegExp, (header: string, lines: readonly TextLine[], most: Most) => Parts])[] = [
+const kinds: readonly (readonly [RegExp, (lines: readonly TextLine[], most: Most, header: string) => Parts])[] = [
   [graphs.flowchart, readFlowchart],
   [graphs.classes, readClasses],
   [graphs.entities, readEntities],
@@ -26,5 +26,5 @@ export const readDiagram = (text: string, most = onCanvas): Parts => {
   // What follows the header on its own line belongs to the diagram.
   const [head, ...rest] = header.text.split(';')
   const same = rest.join(';').trim()
-  return read(head.trim(), same ? [{ number: header.number, text: same }, ...lines] : lines, most)
+  return read(same ? [{ number: header.number, text: same }, ...lines] : lines, most, head.trim())
 }

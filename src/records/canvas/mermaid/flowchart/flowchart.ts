@@ -8,7 +8,7 @@ const ignored = /^(style|classDef|class|click|linkStyle|accTitle|accDescr|direct
 /** Splits a line at each `;` that is not in quotes. */
 const statementsOf = (text: string) => text.match(/(?:"[^"]*"|[^;"]|")+/g)?.map((part) => part.trim()) ?? []
 
-export const readFlowchart = (header: string, lines: readonly TextLine[], most: Most) => {
+export const readFlowchart = (lines: readonly TextLine[], most: Most, header: string) => {
   const diagram = new DiagramBuilder(most)
   diagram.direction = directionFrom(header.split(/\s+/)[1] ?? '') ?? 'TB'
   const open: string[] = []

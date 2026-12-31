@@ -1,7 +1,7 @@
 import { wrapped } from '@components/diagram-text'
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import type { NewPart } from '@ipc/types/new-part'
-import { GRID } from '../geometry'
+import { upToGrid } from '../geometry'
 import { fitted } from '../shapes'
 import { emptyShape, firstSize } from '../state'
 import { ChangeError } from './change-error'
@@ -11,7 +11,7 @@ import { colourOf, isPlain, refuseRows, rowsOf, shapeOf } from './part-kinds'
 const cardSize = (text: string) => {
   const width = text.length > 160 ? 380 : firstSize.text.width
   const { height } = wrapped(text, width - 44)
-  const high = Math.ceil((height * 1.25 + 32) / GRID) * GRID
+  const high = upToGrid(height * 1.25 + 32)
   return { width, height: Math.min(600, Math.max(80, high)) }
 }
 

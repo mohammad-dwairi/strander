@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
 import { WritingField } from '@components/controls'
-import { hasRows, MOST_NAME, MOST_ROW, MOST_ROWS, shapeName } from '@records/canvas'
+import { hasRows, longest, MOST_ROWS, shapeName } from '@records/canvas'
 import styles from './shape.module.css'
 import type { ShapeContentProps, ShapePart } from './shape-content'
 
@@ -13,7 +13,7 @@ export const Words: FC<Pick<ShapeContentProps, 'node' | 'editing'>> = ({ node, e
     }
     const isLine = part === 'stereotype' || (part === 'name' && hasRows(shape))
     const value = part === 'fields' || part === 'methods' ? node[part].join('\n') : node[part]
-    const most = part === 'name' ? MOST_NAME : part === 'stereotype' ? 80 : MOST_ROW * MOST_ROWS
+    const most = part === 'fields' || part === 'methods' ? longest.row * MOST_ROWS : longest[part]
     return (
       <WritingField
         label={label}

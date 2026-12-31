@@ -18,9 +18,9 @@ export const change = (canvas: Canvas, id: string, to: (node: CanvasNode) => Can
   nodes: canvas.nodes.map((node) => (node.id === id ? to(node) : node))
 })
 
-export const changeEdge = (canvas: Canvas, id: string, part: Partial<CanvasEdge>): Canvas => ({
+export const changeEdges = (canvas: Canvas, ids: Ids, part: Partial<CanvasEdge>): Canvas => ({
   ...canvas,
-  edges: canvas.edges.map((edge) => (edge.id === id ? { ...edge, ...part } : edge))
+  edges: canvas.edges.map((edge) => (ids.has(edge.id) ? { ...edge, ...part } : edge))
 })
 
 /** Gives a node another place and size. */

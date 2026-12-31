@@ -1,11 +1,10 @@
 import type { PointerEvent } from 'react'
 
-import type { Canvas } from '@ipc/types/canvas'
-import { leastSize, putNode, resized } from '@records/canvas'
+import { track } from '@components/pointer'
+import { type Box, leastSize, putNode, resized } from '@records/canvas'
 import { handleOf } from '../../card'
 import { type BoardModel, still } from '../state'
 import { REACH } from './reach'
-import { track } from './track'
 
 /** Makes a node larger or smaller by one of its handles. */
 export const resize = (event: PointerEvent, { state, doing }: BoardModel, id: string, name: string) => {
@@ -13,7 +12,7 @@ export const resize = (event: PointerEvent, { state, doing }: BoardModel, id: st
   const node = byId.get(id)!
   const handle = handleOf(name)
   const others = nodes.filter((other) => other !== node && isSeen(other))
-  let next: Canvas | undefined
+  let last: Box | undefined
   setChosen(new Set([id]))
   track(event, {
     onMove: (_event, by) => {
@@ -25,10 +24,15 @@ export const resize = (event: PointerEvent, { state, doing }: BoardModel, id: st
         isSpace.current ? undefined : { others, reach: REACH / view.scale }
       )
       const { x, y, width, height } = box
-      next = putNode(saved, id, { x, y, width, height })
-      setLive({ canvas: next, guides })
+      last = { x, y, width, height }
+      setLive({ canvas: putNode(saved, id, last), guides })
     },
-    onDrop: () => next && doing.commit(next),
+    onDrop: () => {
+      const box = last
+      if (box) {
+        doing.commitToLatest((canvas) => putNode(canvas, id, box))
+      }
+    },
     onEnd: () => setLive(still)
   })
 }
