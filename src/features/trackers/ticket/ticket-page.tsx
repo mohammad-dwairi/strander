@@ -1,8 +1,9 @@
 import type { FC } from 'react'
 import { Button } from 'react-aria-components'
 
-import { MoreMenu } from '@components/controls'
+import { Banner, MoreMenu } from '@components/controls'
 import { KindMark, useTicketTask } from '@records/tracker'
+import { errorWords } from '@records/words'
 import { ticketActions } from '../ticket-menu'
 import { TicketBody } from './body'
 import type { OfTicket } from './of-ticket'
@@ -38,6 +39,7 @@ export const TicketPage: FC<TicketPageProps> = ({ onOpenTracker, onDelete, ...of
           </MoreMenu>
         </span>
       </div>
+      {task.error && <Banner>{errorWords(task.error)}</Banner>}
       <TicketBody {...of} />
     </article>
   )

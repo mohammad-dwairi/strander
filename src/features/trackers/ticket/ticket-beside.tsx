@@ -1,7 +1,8 @@
 import type { FC } from 'react'
 
-import { IconButton, MoreMenu } from '@components/controls'
+import { Banner, IconButton, MoreMenu } from '@components/controls'
 import { KindMark, useTicketTask } from '@records/tracker'
+import { errorWords } from '@records/words'
 import { ticketActions } from '../ticket-menu'
 import { TicketBody } from './body'
 import type { OfTicket } from './of-ticket'
@@ -44,6 +45,7 @@ export const TicketBeside: FC<TicketBesideProps> = ({
         <IconButton icon="close" label="Close" onPress={onClose} />
       </header>
       <div className={styles.content}>
+        {task.error && <Banner>{errorWords(task.error)}</Banner>}
         <TicketBody
           key={summary.id}
           {...of}
