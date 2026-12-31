@@ -341,20 +341,6 @@
   color: var(--text-muted);
 }
 
-.picture i {
-  display: block;
-  height: 4px;
-  margin-top: 9px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--line-field) 40%, transparent);
-}
-
-.picture i:first-child {
-  height: 7px;
-  margin: 0 0 14px;
-  background: color-mix(in srgb, var(--line-field) 80%, transparent);
-}
-
 .picture svg {
   display: block;
   width: 100%;

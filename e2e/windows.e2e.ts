@@ -3,7 +3,7 @@ import { v7 as newId } from 'uuid'
 
 import { call } from './core'
 import { enter, goHome } from './enter'
-import { press } from './hands'
+import { openMenuOf, press } from './hands'
 import { picture } from './picture'
 import { createProject } from './project'
 import { reload } from './reload'
@@ -150,7 +150,7 @@ describe('a second window of the built app', () => {
     await goHome()
     await card().scrollIntoView({ block: 'center' })
     await picture('home-workspaces')
-    await card().click({ button: 'right' })
+    await openMenuOf(card())
     await $("//*[@role='menuitem'][contains(., 'Open in new window')]").click()
     await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 2)
     const [label] = (await browser.getWindowHandles()).filter((one) => one !== 'main')
