@@ -8,7 +8,12 @@ if (typeof Range === 'function') {
   Range.prototype.getBoundingClientRect = () => new DOMRect()
 }
 
-// Nor does it scroll or move anything.
+// Nor does it scroll or move anything, or say that something has another size.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
 if (typeof Element === 'function') {
   Element.prototype.scrollIntoView = () => {}
   Element.prototype.animate = () => ({}) as Animation

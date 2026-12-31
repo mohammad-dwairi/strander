@@ -13,6 +13,6 @@ export {
   type ShownChange
 } from './editor'
 export { afterClosing, TextItems } from './menu'
-export type { CodePlace } from './place'
-export { CodePreview, followLines, type LineRange, linesOf } from './preview'
+export type { CodePlace, LineRange } from './place'
+export { CodePreview, followLines, linesOf } from './preview'
 export { type ColouredWord, hasColours, readLanguage, wordsOf } from './words'

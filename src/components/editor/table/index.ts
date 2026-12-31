@@ -1,4 +1,4 @@
-export { cellAt, type CellPlace, tableOf, wordsOf } from './cells'
+export { cell, cellAt, type CellPlace, tableOf, wordsOf } from './cells'
 export { chooseColumn, chosenIn, showTableAs } from './choice'
 export { clearCells, clearSelectedCells } from './clear-cells'
 export { insertTable } from './insert-table'

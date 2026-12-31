@@ -108,6 +108,7 @@ export const CopyView: FC<CopyViewProps> = ({ title, text, onClose }) => {
             error={error}
             isPending={isPending}
             isWaiting={tree === 'waiting'}
+            isRefused={tree === 'refused'}
             onSave={() => {
               // The mutation has the reason of a failure.
               if (!isPending) {

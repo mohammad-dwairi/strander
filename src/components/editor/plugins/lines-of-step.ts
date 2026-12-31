@@ -3,7 +3,7 @@ import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'
 
 import styles from '../editor.module.css'
 import { chooseLink } from '../links'
-import { nodes } from '../schema'
+import { isEmptyLine, nodes } from '../schema'
 
 const SVG = 'http://www.w3.org/2000/svg'
 
@@ -49,7 +49,7 @@ export const linesOfStep = new Plugin({
         walkthrough.forEach((step, offset) => {
           const line = step.maybeChild(1)
           const at = start + 1 + offset + 1 + step.firstChild!.nodeSize
-          const isWaiting = step.childCount === 2 && line!.type === nodes.paragraph && line!.content.size === 0
+          const isWaiting = step.childCount === 2 && isEmptyLine(line)
           // Who writes there needs the line.
           if (isWaiting && selection.from !== at + 1) {
             offers.push(

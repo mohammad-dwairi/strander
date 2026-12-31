@@ -148,6 +148,60 @@ describe('the editor', () => {
     ofLine.mockRestore()
   })
 
+  it('should have its handle again when a text from elsewhere took the block of the open menu away', async () => {
+    const { set } = show('one\n\ntwo')
+    const inFirst = vi.spyOn(EditorView.prototype, 'posAtCoords').mockReturnValue({ pos: 1, inside: 0, affinity: 1 })
+    const place = { left: 0, right: 0, top: 0, bottom: 0 }
+    const ofLine = vi.spyOn(EditorView.prototype, 'coordsAtPos').mockReturnValue(place)
+    const handle = () => screen.queryByRole('button', { name: 'Move or change this block', hidden: true })
+    fireEvent.pointerMove(text())
+    fireEvent.click(handle()!)
+    expect(screen.getByRole('menu', { name: 'Block' })).toBeTruthy()
+
+    set('three\n\ntwo')
+    await waitFor(() => expect(handle()).toBeNull())
+    fireEvent.pointerMove(text())
+
+    expect(handle()).toBeTruthy()
+    expect(screen.queryByRole('menu')).toBeNull()
+    inFirst.mockRestore()
+    ofLine.mockRestore()
+  })
+
+  it('should give up a drag when a text from elsewhere comes, whose blocks are at other places', async () => {
+    const { set, change } = show('one\n\ntwo\n\nthree')
+    HTMLElement.prototype.setPointerCapture = () => {}
+    const inFirst = vi.spyOn(EditorView.prototype, 'posAtCoords').mockReturnValue({ pos: 1, inside: 0, affinity: 1 })
+    const place = { left: 0, right: 0, top: 0, bottom: 0 }
+    const ofLine = vi.spyOn(EditorView.prototype, 'coordsAtPos').mockReturnValue(place)
+    const page = vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body)
+    fireEvent.pointerMove(text())
+    const handle = screen.getByRole('button', { name: 'Move or change this block' })
+    // Each block stands 20 below the one before.
+    const boxes = vi.spyOn(HTMLParagraphElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return new DOMRect(0, [...this.parentElement!.children].indexOf(this) * 20, 0, 20)
+    })
+    // The next frame is not there yet.
+    const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
+    fireEvent.pointerDown(handle, { button: 0, clientY: 0 })
+    fireEvent.pointerMove(handle, { buttons: 1, clientY: 60 })
+    expect(handle.dataset.dragged).toBe('true')
+
+    set('one\n\ntwo and more\n\nthree')
+    await waitFor(() => expect(text().textContent).toContain('and more'))
+    fireEvent.pointerUp(handle, { clientY: 60 })
+
+    expect(change).not.toHaveBeenCalled()
+    expect(text().textContent).toBe('onetwo and morethree')
+    inFirst.mockRestore()
+    ofLine.mockRestore()
+    page.mockRestore()
+    boxes.mockRestore()
+    frame.mockRestore()
+  })
+
   it('should make another kind of the block whose words are selected', async () => {
     const place = { left: 0, right: 0, top: 0, bottom: 0 }
     const ofLine = vi.spyOn(EditorView.prototype, 'coordsAtPos').mockReturnValue(place)

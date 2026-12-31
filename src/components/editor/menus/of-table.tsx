@@ -48,9 +48,6 @@ export const OfTable: FC<OfTableProps> = ({ view, place }) => {
     }
     put()
     // A chart that appears above the cells moves nothing else that would say so.
-    if (typeof ResizeObserver === 'undefined') {
-      return
-    }
     const observer = new ResizeObserver(put)
     observer.observe(table)
     observer.observe(view.dom)

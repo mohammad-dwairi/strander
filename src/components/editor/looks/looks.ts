@@ -4,10 +4,8 @@ import { Decoration, DecorationSet } from 'prosemirror-view'
 
 import { answerIn, factIn, type NoteKind, noteKinds, UNANSWERED, verdictIn } from '@components/markdown'
 import styles from '../editor.module.css'
-import { nodes } from '../schema'
+import { isEmptyLine, nodes } from '../schema'
 import { chosenIn } from '../table'
-
-const isEmptyLine = (node?: Node | null) => node?.type === nodes.paragraph && node.content.size === 0
 
 /** What a line of the facts of an answer says, as `factsIn` has it for a text that is only read. */
 const factOf = (item: Node) => {

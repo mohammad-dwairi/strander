@@ -31,7 +31,9 @@ export const nodeViewsFor = (level: Level, definitions: string, draw: Draw): Edi
   table: (node, view, getPos) => new TableView(node, draw, () => enter(view, getPos)),
   code_block: (node, view, getPos) => new DiagramView(node, draw, () => enter(view, getPos)),
   source: (node, view, getPos) =>
-    new SourceView(node, view, getPos, (place, text) =>
-      draw(place, text === undefined ? undefined : `${text}\n\n${definitions}`)
+    new SourceView(
+      node,
+      (place, text) => draw(place, text === undefined ? undefined : `${text}\n\n${definitions}`),
+      () => enter(view, getPos)
     )
 })

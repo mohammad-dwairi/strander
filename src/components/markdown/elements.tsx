@@ -14,6 +14,7 @@ import styles from './markdown.module.css'
 import { Paragraph } from './paragraph'
 import { Picture } from './picture'
 import type { DrawnLook, TableWords } from './table'
+import { wordsOf } from './words-of'
 
 export type Props<Tag extends keyof React.JSX.IntrinsicElements> = ComponentProps<Tag> & ExtraProps
 
@@ -45,18 +46,12 @@ const elements: Components = {
     if (dataFootnoteRef) {
       return children
     }
+    const link = { words: node ? wordsOf(node) : '', children }
     const file = fileOf(href)
     if (file) {
-      return (
-        <FileLink file={file} line={linesAt(href)?.from}>
-          {children}
-        </FileLink>
-      )
+      return <FileLink file={file} line={linesAt(href)?.from} {...link} />
     }
-    if (href && recordAt(href)) {
-      return <RecordLink href={href}>{children}</RecordLink>
-    }
-    return <WebLink to={href}>{children}</WebLink>
+    return href && recordAt(href) ? <RecordLink href={href} {...link} /> : <WebLink to={href} {...link} />
   },
   img: Picture,
   input: ({ checked }: Props<'input'>) => (

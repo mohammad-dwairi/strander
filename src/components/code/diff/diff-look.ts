@@ -2,7 +2,7 @@ import { getChunks } from '@codemirror/merge'
 import { type EditorState, RangeSet, StateField, type Text } from '@codemirror/state'
 import { Decoration, EditorView, gutterLineClass, GutterMarker, gutterWidgetClass } from '@codemirror/view'
 
-import type { LineChange } from '../editor'
+import type { LineChange } from '../changes'
 import { changeOfLine } from './line-changes'
 
 class Ground extends GutterMarker {

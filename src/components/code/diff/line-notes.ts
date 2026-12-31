@@ -78,33 +78,30 @@ const lineBeside = (
 export class LineNotes {
   readonly #all = new Map<HTMLElement, { side: DiffSide; line: number }>()
   readonly #heights = new Map<HTMLElement, number>()
-  readonly #sizes =
-    typeof ResizeObserver === 'undefined'
-      ? undefined
-      : new ResizeObserver((entries) => {
-          let isOther = false
-          for (const { target } of entries) {
-            const element = target as HTMLElement
-            if (!this.#all.has(element)) {
-              this.#fit(element)
-              continue
-            }
-            const height = element.offsetHeight
-            // While it is out of sight it has none, and keeps the last one.
-            if (!height || height === this.#heights.get(element)) {
-              continue
-            }
-            this.#heights.set(element, height)
-            isOther = true
-          }
-          if (isOther) {
-            this.draw()
-          }
-        })
+  readonly #sizes = new ResizeObserver((entries) => {
+    let isOther = false
+    for (const { target } of entries) {
+      const element = target as HTMLElement
+      if (!this.#all.has(element)) {
+        this.#fit(element)
+        continue
+      }
+      const height = element.offsetHeight
+      // While it is out of sight it has none, and keeps the last one.
+      if (!height || height === this.#heights.get(element)) {
+        continue
+      }
+      this.#heights.set(element, height)
+      isOther = true
+    }
+    if (isOther) {
+      this.draw()
+    }
+  })
 
   constructor(readonly view: MergeView) {
     for (const { scrollDOM } of [view.a, view.b]) {
-      this.#sizes?.observe(scrollDOM)
+      this.#sizes.observe(scrollDOM)
     }
   }
 
@@ -118,12 +115,12 @@ export class LineNotes {
 
   add(side: DiffSide, line: number, element: HTMLElement) {
     this.#all.set(element, { side, line })
-    this.#sizes?.observe(element)
+    this.#sizes.observe(element)
     this.draw()
     return () => {
       this.#all.delete(element)
       this.#heights.delete(element)
-      this.#sizes?.unobserve(element)
+      this.#sizes.unobserve(element)
       this.draw()
     }
   }
@@ -170,6 +167,6 @@ export class LineNotes {
   }
 
   dispose() {
-    this.#sizes?.disconnect()
+    this.#sizes.disconnect()
   }
 }

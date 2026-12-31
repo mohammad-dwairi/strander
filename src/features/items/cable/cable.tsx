@@ -72,14 +72,14 @@ export const Cable: FC = () => {
       characterData: true,
       subtree: true
     })
-    const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(later)
-    sizes?.observe(around)
+    const sizes = new ResizeObserver(later)
+    sizes.observe(around)
     around.addEventListener('pointerover', onPointer)
     around.addEventListener('pointerleave', onLeave)
     return () => {
       cancelAnimationFrame(frame)
       changes.disconnect()
-      sizes?.disconnect()
+      sizes.disconnect()
       around.removeEventListener('pointerover', onPointer)
       around.removeEventListener('pointerleave', onLeave)
     }

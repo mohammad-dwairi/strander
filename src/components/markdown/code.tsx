@@ -1,4 +1,4 @@
-import { type FC, type ReactNode, useEffect, useMemo, useState } from 'react'
+import { type FC, type ReactNode, useEffect, useState } from 'react'
 
 import { hasColours, readLanguage, wordsOf } from '@components/code'
 
@@ -23,23 +23,23 @@ export const Code: FC<CodeProps> = ({ language, text }) => {
       isGone = true
     }
   }, [isUnread, language])
-  const drawn = useMemo(() => {
-    let at = 0
-    const parts: ReactNode[] = []
-    for (const { from, to, className } of words ?? []) {
-      parts.push(
-        text.slice(at, from),
-        <span key={from} className={className}>
-          {text.slice(from, to)}
-        </span>
-      )
-      at = to
-    }
-    return [...parts, text.slice(at)]
-  }, [text, words])
+  let at = 0
+  const parts: ReactNode[] = []
+  for (const { from, to, className } of words ?? []) {
+    parts.push(
+      text.slice(at, from),
+      <span key={from} className={className}>
+        {text.slice(from, to)}
+      </span>
+    )
+    at = to
+  }
   return (
     <pre data-language={language}>
-      <code>{drawn}</code>
+      <code>
+        {parts}
+        {text.slice(at)}
+      </code>
     </pre>
   )
 }

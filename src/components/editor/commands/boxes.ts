@@ -40,15 +40,12 @@ const toBox =
     const isInBody = isNote && !attrs?.fold
     let inside = at + 2
     if (isTextLine(top.type)) {
+      body = [nodes.paragraph.create(null, isNote ? top.content : null)]
       if (!isNote) {
         head = top.content
-      }
-      body = [nodes.paragraph.create(null, isNote ? top.content : null)]
-      if (isInBody) {
-        inside = $from.pos + 3
-      }
-      if (!isNote) {
         inside = $from.pos + 1
+      } else if (isInBody) {
+        inside = $from.pos + 3
       }
     } else if (top.type === nodes.blockquote) {
       body = top.children

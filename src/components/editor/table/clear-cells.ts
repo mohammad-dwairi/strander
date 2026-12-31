@@ -4,7 +4,7 @@ import { cellAt, placeOf } from './cells'
 
 /** Empties the cells that a selection goes through, which stay: a table has the same cells in each row. */
 export const clearCells = (state: EditorState): Transaction | undefined => {
-  const { $from, $to, from, to } = state.selection
+  const { $from, $to } = state.selection
   const [first, last] = [cellAt($from), cellAt($to)]
   if (!first || !last || first.at !== last.at || $from.sameParent($to)) {
     return undefined
@@ -22,8 +22,7 @@ export const clearCells = (state: EditorState): Transaction | undefined => {
     }
   }
   const start = placeOf(first.table, first.at, first.row, left) + 1
-  tr.setSelection(TextSelection.create(tr.doc, start))
-  return from < to ? tr : undefined
+  return tr.setSelection(TextSelection.create(tr.doc, start))
 }
 
 export const clearSelectedCells: Command = (state, dispatch) => {

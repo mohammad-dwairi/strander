@@ -1,7 +1,7 @@
 import type { Command } from 'prosemirror-state'
 
 import { dayOfClock, isoDay } from '@components/phases'
-import { marks, nodes, schema } from '../schema'
+import { marks, nodes, placeForNew, schema } from '../schema'
 import { putIn, tableOf } from './cells'
 
 const samples = {
@@ -39,14 +39,11 @@ const samplePhases = () => {
 export const insertTable =
   (kind: keyof typeof samples | 'phases'): Command =>
   (state, dispatch) => {
-    const { $from } = state.selection
-    if ($from.depth === 0) {
+    const place = placeForNew(state)
+    if (!place) {
       return false
     }
-    const top = $from.node(1)
-    const isEmpty = top.type === nodes.paragraph && top.content.size === 0
-    const start = isEmpty ? $from.before(1) : $from.after(1)
-    const end = $from.after(1)
+    const { start, end } = place
     const sample = kind === 'phases' ? samplePhases() : samples[kind]
     const rows = sample.map((row) =>
       row.map((words) => {

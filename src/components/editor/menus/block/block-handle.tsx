@@ -44,6 +44,10 @@ export const BlockHandle: FC<BlockHandleProps> = ({ view, state, level }) => {
     setOpen(true)
   }
 
+  // A change from elsewhere can take the block away, and its menu with it.
+  if (isOpen && !beside) {
+    setOpen(false)
+  }
   if (!beside) {
     return null
   }

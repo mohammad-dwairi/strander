@@ -26,4 +26,4 @@ export {
   type WebForm
 } from './live'
 export { noteOfRecord, recordAddress, recordAt, type RecordKind } from './record-links'
-export { noteOfWeb, ownWords, typedAddress, webAddress } from './web-address'
+export { noteOfAddress, noteOfWeb, ownWords, typedAddress, webAddress } from './web-address'

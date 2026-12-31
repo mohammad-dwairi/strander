@@ -36,9 +36,6 @@ export const useView = (
       setView(viewOf(first.current ?? { x: 0, y: 0, width: 0, height: 0 }, width, height))
     }
     measure()
-    if (typeof ResizeObserver === 'undefined') {
-      return
-    }
     const observer = new ResizeObserver(measure)
     observer.observe(board)
     return () => observer.disconnect()

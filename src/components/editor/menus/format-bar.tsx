@@ -1,12 +1,10 @@
 import { type Command, type EditorState, TextSelection } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { type FC, useEffect, useEffectEvent, useState } from 'react'
-import { ToggleButton } from 'react-aria-components'
 
-import { Icon, type IconName } from '@components/controls'
-import { type ActionId, actionIn, shownKeys } from '@components/keymap'
+import type { IconName } from '@components/controls'
+import { type ActionId, actionIn } from '@components/keymap'
 import { linkAt, setLink, toggle, turnInto } from '../commands'
-import styles from '../editor.module.css'
 import type { Level } from '../kinds'
 import { chooseLink, liveIn } from '../links'
 import { hasFocus } from '../plugins'
@@ -14,6 +12,7 @@ import { marks } from '../schema'
 import { focusText } from '../view'
 import { Address } from './address'
 import { Bar } from './bar'
+import { Tool } from './tool'
 import { TurnMenu } from './turn-menu'
 
 export const formats = [
@@ -89,32 +88,22 @@ export const FormatBar: FC<FormatBarProps> = ({ view, state, level, isLinking, o
   return (
     <Bar key={from} view={view} from={from} label="Format">
       {formats.map(({ mark, name, icon, action }) => (
-        <ToggleButton
+        <Tool
           key={mark}
-          aria-label={name}
-          preventFocusOnPress
-          isSelected={state.doc.rangeHasMark(selection.from, selection.to, marks[mark])}
-          onChange={() => run(toggle(mark))}
-          className={styles.format}
-        >
-          <Icon name={icon} />
-          <span aria-hidden className={styles.tip}>
-            {name} <kbd>{shownKeys(action)}</kbd>
-          </span>
-        </ToggleButton>
+          name={name}
+          icon={icon}
+          keysOf={action}
+          isOn={state.doc.rangeHasMark(selection.from, selection.to, marks[mark])}
+          onPress={() => run(toggle(mark))}
+        />
       ))}
-      <ToggleButton
-        aria-label="Link"
-        preventFocusOnPress
-        isSelected={link !== undefined}
-        onChange={() => (liveIn(state) ? void chooseLink(view) : onLinking(true))}
-        className={styles.format}
-      >
-        <Icon name="link" />
-        <span aria-hidden className={styles.tip}>
-          Link <kbd>{shownKeys('link')}</kbd>
-        </span>
-      </ToggleButton>
+      <Tool
+        name="Link"
+        icon="link"
+        keysOf="link"
+        isOn={link !== undefined}
+        onPress={() => (liveIn(state) ? void chooseLink(view) : onLinking(true))}
+      />
       <TurnMenu
         state={state}
         level={level}

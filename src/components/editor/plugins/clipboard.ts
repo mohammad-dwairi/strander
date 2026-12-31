@@ -19,7 +19,8 @@ const sliceOf = (doc: Node, text: string) => {
   const isLine = (node: Node | null) => node?.type === nodes.paragraph
   const [isOpen, isOpenAtEnd] = [isLine(doc.firstChild), isLine(doc.lastChild)]
   const [before] = /^ */.exec(text)!
-  const [after] = / *$/.exec(text)!
+  // Of blanks alone the start is all there is.
+  const [after] = text.trim() ? / *$/.exec(text)! : ['']
   let { content } = doc
   const put = (place: number, words: string, isFirst: boolean) => {
     const line = content.child(place)
@@ -54,27 +55,26 @@ export const paste = (view: EditorView, clipboard: DataTransfer, options: ReadOp
     return
   }
   const { state } = view
-  if (state.selection.$from.parent.type.spec.code) {
+  const { $from } = state.selection
+  if ($from.parent.type.spec.code) {
     view.dispatch(state.tr.insertText(text).scrollIntoView())
     return
   }
-  const { $from } = state.selection
   // Or on a block that is selected as a whole, which it takes the place of.
   const isOnFreeLine = $from.depth === 0 || isOnEmptyLine($from)
   const grid = gridIn(text)
-  const cells = grid && pasteGrid(view.state, grid)
+  const cells = grid && pasteGrid(state, grid)
   if (cells) {
     return view.dispatch(cells)
   }
-  if (cellAt(view.state.selection.$from))
   // A cell holds one line.
-  {
-    return view.dispatch(
-      (clearCells(view.state) ?? view.state.tr).insertText(text.trim().replace(/\s+/g, ' ')).scrollIntoView()
-    )
+  if (cellAt($from)) {
+    const line = text.trim().replace(/\s+/g, ' ')
+    return view.dispatch((clearCells(state) ?? state.tr).insertText(line).scrollIntoView())
   }
   // A link alone goes on in the words around it, and is shown as what it leads to on a line of its own, as `putLink` has it.
   const hasLive = options.hasLive && (isOnFreeLine || text.trim().includes('\n'))
+  const read = { ...options, hasLive }
   const insert = (doc: Node) => {
     if (view.isDestroyed) {
       return
@@ -83,14 +83,13 @@ export const paste = (view: EditorView, clipboard: DataTransfer, options: ReadOp
     view.dispatch(tr.replaceSelection(sliceOf(doc, text)).scrollIntoView())
   }
   if (text.length > SHORT) {
-    const { signal } = new AbortController()
-    void readSyntaxAside(signal, text).then((syntax) =>
-      insert(syntax ? open(text, syntax, { ...options, hasLive }).doc : linesOf(text))
+    void readSyntaxAside(new AbortController().signal, text).then((syntax) =>
+      insert(syntax ? open(text, syntax, read).doc : linesOf(text))
     )
     return
   }
   try {
-    insert(open(text, readSyntax(text), { ...options, hasLive }).doc)
+    insert(open(text, readSyntax(text), read).doc)
   } catch {
     insert(linesOf(text))
   }
@@ -100,8 +99,10 @@ export const paste = (view: EditorView, clipboard: DataTransfer, options: ReadOp
 export const clipboardText = ({ content, openStart, openEnd }: Slice): string => {
   let inner = content
   let depth = Math.min(openStart, openEnd)
+  let around: Node | undefined
   while (depth > 0 && inner.childCount === 1) {
-    inner = inner.firstChild!.content
+    around = inner.firstChild!
+    inner = around.content
     depth -= 1
   }
   const [first] = inner.content
@@ -114,11 +115,13 @@ export const clipboardText = ({ content, openStart, openEnd }: Slice): string =>
   if (first.type === nodes.table_cell) {
     return inner.content.map((cell) => cell.textContent).join('\t')
   }
-  if (first.type === nodes.step) {
-    return writeBlocks(Fragment.from(nodes.walkthrough.create(null, inner)))
+  if (first.type === nodes.step || first.type === nodes.list_item) {
+    // They keep the kind of their list. One that is selected whole comes without it.
+    const list = around ?? (first.type === nodes.step ? nodes.walkthrough : nodes.bullet_list).create(null, first)
+    return writeBlocks(Fragment.from(list.copy(inner)))
   }
   if (first.isInline) {
     return inner.textBetween(0, inner.size, '\n', '\n')
   }
-  return writeBlocks(first.type === nodes.list_item ? Fragment.from(nodes.bullet_list.create(null, inner)) : inner)
+  return writeBlocks(inner)
 }

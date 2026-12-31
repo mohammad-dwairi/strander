@@ -41,13 +41,13 @@ export const useRoom = (row: RefObject<HTMLElement | null>, options: RoomOptions
   useLayoutEffect(() => measure())
   useEffect(() => {
     const again = () => measure()
-    const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(again)
-    sizes?.observe(row.current!)
+    const sizes = new ResizeObserver(again)
+    sizes.observe(row.current!)
     // jsdom has no fonts.
     const fonts = document.fonts as FontFaceSet | undefined
     fonts?.addEventListener('loadingdone', again)
     return () => {
-      sizes?.disconnect()
+      sizes.disconnect()
       fonts?.removeEventListener('loadingdone', again)
     }
   }, [row])

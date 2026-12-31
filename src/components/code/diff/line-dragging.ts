@@ -1,14 +1,10 @@
 import { type EditorState, type Extension, RangeSet, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, EditorView, gutterLineClass, GutterMarker, lineNumbers } from '@codemirror/view'
 
-/** The first and the last of some lines, counted from 1. */
-interface Lines {
-  readonly from: number
-  readonly to: number
-}
+import type { LineRange } from '../place'
 
 /** The lines between where a drag began and where the pointer is, as far as each one after the other can be taken. */
-export const reachOf = (start: number, pointed: number, takes: (line: number) => boolean): Lines => {
+export const reachOf = (start: number, pointed: number, takes: (line: number) => boolean): LineRange => {
   const step = pointed < start ? -1 : 1
   let end = start
   while (end !== pointed && takes(end + step)) {
@@ -17,17 +13,17 @@ export const reachOf = (start: number, pointed: number, takes: (line: number) =>
   return { from: Math.min(start, end), to: Math.max(start, end) }
 }
 
-const drag = StateEffect.define<Lines | null>()
+const drag = StateEffect.define<LineRange | null>()
 
 /** Says which lines a person writes about right now. */
-export const putWritten = StateEffect.define<readonly Lines[]>()
+export const putWritten = StateEffect.define<readonly LineRange[]>()
 
-const dragged = StateField.define<Lines | null>({
+const dragged = StateField.define<LineRange | null>({
   create: () => null,
   update: (value, { effects }) => effects.reduce((lines, effect) => (effect.is(drag) ? effect.value : lines), value)
 })
 
-const written = StateField.define<readonly Lines[]>({
+const written = StateField.define<readonly LineRange[]>({
   create: () => [],
   update: (value, { effects }) => effects.reduce((all, effect) => (effect.is(putWritten) ? effect.value : all), value)
 })
@@ -70,13 +66,13 @@ const look = EditorView.theme({
 interface Dragging {
   readonly takes: (line: number) => boolean
   /** Is told of the lines once the pointer is let go. */
-  readonly onLines: (lines: Lines) => void
+  readonly onLines: (lines: LineRange) => void
 }
 
 /** Follows the pointer from a line until it is let go. */
 export const dragFrom = (view: EditorView, start: number, { takes, onLines }: Dragging) => {
-  const show = (lines: Lines | null) => view.dispatch({ effects: drag.of(lines) })
-  let lines: Lines = { from: start, to: start }
+  const show = (lines: LineRange | null) => view.dispatch({ effects: drag.of(lines) })
+  let lines: LineRange = { from: start, to: start }
   show(lines)
   const move = ({ clientY }: MouseEvent) => {
     const { left } = view.contentDOM.getBoundingClientRect()

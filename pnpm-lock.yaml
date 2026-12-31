@@ -106,9 +106,6 @@ importers:
       prosemirror-state:
         specifier: ^1.4.4
         version: 1.4.4
-      prosemirror-transform:
-        specifier: ^1.13.1
-        version: 1.13.1
       prosemirror-view:
         specifier: ^1.45.0
         version: 1.45.0
