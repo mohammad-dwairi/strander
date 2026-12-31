@@ -78,11 +78,7 @@ impl Default for Access {
 
 impl Access {
     pub(crate) fn read(data_folder: &Path) -> Result<Self, LocalError> {
-        let access: Option<Self> = local_files::read(&file(data_folder), VERSION)?;
-        Ok(access.map_or_else(Self::default, |access| Self {
-            version: VERSION,
-            ..access
-        }))
+        Ok(local_files::read(&file(data_folder), VERSION)?.unwrap_or_default())
     }
 
     pub(crate) fn write(&self, data_folder: &Path) -> Result<(), LocalError> {
