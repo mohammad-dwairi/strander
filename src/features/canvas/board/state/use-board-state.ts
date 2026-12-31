@@ -20,6 +20,9 @@ export interface Editing {
   readonly end?: 'from' | 'to'
 }
 
+/** Why something was not put on the board: this has no more room, or a text is too long for a card. */
+export type Refused = 'full' | 'long'
+
 export type BoardState = ReturnType<typeof useBoardState>
 
 /** All that a board knows while it is on screen, beside the canvas that is kept. */
@@ -44,8 +47,7 @@ export const useBoardState = (props: BoardProps) => {
   const [isDescribing, setDescribing] = useState(false)
   const [menu, setMenu] = useState<{ at: Point; spot: Spot }>()
   const [picking, setPicking] = useState<Spot>()
-  /** Whether something was refused because there is no more room. */
-  const [isFull, setFull] = useState(false)
+  const [refused, setRefused] = useState<Refused>()
   const history = useHistory(saved, onChange)
   /** What is kept by now, for what began before: an app can change the canvas during a drag. */
   const latest = useRef({ saved, history })
@@ -84,8 +86,8 @@ export const useBoardState = (props: BoardProps) => {
     setMenu,
     picking,
     setPicking,
-    isFull,
-    setFull,
+    refused,
+    setRefused,
     history,
     latest
   }

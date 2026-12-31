@@ -35,11 +35,11 @@ interface Dragged {
 }
 
 /** What a drag starts with: what is on the board, or a copy of it that is dragged off. */
-const begin = ({ saved, isSeen, setFull }: BoardState, ids: Ids, isCopy: boolean): Dragged => {
+const begin = ({ saved, isSeen, setRefused }: BoardState, ids: Ids, isCopy: boolean): Dragged => {
   const wanted = isCopy ? copyOf(pick(saved, ids), { x: 0, y: 0 }, newId) : undefined
   const copy = wanted && hasRoomFor(saved, wanted) ? wanted : undefined
   if (wanted && !copy) {
-    setFull(true)
+    setRefused('full')
   }
   const canvas = copy ? join(saved, copy) : saved
   const chosen = copy ? new Set(copy.nodes.map(({ id }) => id)) : ids

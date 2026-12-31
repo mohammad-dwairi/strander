@@ -23,7 +23,7 @@ export type SelectionActions = ReturnType<typeof selectionOf>
 
 /** What is done with all that is selected. */
 export const selectionOf = (state: BoardState, { commit, grow, focusBoard }: Growing) => {
-  const { saved, nodes, edges, byId, selected, selectedNodes, setEditing, setFull, setView, show } = state
+  const { saved, nodes, edges, byId, selected, selectedNodes, setEditing, setRefused, setView, show } = state
   /** The boxes of what is selected. Of a line it is the box between its two ends. */
   const boxes = (): Box[] => {
     const lines = edges.filter(({ id }) => selected.has(id))
@@ -63,7 +63,7 @@ export const selectionOf = (state: BoardState, { commit, grow, focusBoard }: Gro
       const [from, to] = selectedNodes
       const next = connect(saved, newId(), from, to)
       if (next.edges.length > MOST_EDGES) {
-        setFull(true)
+        setRefused('full')
       } else {
         commit(next)
       }

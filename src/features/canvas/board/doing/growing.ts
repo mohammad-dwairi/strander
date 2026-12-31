@@ -7,9 +7,9 @@ import type { BoardState } from '../state'
 export type Growing = ReturnType<typeof growingOf>
 
 /** How the canvas changes, and where the focus goes after it. */
-export const growingOf = ({ board, history, latest, setFull, setChosen }: BoardState) => {
+export const growingOf = ({ board, history, latest, setRefused, setChosen }: BoardState) => {
   const commit = (next: Canvas, part?: string) => {
-    setFull(false)
+    setRefused(undefined)
     history.commit(next, part)
   }
   /**
@@ -19,7 +19,7 @@ export const growingOf = ({ board, history, latest, setFull, setChosen }: BoardS
   const commitToLatest = (to: (canvas: Canvas) => Canvas, added?: Parts) => {
     const { saved, history } = latest.current
     const hasRoom = !added || hasRoomFor(saved, added)
-    setFull(!hasRoom)
+    setRefused(hasRoom ? undefined : 'full')
     if (hasRoom) {
       history.commit(to(saved))
     }
@@ -42,7 +42,7 @@ export const growingOf = ({ board, history, latest, setFull, setChosen }: BoardS
   const go = (step?: () => void) =>
     step &&
     (() => {
-      setFull(false)
+      setRefused(undefined)
       step()
       focusBoard()
     })

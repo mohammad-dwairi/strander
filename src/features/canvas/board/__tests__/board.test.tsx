@@ -151,7 +151,7 @@ it('should undo the moves of one card by the keys at once, and those of another 
   expect(node('Two')).toMatchObject({ x: 600 })
 })
 
-describe('a paste of cards', () => {
+describe('a paste', () => {
   const clip = (type: 'copy' | 'paste', words = '') => {
     let kept = words
     const clipboardData = {
@@ -165,7 +165,14 @@ describe('a paste of cards', () => {
     return kept
   }
 
-  it('should leave the canvas as it is when they only show items of another place', () => {
+  it('should say why a text is no card when it is too long for one', () => {
+    clip('paste', 'x'.repeat(10_001))
+
+    expect(now.nodes).toHaveLength(2)
+    expect(screen.getByText(/too long for a card/)).toBeTruthy()
+  })
+
+  it('should leave the canvas as it is of cards that only show items of another place', () => {
     keep(canvas({ type: 'item', id: 'shown', x: 0, y: 0, width: 400, height: 400, colour: null, itemId: 'note' }))
     fireEvent.keyDown(screen.getByRole('group', { name: 'Board' }), { key: 'a', metaKey: true })
     const words = clip('copy')

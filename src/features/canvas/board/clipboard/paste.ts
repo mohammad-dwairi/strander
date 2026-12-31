@@ -57,7 +57,7 @@ export const paste = (event: ClipboardEvent, model: BoardModel) => {
     return
   }
   if (text.length > LONGEST) {
-    return model.state.setFull(true)
+    return model.state.setRefused('long')
   }
   model.doing.put({ type: 'text', text }, {})
 }
