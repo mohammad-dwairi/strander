@@ -1,0 +1,522 @@
+/*
+ * Every colour of the app but those of code, which are in `code-themes.css`. A token is named for what it is used for, and
+ * `contrast.test.ts` checks each pair of text and ground in both themes. The dark theme has all of them, and the light one
+ * those that are others in it.
+ */
+:root {
+  /* What moves is quick at first and soft at the end. The same is `EASE` in `components/motion`. */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* The window behind the panels, the panels, and what lies over them. */
+  --bg-frame: #232833;
+  /* What a copy for others lies on. */
+  --bg-desk: #111319;
+  --bg-panel: #171a21;
+  /* Behind the name of a workspace, at the top of its page. */
+  --bg-raised: #1f232d;
+  --bg-field: #171a21;
+  --bg-tab: #272c3a;
+  --bg-card: #20242e;
+  /* A canvas lies lower than the panels, so that what is on it stands out. */
+  --bg-board: #111319;
+  --bg-row-hover: #1f232d;
+  --bg-row-selected: #2b3052;
+  --bg-frame-hover: #3a3e49;
+  --bg-button-hover: #2c2f39;
+  --bg-scrim: rgb(8 11 26 / 55%);
+
+  --text-strong: #f1f3fc;
+  --text-default: #d0d4e2;
+  --text-muted: #99a0b5;
+  --text-danger: #f29a8a;
+
+  --line-soft: #282d39;
+  --line-control: #434a5d;
+  --line-field: #767e95;
+
+  /* What is chosen or can be pressed. A project gives these its own colour, at the end of this file. */
+  --accent: #a9b3ff;
+  --action: #5257c9;
+  --action-hover: #5c61cc;
+  --danger: #b0432f;
+  --danger-hover: #b84a35;
+  --on-colour: #ffffff;
+  /* What a filled button gets darker with while it is pressed. */
+  --shade: #000000;
+
+  /* The icon of each kind of item and of a tracker, of code that a document shows, and of a linked folder. */
+  --kind-document: #e0bb70;
+  --kind-canvas: #bfa3f5;
+  --kind-page: #f08ba4;
+  --kind-scratch: #7cc2a3;
+  --kind-tracker: #63c3cd;
+  --kind-code: #e29a5b;
+  --kind-folder: #82bdf5;
+
+  /* The strands beside a document. Nothing is read from them alone, so they are brighter than the icons. */
+  --strand: #515a75;
+  --strand-kind-document: #f2c46d;
+  --strand-kind-canvas: #b79cff;
+  --strand-kind-page: #ff8fab;
+  --strand-kind-scratch: #7fd6ae;
+  --strand-kind-tracker: #63cbd8;
+  --strand-kind-code: #f2a066;
+
+  /* What a program in the terminal means by the name of a colour. */
+  --term-black: #7e87a3;
+  --term-red: #f2917f;
+  --term-green: #9ccb77;
+  --term-yellow: #e3b566;
+  --term-blue: #8fb0ff;
+  --term-magenta: #caa6f0;
+  --term-cyan: #68d2be;
+  --term-white: #c3c8da;
+  --term-bright-black: #8b93ad;
+  --term-bright-red: #ffab9b;
+  --term-bright-green: #b6e08f;
+  --term-bright-yellow: #f2ca84;
+  --term-bright-blue: #adc5ff;
+  --term-bright-magenta: #dcc0fa;
+  --term-bright-cyan: #8be6d3;
+  --term-bright-white: #f1f3fb;
+
+  /* What is being worked on. It says something, so it has the same colour in every project. */
+  --under-way: #a9b3ff;
+
+  /* What is done, passed or saved, and what does not go on until the person acts. */
+  --done: #6fd9c2;
+  /* What a search finds. */
+  --found: #544b1d;
+  --waiting: #e8a464;
+
+  /* What was changed since the last commit: names and marks. */
+  --git-added: #9ccb74;
+  --git-modified: #a9b3ff;
+  --git-removed: #f29a8a;
+  --git-conflicted: #e8a464;
+  --git-ignored: #aba562;
+
+  /* The lines between the commits. They only tell one from the other. */
+  --graph-blue: #7fa8ff;
+  --graph-yellow: #d8b56f;
+  --graph-purple: #b99cf0;
+  --graph-green: #7cc2a3;
+  --graph-orange: #e29a5b;
+  --graph-cyan: #5fb9c4;
+
+  /* What an app does here: whether it works or waits for the person, and what it has just written. */
+  --running: #a9b3ff;
+  --agent-working: #a9b3ff;
+  --agent-line: #a9b3ff;
+  --agent-ground: #2a2e3e;
+
+  /* What a change put into a text, and what it took out. */
+  --text-added: #9ccb74;
+  --text-removed: #f29a8a;
+
+  /* A pinned note: a quiet tint of the colour of what is on screen, and what is said less loudly on it. */
+  --pinned-note-ground: color-mix(in srgb, var(--accent) 13%, var(--bg-panel));
+  --pinned-note-muted: #b3b9cc;
+
+  /* The sign of a tip in a text. */
+  --tip: #6fd9c2;
+
+  /* What is beside each other in a chart, in this order, so that everybody can tell them apart. */
+  --chart-1: #5b86e8;
+  --chart-2: #c77f3c;
+  --chart-3: #1fa081;
+  --chart-4: #9477dc;
+
+  /* What the person did, and what AI apps did. The name stands beside it. */
+  --by-person: #c77f3c;
+  --by-apps: #7680ea;
+
+  /* How much was done on a day, from nothing to the most. */
+  --day-0: #2c3140;
+  --day-1: #3f4680;
+  --day-2: #5d66c4;
+  --day-3: #98a2f4;
+  --day-4: #edf0ff;
+
+  /* What a person points with and draws with while they present. */
+  --marker: #ff6b5e;
+
+  /* The marks of workspaces and projects, and the glow of what is open in the title bar. */
+  --mark-workspace: #565f7a;
+  --mark-teal: #23757a;
+  --mark-purple: #7d4f9e;
+  --mark-red: #a24b3d;
+  --mark-blue: #2c6cab;
+  --mark-pink: #a8447a;
+  --mark-orange: #a85a12;
+  --mark-gold: #7d6912;
+  --mark-green: #3a7842;
+  --glow-home: #414961;
+  --glow-teal: #2e5361;
+  --glow-purple: #52446f;
+  --glow-red: #614348;
+  --glow-blue: #315074;
+  --glow-pink: #634061;
+  --glow-orange: #634937;
+  --glow-gold: #524f37;
+  --glow-green: #37554a;
+
+  /* The strand of each project, in the colour that it gives to what is chosen in it. */
+  --project-blue: #82bdf5;
+  --project-teal: #63c0c7;
+  --project-green: #85c98c;
+  --project-gold: #d9c559;
+  --project-orange: #f2ad4e;
+  --project-red: #e8a37c;
+  --project-pink: #f09ac4;
+  --project-purple: #c3a0ea;
+
+  /* What holds a workspace and its open projects in the title bar. It lets the glow through. */
+  --tray: rgb(11 14 24 / 26%);
+
+  /* The window's own buttons, as the Mac draws them. */
+  --window-close: #ff5f57;
+  --window-zoom: #28c840;
+  --window-disabled: #5a5c63;
+  --window-sign: #26272b;
+
+  /* The colours that a person gives to cards and lines of a canvas, and the ground of a card in each. */
+  --canvas-red: #ee9084;
+  --canvas-orange: #eca463;
+  --canvas-yellow: #d9c559;
+  --canvas-green: #85c98c;
+  --canvas-cyan: #63c0c7;
+  --canvas-purple: #b9a3f5;
+  --canvas-red-ground: #352b2f;
+  --canvas-orange-ground: #352d2a;
+  --canvas-yellow-ground: #323229;
+  --canvas-green-ground: #263230;
+  --canvas-cyan-ground: #223138;
+  --canvas-purple-ground: #2e2d3f;
+
+  /* A sheet of paper on a canvas, the light one and the dark one: its ground, and what is drawn on it. */
+  --paper-light: #f7f4ec;
+  --paper-light-raised: #e9e3d4;
+  --paper-light-hover: #e7e0d0;
+  --paper-light-selected: #dbd2bd;
+  --paper-light-strong: #22201c;
+  --paper-light-default: #3a372f;
+  --paper-light-muted: #655f54;
+  --paper-light-danger: #a33320;
+  --paper-light-line: #e0d9ca;
+  --paper-light-control: #c5bca9;
+  --paper-light-field: #82796a;
+  --paper-light-accent: #474cc0;
+  --paper-light-tip: #12716a;
+  --paper-light-chart-1: #2f62d0;
+  --paper-light-chart-2: #8a490e;
+  --paper-light-chart-3: #0f8a5f;
+  --paper-light-chart-4: #7a4fd0;
+  --paper-light-note: #f0dfa0;
+  --paper-light-note-line: #94771a;
+  --paper-dark: #2a2825;
+  --paper-dark-raised: #37342f;
+  --paper-dark-hover: #38352f;
+  --paper-dark-selected: #46423b;
+  --paper-dark-strong: #f3eee4;
+  --paper-dark-default: #dcd6ca;
+  --paper-dark-muted: #aaa396;
+  --paper-dark-danger: #ef9280;
+  --paper-dark-accent: #a9b3ff;
+  --paper-dark-tip: #6fd9c2;
+  --paper-dark-chart-1: #5b86e8;
+  --paper-dark-chart-2: #c77f3c;
+  --paper-dark-chart-3: #1fa081;
+  --paper-dark-chart-4: #9477dc;
+  --paper-dark-note: #37362e;
+  --paper-dark-note-line: #d8bf5e;
+  --paper-dark-line: #3d3934;
+  --paper-dark-control: #57514a;
+  --paper-dark-field: #8b8477;
+
+  --shadow-card: 0 2px 6px rgb(0 0 0 / 25%);
+  --shadow-page: 0 1px 3px rgb(0 0 0 / 35%), 0 10px 30px rgb(0 0 0 / 30%);
+  --shadow-raised: 0 0 0 1px var(--line-control), 0 6px 18px rgb(8 11 26 / 38%);
+  /* What lies over the window and stops it. */
+  --shadow-dialog: 0 0 0 1px var(--line-control), 0 20px 56px rgb(8 11 26 / 55%);
+
+  /* The light on the upper edge of a panel. It shines from above, as on the metal of the logo. */
+  --edge-panel: inset 0 1px 0 color-mix(in srgb, var(--light) 34%, transparent), inset 0 0 0 1px var(--line-soft);
+  --light: #abb5ff;
+}
+
+:root[data-theme='light'] {
+  --bg-frame: #e3e7f1;
+  --bg-desk: #eef0f7;
+  --bg-panel: #fdfdff;
+  /* Behind the name of a workspace, at the top of its page. */
+  --bg-raised: #f4f6fb;
+  --bg-field: #fdfdff;
+  --bg-tab: #eceffa;
+  --bg-card: #ffffff;
+  --bg-board: #eef0f7;
+  --bg-row-hover: #f0f2f9;
+  --bg-row-selected: #dfe2fb;
+  --bg-frame-hover: #d5d9e3;
+  --bg-button-hover: #e7e9ee;
+  --bg-scrim: rgb(35 42 66 / 35%);
+
+  --text-strong: #171b26;
+  --text-default: #333949;
+  --text-muted: #586078;
+  --text-danger: #a8301c;
+
+  --line-soft: #e1e5ef;
+  --line-control: #c0c7d9;
+  --line-field: #7e869c;
+
+  --accent: #474cc0;
+  --action-hover: #474bb4;
+  --danger-hover: #9c3826;
+
+  --kind-document: #8a620c;
+  --kind-canvas: #744acb;
+  --kind-page: #b5305a;
+  --kind-scratch: #2a7a57;
+  --kind-tracker: #1c7580;
+  --kind-code: #97500f;
+  --kind-folder: #1f659f;
+
+  --strand: #b6bed3;
+  --strand-kind-document: #eaae35;
+  --strand-kind-canvas: #9468f0;
+  --strand-kind-page: #e0507e;
+  --strand-kind-scratch: #3aa87a;
+  --strand-kind-tracker: #22aeb0;
+  --strand-kind-code: #ec8640;
+
+  --term-black: #3b4259;
+  --term-red: #b23a29;
+  --term-green: #3d7a1f;
+  --term-yellow: #8a5b00;
+  --term-blue: #3f51c7;
+  --term-magenta: #8740a0;
+  --term-cyan: #0c7566;
+  --term-white: #5b6279;
+  --term-bright-black: #636a82;
+  --term-bright-red: #c24331;
+  --term-bright-green: #457f24;
+  --term-bright-yellow: #936200;
+  --term-bright-blue: #4c5fd6;
+  --term-bright-magenta: #974db1;
+  --term-bright-cyan: #10796a;
+  --term-bright-white: #454c63;
+
+  --under-way: #474cc0;
+  --done: #12716a;
+  --found: #ffe58f;
+  --waiting: #97500f;
+
+  --git-added: #3f6b12;
+  --git-modified: #474cc0;
+  --git-removed: #a8301c;
+  --git-conflicted: #97500f;
+  --git-ignored: #655e14;
+
+  --graph-blue: #2f62d0;
+  --graph-yellow: #8f670f;
+  --graph-purple: #7a4fd0;
+  --graph-green: #2d7f5b;
+  --graph-orange: #8a490e;
+  --graph-cyan: #217c88;
+
+  --pinned-note-muted: #4a5269;
+
+  --tip: #12716a;
+  --chart-1: #2f62d0;
+  --chart-2: #b3661f;
+  --chart-3: #0f7f63;
+  --chart-4: #7a55c7;
+
+  --by-person: #b3661f;
+  --by-apps: #4d52c4;
+
+  --day-0: #e6e9f3;
+  --day-1: #c3c9f3;
+  --day-2: #8f97ea;
+  --day-3: #5157c8;
+  --day-4: #272a7c;
+
+  --marker: #d92d20;
+
+  --running: #474cc0;
+  --agent-working: #474cc0;
+  --agent-line: #474cc0;
+  --agent-ground: #ebebf9;
+
+  --text-added: #3f6b12;
+  --text-removed: #a8301c;
+
+  --glow-home: #cbd2e6;
+  --glow-teal: #c0dae2;
+  --glow-purple: #d5cee9;
+  --glow-red: #e1d0d3;
+  --glow-blue: #c6d8ed;
+  --glow-pink: #e3cee2;
+  --glow-orange: #e4d4c8;
+  --glow-gold: #dfdcc6;
+  --glow-green: #c7dcd3;
+
+  --project-blue: #1f659f;
+  --project-teal: #217c88;
+  --project-green: #2f7a3a;
+  --project-gold: #77640c;
+  --project-orange: #985500;
+  --project-red: #a0541f;
+  --project-pink: #a83a76;
+  --project-purple: #7a49a3;
+
+  --tray: rgb(51 69 111 / 9%);
+
+  --window-disabled: #c4c6cc;
+
+  --canvas-red: #a83a2c;
+  --canvas-orange: #97500f;
+  --canvas-yellow: #77640c;
+  --canvas-green: #2c7637;
+  --canvas-cyan: #1c7480;
+  --canvas-purple: #6a4fc4;
+  --canvas-red-ground: #f9e0e0;
+  --canvas-orange-ground: #fae9dc;
+  --canvas-yellow-ground: #faf4d8;
+  --canvas-green-ground: #ddf0e2;
+  --canvas-cyan-ground: #daeff3;
+  --canvas-purple-ground: #e9e4fc;
+
+  --shadow-card: 0 1px 4px rgb(30 34 50 / 14%);
+  --shadow-page: 0 1px 2px rgb(30 34 50 / 20%), 0 10px 28px rgb(30 34 50 / 22%);
+  --shadow-raised: 0 0 0 1px var(--line-control), 0 6px 18px rgb(8 11 26 / 14%);
+  --shadow-dialog: 0 0 0 1px var(--line-control), 0 20px 56px rgb(8 11 26 / 24%);
+
+  --light: #7680ea;
+  --action: #4d52c4;
+}
+
+/*
+ * What is chosen and what can be pressed has the colour of the project on screen. That of a red one is nearer to clay, so
+ * that no button looks like one that deletes. A dialog about another project has the colour of that one, `data-accent`.
+ */
+:root[data-project='teal'],
+[data-accent='teal'] {
+  --bg-row-selected: #24363d;
+  --accent: #63c0c7;
+  --action: #23757a;
+  --action-hover: #307d82;
+}
+
+:root[data-project='purple'],
+[data-accent='purple'] {
+  --bg-row-selected: #343143;
+  --accent: #c3a0ea;
+  --action: #7d4f9e;
+  --action-hover: #855aa4;
+}
+
+:root[data-project='red'],
+[data-accent='red'] {
+  --bg-row-selected: #3b3130;
+  --accent: #e8a37c;
+  --action: #96562a;
+  --action-hover: #9c6037;
+}
+
+:root[data-project='blue'],
+[data-accent='blue'] {
+  --bg-row-selected: #293645;
+  --accent: #82bdf5;
+  --action: #2c6cab;
+  --action-hover: #3975b0;
+}
+
+:root[data-project='green'],
+[data-accent='green'] {
+  --bg-row-selected: #2a3833;
+  --accent: #85c98c;
+  --action: #3a7842;
+  --action-hover: #46804d;
+}
+
+:root[data-project='gold'],
+[data-accent='gold'] {
+  --bg-row-selected: #38372b;
+  --accent: #d9c559;
+  --action: #7d6912;
+  --action-hover: #857220;
+}
+
+:root[data-project='orange'],
+[data-accent='orange'] {
+  --bg-row-selected: #3c3329;
+  --accent: #f2ad4e;
+  --action: #a05a0c;
+  --action-hover: #a6641b;
+}
+
+:root[data-project='pink'],
+[data-accent='pink'] {
+  --bg-row-selected: #3c303d;
+  --accent: #f09ac4;
+  --action: #a8447a;
+  --action-hover: #ad4f82;
+}
+
+:root[data-theme='light'][data-project='teal'],
+:root[data-theme='light'] [data-accent='teal'] {
+  --bg-row-selected: #d8e7eb;
+  --accent: #217c88;
+  --action-hover: #206c70;
+}
+
+:root[data-theme='light'][data-project='purple'],
+:root[data-theme='light'] [data-accent='purple'] {
+  --bg-row-selected: #e7deef;
+  --accent: #7a49a3;
+  --action-hover: #734991;
+}
+
+:root[data-theme='light'][data-project='red'],
+:root[data-theme='light'] [data-accent='red'] {
+  --bg-row-selected: #ede0d9;
+  --accent: #a0541f;
+  --action-hover: #8a4f27;
+}
+
+:root[data-theme='light'][data-project='blue'],
+:root[data-theme='light'] [data-accent='blue'] {
+  --bg-row-selected: #d7e3ef;
+  --accent: #1f659f;
+  --action-hover: #28639d;
+}
+
+:root[data-theme='light'][data-project='green'],
+:root[data-theme='light'] [data-accent='green'] {
+  --bg-row-selected: #dae7de;
+  --accent: #2f7a3a;
+  --action-hover: #356e3d;
+}
+
+:root[data-theme='light'][data-project='gold'],
+:root[data-theme='light'] [data-accent='gold'] {
+  --bg-row-selected: #e6e3d6;
+  --accent: #77640c;
+  --action-hover: #736111;
+}
+
+:root[data-theme='light'][data-project='orange'],
+:root[data-theme='light'] [data-accent='orange'] {
+  --bg-row-selected: #ece0d4;
+  --accent: #985500;
+  --action-hover: #93530b;
+}
+
+:root[data-theme='light'][data-project='pink'],
+:root[data-theme='light'] [data-accent='pink'] {
+  --bg-row-selected: #efdce8;
+  --accent: #a83a76;
+  --action-hover: #9b3f70;
+}

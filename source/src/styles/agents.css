@@ -1,0 +1,256 @@
+.agents {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: 56px 7vw;
+}
+
+.try {
+  position: relative;
+  padding-left: 40px;
+}
+
+.try > .quiet {
+  margin-top: 20px;
+}
+
+/* A document, as in the app, and before it the card of the agent that asks. */
+.paper {
+  min-height: 430px;
+  padding: 150px 48px 44px 56px;
+  border-radius: 12px;
+  background: var(--bg-raised);
+  font-size: 16px;
+}
+
+.paper h3 {
+  font-size: 26px;
+}
+
+.paper h4 {
+  margin-top: 26px;
+  font-size: 20px;
+}
+
+.paper h3 + p,
+.paper h4 + p {
+  margin-top: 10px;
+}
+
+.card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 390px);
+  margin: 0 0 -110px -40px;
+  padding: 18px 20px 20px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px var(--line-control),
+    0 20px 56px rgb(8 11 26 / 18%);
+  font-size: 15px;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-strong);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--waiting);
+}
+
+.state {
+  margin-left: auto;
+  color: var(--waiting);
+}
+
+[data-state='wrote'] .dot {
+  background: var(--done);
+}
+
+[data-state='wrote'] .state {
+  color: var(--done);
+}
+
+.question {
+  margin-top: 12px;
+  color: var(--text-strong);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.answers button,
+.undo {
+  padding: 8px 14px;
+  border: 1px solid var(--line-control);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  color: var(--text-strong);
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.answers button:hover,
+.undo:hover {
+  border-color: var(--accent);
+  background: var(--bg-row-selected);
+}
+
+[data-state='wrote'] :is(.answers, .question),
+[data-state='asks'] .done {
+  display: none;
+}
+
+.done {
+  min-height: 60px;
+  margin-top: 12px;
+}
+
+/* What an app has just written has a line at its side and its name. */
+.written {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-left: -20px;
+  opacity: 0;
+  transition:
+    grid-template-rows 420ms var(--ease),
+    opacity 300ms var(--ease);
+}
+
+.written > div {
+  overflow: hidden;
+  padding-left: 17px;
+  border-left: 3px solid var(--accent);
+}
+
+[data-state='wrote'] .written {
+  grid-template-rows: 1fr;
+  margin-top: 14px;
+  opacity: 1;
+}
+
+.by {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px 4px 0;
+  color: var(--accent);
+  font-size: 14px;
+}
+
+.answers button,
+.undo {
+  min-height: 44px;
+}
+
+/* What agents do, each with a picture of it. */
+.deeds,
+.bounds {
+  grid-column: 1 / -1;
+}
+
+.deeds {
+  display: grid;
+  gap: clamp(64px, 11vh, 120px);
+  margin-top: clamp(40px, 8vh, 90px);
+}
+
+.deeds li {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
+  align-items: center;
+  gap: 24px 5vw;
+}
+
+.deeds h3 {
+  font-size: clamp(22px, 1.9vw, 30px);
+  line-height: 1.1;
+}
+
+.deeds p {
+  max-width: 36ch;
+  margin-top: 12px;
+}
+
+.deeds img {
+  width: 100%;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px var(--line-control),
+    0 24px 60px rgb(30 34 50 / 18%);
+}
+
+.bounds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px 7vw;
+  margin-top: 40px;
+  padding: clamp(28px, 4vw, 56px);
+  border-radius: 12px;
+  background: var(--bg-raised);
+}
+
+.bounds h3 {
+  font-size: 24px;
+}
+
+.bounds ul {
+  margin-top: 16px;
+}
+
+.bounds li {
+  padding: 8px 0 8px 30px;
+  background: no-repeat 0 13px / 17px;
+}
+
+.bounds div:first-child li {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17' fill='none' stroke='%2312716a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 9 4 4 8-9'/%3E%3C/svg%3E");
+}
+
+.bounds div:last-child li {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17' fill='none' stroke='%23a33a2c' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m4 4 9 9m0-9-9 9'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 859px) {
+  .deeds li,
+  .bounds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agents {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .try {
+    padding-left: 0;
+  }
+
+  .card {
+    margin-left: 0;
+  }
+
+  .paper {
+    padding: 140px 24px 32px 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}

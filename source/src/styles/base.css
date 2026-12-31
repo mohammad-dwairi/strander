@@ -1,0 +1,254 @@
+/*
+ * The colours are those of the app, from its `tokens.css`. What the light theme has there stands for a whole page, and here
+ * a sheet is light on a dark one, so the few that it needs are written once more below.
+ */
+:root {
+  /* What the strands lie on: the metal of the icon. */
+  --stage: #1a1d25;
+  --stage-light: #363d52;
+  --stage-top: #323848;
+
+  /* The metals of the icon: its silver, its indigo and its mint, and what is between them. */
+  --strand-0: #abb5ff;
+  --strand-1: #dfe4ff;
+  --strand-2: #838cff;
+  --strand-3: #8cebd1;
+  --strand-4: #58c9ba;
+  --strand-5: #6fb4d6;
+  --strand-6: #a3acd0;
+
+  --font-display: 'Bricolage Grotesque', Inter, -apple-system, sans-serif;
+  --font-text: Inter, -apple-system, sans-serif;
+  --side: clamp(20px, 5vw, 88px);
+  color-scheme: dark;
+}
+
+.sheet {
+  --bg-panel: #fdfdff;
+  --bg-raised: #eef0f7;
+  --bg-row-selected: #dfe2fb;
+  --text-strong: #171b26;
+  --text-default: #333949;
+  --text-muted: #586078;
+  --line-soft: #e1e5ef;
+  --line-control: #c0c7d9;
+  --accent: #474cc0;
+  --waiting: #97500f;
+  --done: #12716a;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--stage);
+  scroll-padding-top: 88px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  position: relative;
+  overflow-x: clip;
+  color: var(--text-default);
+  font: 18px/1.55 var(--font-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The light on the stage stays where it is. A fixed background does not, on a phone. */
+body::before {
+  position: fixed;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: 100vh;
+  background: radial-gradient(120vw 90vh at 50% -10vh, var(--stage-light), transparent 75%);
+  content: '';
+  pointer-events: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--text-strong);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(34px, min(4.6vw, 8.6vh), 72px);
+  line-height: 1;
+}
+
+h2 {
+  font-size: clamp(27px, min(3.1vw, 6vh), 48px);
+  line-height: 1.06;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+picture {
+  display: block;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  color: inherit;
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.quiet {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+/* A button of Strander, in the size of a page. */
+.button {
+  display: inline-block;
+  padding: 9px 18px;
+  border-radius: 9px;
+  background: var(--action);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%);
+  color: var(--on-colour);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background 150ms var(--ease);
+}
+
+.button:hover {
+  background: var(--action-hover);
+}
+
+.button:active {
+  background: color-mix(in srgb, var(--action) 86%, var(--shade));
+}
+
+.button.large {
+  padding: 15px 28px;
+  border-radius: 12px;
+  font-size: 18px;
+}
+
+/* Beside the one that matters most. */
+.button.second {
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--line-control);
+  color: var(--text-strong);
+}
+
+.button.second:hover {
+  background: var(--bg-row-selected);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* A row of a list to choose from. It has the look of a button, and the chosen one that of a pressed one. */
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--line-control);
+  border-radius: 9px;
+  background: var(--bg-card);
+  color: var(--text-default);
+  cursor: pointer;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background 150ms var(--ease),
+    border-color 150ms var(--ease);
+}
+
+.choice::after {
+  width: 7px;
+  height: 7px;
+  border: solid currentcolor;
+  border-width: 2px 2px 0 0;
+  content: '';
+  opacity: 0.6;
+  rotate: 45deg;
+}
+
+.choice:hover {
+  border-color: var(--accent);
+  background: var(--bg-row-selected);
+  color: var(--text-strong);
+}
+
+.choice[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--bg-row-selected);
+  color: var(--text-strong);
+}
+
+.choice[aria-pressed='true']::after {
+  opacity: 1;
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.skip {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: var(--action);
+  color: var(--on-colour);
+  translate: 0 -80px;
+}
+
+.skip:focus {
+  translate: none;
+}

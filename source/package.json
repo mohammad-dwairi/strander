@@ -1,0 +1,18 @@
+{
+  "name": "strander-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "prettier --check . && tsc",
+    "build": "pnpm check && rm -rf ../assets && vite build"
+  },
+  "devDependencies": {
+    "@fontsource/bricolage-grotesque": "5.3.2",
+    "@fontsource/inter": "5.3.2",
+    "@types/node": "26.6.12",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "vite": "8.4.6"
+  }
+}
