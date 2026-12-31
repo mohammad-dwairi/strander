@@ -1,4 +1,4 @@
-import type { FC, RefObject } from 'react'
+import type { FC, MouseEvent, RefObject } from 'react'
 import { Tree, Virtualizer } from 'react-aria-components'
 
 import { SCRATCHES } from '@app/places'
@@ -63,6 +63,13 @@ export const ContentsTree: FC<ContentsTreeProps> = ({
       onOpen(id)
     }
   }
+  /** The row of what is open is chosen already, so that a press on it is no choice. It still says where the person wants to be. */
+  const pressOpen = ({ target }: MouseEvent) => {
+    const pressed = target as Element
+    if (openId && !pressed.closest('button') && pressed.closest('[role=row][aria-selected=true]')) {
+      onOpen(openId)
+    }
+  }
   const drawRow = (row: Row) => <ContentsRow key={row.id} row={row} isOpen={isOpen} menuId={menuId} onMenu={onMenu} />
   return (
     <Virtualizer layout={RowLayout} layoutOptions={{ rowSize: ROW_HEIGHT }}>
@@ -74,6 +81,7 @@ export const ContentsTree: FC<ContentsTreeProps> = ({
         disallowEmptySelection
         selectedKeys={[openId ?? HOME]}
         onSelectionChange={(keys) => [...keys].forEach((key) => press(String(key)))}
+        onClickCapture={pressOpen}
         expandedKeys={folderIds.filter(isOpen)}
         onExpandedChange={(ids) => setOpen(new Set([...ids].map(String)))}
         dragAndDropHooks={dragAndDropHooks}

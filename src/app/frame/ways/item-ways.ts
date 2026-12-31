@@ -9,22 +9,31 @@ import type { Leaving } from './leaving'
 
 /** The ways to whatever has a tab, in the open project and in any other. */
 export const itemWaysOf = (state: FrameState, { openId, sides }: OnScreen, { leave }: Leaving) => {
-  const { places, records, code, asks } = state
+  const { places, records, code, asks, focus } = state
   const { project, list, visit } = records
-  /** Goes to an item, or to the page with all of a kind, on a side of the page or where `usePlaces` finds best. */
-  const openItem = (id: string, projectId?: string, side?: 0 | 1) => {
+  const isTour = (id: string) => records.itemList.some((item) => item.id === id && item.kind === 'tour')
+  /** Shows an item, or the page with all of a kind, on a side of the page or where `usePlaces` finds best. */
+  const show = (id: string, projectId?: string, side?: 0 | 1) => {
     // Its own tab leads nowhere else, so what is written in it goes on.
     if (id === openId && (side ?? places.at) === places.at) {
       return
     }
     leave()
-    // One that has no tab yet is there to be read now. Its tab leads back to where that was left.
-    const isNew = projectId === project?.id && !places.tabs.includes(id)
-    if (isNew && records.itemList.some((item) => item.id === id && item.kind === 'tour')) {
-      asks.setPresented({ id })
-    }
     places.openItem(id, projectId, side)
     code.follow(id)
+  }
+  /** Goes to an item or such a page. */
+  const openItem = (id: string, projectId?: string, side?: 0 | 1) => {
+    show(id, projectId, side)
+    if (projectId !== project?.id || !isTour(id)) {
+      return
+    }
+    // One that has no tab yet is there to be read now. Its tab leads back to where that was left, and the keys go to it.
+    if (places.tabs.includes(id)) {
+      focus.focusSide()
+    } else {
+      asks.setPresented({ id })
+    }
   }
   /** Goes to what is in any project of the workspace, there, or to the home page of that. */
   const goElsewhere = ({ id, projectId }: Elsewhere) => {
@@ -76,8 +85,13 @@ export const itemWaysOf = (state: FrameState, { openId, sides }: OnScreen, { lea
     showAll: (what: AllWhat) => openItem(listId(what), what === 'project' ? undefined : project?.id),
     /** Shows a document over the whole screen, a page of a canvas, or a tour over the window. */
     present: (id: string, pageId?: string) => {
-      openHere(id)
+      show(id, project?.id)
       asks.setPresented({ id, pageId })
+    },
+    /** Goes on where the presentation was. */
+    endPresenting: () => {
+      asks.endPresenting()
+      focus.focusSide()
     }
   }
 }
