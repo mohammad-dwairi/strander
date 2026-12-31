@@ -42,7 +42,7 @@ impl Repository {
             true => vec!["switch", "--track", name.as_str()],
             false => vec!["switch", "--no-guess", name.as_str()],
         };
-        Git::acting(&self.0)?.run(&args).await?.well()?;
+        Git::acting(&self.0).await?.run(&args).await?.well()?;
         Ok(())
     }
 
@@ -57,7 +57,7 @@ impl Repository {
         at: Option<&CommitId>,
     ) -> Result<(), GitError> {
         self.state_to_change().await?;
-        let git = Git::acting(&self.0)?;
+        let git = Git::acting(&self.0).await?;
         let check = ["check-ref-format", "--branch", name.as_str()];
         if !git.run(&check).await?.is_well {
             return Err(GitError::NoBranchName);

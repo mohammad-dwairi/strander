@@ -7,8 +7,9 @@ pub(in crate::commands) mod search;
 
 use serde::Deserialize;
 use strander_core::code::files::Code;
+use strander_core::code::git::{GitError, Repository};
 use strander_core::foundation::values::Id;
-use strander_core::records::{Codebase, Records};
+use strander_core::records::{Codebase, FolderOnMac, Records};
 use tauri::State;
 use ts_rs::TS;
 
@@ -84,10 +85,23 @@ pub async fn link_codebase(
     let Some(folder) = choice.choose().await? else {
         return Ok(None);
     };
-    let linked = records
-        .link_codebase(args.workspace_id, args.project_id, args.id, folder)
-        .await?;
-    Ok(Some(linked))
+    Ok(Some(link(&records, &args, folder).await?))
+}
+
+/// Links a folder that the person chose, unless its repository is one that Strander does not work with.
+pub(super) async fn link(
+    records: &Records,
+    to: &CodebaseOfProject,
+    folder: FolderOnMac,
+) -> Result<Codebase, CommandError> {
+    if let Some(repository) = Repository::at(folder.as_path())
+        && repository.leads_elsewhere().await
+    {
+        return Err(GitError::OtherFolder.into());
+    }
+    Ok(records
+        .link_codebase(to.workspace_id, to.project_id, to.id, folder)
+        .await?)
 }
 
 /// Lets Strander read the worktrees of a codebase, or not any more.

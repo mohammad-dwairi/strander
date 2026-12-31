@@ -463,6 +463,51 @@ async fn should_start_no_program_that_a_repository_names_while_it_only_reads() {
 }
 
 #[tokio::test]
+async fn should_do_nothing_in_a_repository_that_uses_the_files_of_another_folder() {
+    let disk = Disk::new();
+    let folder = disk.repository("shop");
+    let other = folder.with_file_name("other");
+    fs::create_dir(&other).unwrap();
+    fs::write(other.join("main.rs"), "mine").unwrap();
+    let (repository, ways) = (at(&folder), [way("main.rs")]);
+    for lead in ["../../other", "../.."] {
+        git(&folder, &["config", "core.worktree", lead]);
+
+        assert!(repository.leads_elsewhere().await);
+        assert_eq!(repository.state().await, Err(GitError::OtherFolder));
+        let rolled = repository.roll_back(&ways).await;
+        assert_eq!(rolled, Err(GitError::OtherFolder));
+        let committed = repository.commit(&message("Mine"), &ways).await;
+        assert_eq!(committed, Err(GitError::OtherFolder));
+        assert_eq!(repository.fetch().await, Err(GitError::OtherFolder));
+        let text = repository.committed(&ways[0]).await;
+        assert!(matches!(text, Err(GitError::OtherFolder)));
+    }
+    assert_eq!(fs::read_to_string(other.join("main.rs")).unwrap(), "mine");
+}
+
+#[tokio::test]
+async fn should_work_in_a_submodule_whose_settings_name_its_own_folder() {
+    let disk = Disk::new();
+    let around = disk.repository("around");
+    disk.repository("part");
+    let allow = "protocol.file.allow=always";
+    git(&around, &["-c", allow, "submodule", "add", "../part"]);
+    let part = around.join("part");
+    set_up(&part);
+    let own = git(&part, &["config", "core.worktree"]);
+    assert_eq!(own.trim(), "../../../part");
+
+    fs::write(part.join("main.rs"), "fn main() { }\n").unwrap();
+
+    assert!(!at(&part).leads_elsewhere().await);
+    let changed = [("main.rs".to_owned(), ChangeKind::Modified)];
+    assert_eq!(changes(&part).await, changed);
+    at(&part).roll_back(&[way("main.rs")]).await.unwrap();
+    assert_eq!(changes(&part).await, []);
+}
+
+#[tokio::test]
 async fn should_get_nothing_from_a_remote_while_it_only_reads() {
     let disk = Disk::new();
     let folder = disk.repository("shop");

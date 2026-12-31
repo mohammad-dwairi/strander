@@ -94,6 +94,8 @@ const reasons: Record<string, string> = {
   'git.missing':
     'Git is not installed on this Mac. Install it, for example with “xcode-select --install” in the terminal, then try again.',
   'git.no-repository': 'This codebase has no Git any more.',
+  'git.other-folder':
+    'The repository in this folder is set to use the files of another folder, with “core.worktree”. Strander does not work with it, so that nothing outside of the linked folder is read or changed.',
   'git.half-done': 'A merge or a rebase is in progress. Finish or abort it in the terminal or in your IDE first.',
   'git.no-identity':
     'Git does not know who commits. Set your name and address in the terminal, with “git config --global user.name” and “git config --global user.email”, then commit again.',

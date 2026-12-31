@@ -27,7 +27,7 @@ impl Repository {
     /// Fails when the remote cannot be reached.
     pub async fn fetch(&self) -> Result<(), GitError> {
         self.remote().await?;
-        let git = Git::acting(&self.0)?.over_the_network();
+        let git = Git::acting(&self.0).await?.over_the_network();
         git.run(&["fetch"]).await?.well()?;
         Ok(())
     }
@@ -44,7 +44,7 @@ impl Repository {
         if state.upstream.is_none() {
             return Err(GitError::NoUpstream);
         }
-        let git = Git::acting(&self.0)?.over_the_network();
+        let git = Git::acting(&self.0).await?.over_the_network();
         let args: &[&str] = match kind {
             PullKind::Usual => &["pull", "--no-edit"],
             PullKind::Merge => &["pull", "--no-edit", "--no-rebase", "--ff"],
@@ -78,7 +78,7 @@ impl Repository {
     /// Fails when the remote cannot be reached, and when it has commits that are not here.
     pub async fn push(&self) -> Result<(), GitError> {
         let state = self.changes().await?;
-        let git = Git::acting(&self.0)?.over_the_network();
+        let git = Git::acting(&self.0).await?.over_the_network();
         let remote = self.remote().await?;
         let done = if state.upstream.is_some() {
             git.run(&["push"]).await?

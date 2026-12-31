@@ -24,6 +24,7 @@ pub use blame::{Blame, BlamedCommit, BlamedLines};
 pub use branches::{Branch, BranchName};
 pub use commits::{Commit, CommitLabel, CommitRead, Commits, LabelKind, Message};
 pub use failure::GitError;
+use program::Git;
 pub use remotes::PullKind;
 pub use state::{ChangeKind, GitChange, GitState};
 pub use texts::FileStates;
@@ -38,5 +39,11 @@ impl Repository {
     pub fn at(folder: &Path) -> Option<Self> {
         // In a further working tree it is a file that says where it is.
         (folder.join(".git").symlink_metadata().is_ok()).then(|| Self(folder.to_owned()))
+    }
+
+    /// Whether its settings lead Git to the files of another folder. Nothing can be done with such a repository, and each
+    /// call about it fails with [`GitError::OtherFolder`].
+    pub async fn leads_elsewhere(&self) -> bool {
+        matches!(Git::reading(&self.0).await, Err(GitError::OtherFolder))
     }
 }

@@ -11,6 +11,7 @@ use strander_core::records::{Codebase, LinkedFolder, Records};
 use tauri::State;
 use ts_rs::TS;
 
+use super::codebase::{self, CodebaseOfProject};
 use crate::commands::arguments::Checked;
 use crate::commands::error::CommandError;
 use crate::system::dialogs::FolderChoice;
@@ -146,9 +147,12 @@ pub async fn link_chosen_codebase(
     let Checked(args) = args;
     args.check_project(&records).await?;
     let folder = choice.held(args.id).ok_or_else(not_chosen)?;
-    Ok(records
-        .link_codebase(args.workspace_id, args.project_id, args.id, folder)
-        .await?)
+    let to = CodebaseOfProject {
+        workspace_id: args.workspace_id,
+        project_id: args.project_id,
+        id: args.id,
+    };
+    codebase::link(&records, &to, folder).await
 }
 
 /// Takes a linked folder out of its project. The folder itself stays as it is.

@@ -230,6 +230,7 @@ impl From<GitError> for CommandError {
         let code = match error {
             GitError::Missing => "git.missing",
             GitError::NoRepository => "git.no-repository",
+            GitError::OtherFolder => "git.other-folder",
             GitError::HalfDone => "git.half-done",
             GitError::NoIdentity => "git.no-identity",
             GitError::Nothing => "git.nothing",
