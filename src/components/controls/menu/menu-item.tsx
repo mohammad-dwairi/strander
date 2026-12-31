@@ -25,8 +25,6 @@ export interface MenuItemProps extends Pick<AriaMenuItemProps, 'id' | 'isDisable
   readonly detail?: string
   /** What it is, in a few words, where a menu has things that a person may not know. */
   readonly about?: string
-  /** Whether the menu stays open after a press, because the item itself says what came of it. */
-  readonly keepsOpen?: boolean
 }
 
 export const MenuItem: FC<MenuItemProps> = ({
@@ -38,18 +36,11 @@ export const MenuItem: FC<MenuItemProps> = ({
   fixedKeys,
   detail,
   about,
-  keepsOpen,
   ...props
 }) => {
   const keys = useShownKeys(keysOf) ?? fixedKeys
   return (
-    <AriaMenuItem
-      {...props}
-      shouldCloseOnSelect={!keepsOpen}
-      textValue={name}
-      data-danger={isDanger}
-      className={styles.item}
-    >
+    <AriaMenuItem {...props} textValue={name} data-danger={isDanger} className={styles.item}>
       {icon}
       <Text slot="label" className={styles.name}>
         {name}

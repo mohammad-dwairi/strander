@@ -1,10 +1,10 @@
 import type { UpdateState } from '@ipc/types/update-state'
 
-/** What the menu of the gear says of the newer Strander that is there, and whether the person has something to do for it. */
-export const updateNews = (update?: UpdateState | null) => {
+/** What the menu of the gear says of a newer Strander, and whether that is news for the person. */
+export const updateWords = (update?: UpdateState | null) => {
   const version = update?.found?.version
   if (!version) {
-    return undefined
+    return { name: 'Check for updates…', isNews: false }
   }
   switch (update.stage.is) {
     case 'waiting':
