@@ -12,7 +12,8 @@ mod lock;
 mod view;
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Mutex, PoisonError};
 
 use tauri::{AppHandle, Runtime, WebviewWindow};
 use wry::dpi::{LogicalPosition, LogicalSize};
@@ -60,45 +61,61 @@ pub enum RunError {
 thread_local! {
     /// The view of each window by its label, on the main thread alone. One page runs at a time in each.
     static VIEWS: RefCell<HashMap<String, WebView>> = RefCell::default();
-    /// Counts what was asked for in each, so that a page which was stopped before its lock was ready never starts.
-    static ASKED: RefCell<HashMap<String, u64>> = RefCell::default();
 }
 
-fn next(label: &str) -> u64 {
-    ASKED.with_borrow_mut(|asked| {
+/// How often something was asked for in each window: that a page runs, or that none does any more.
+static ASKED: Mutex<BTreeMap<String, u64>> = Mutex::new(BTreeMap::new());
+
+/// One time that something was asked for. It is taken before anything else is done for it, so that a page which was stopped while
+/// it was read or while its lock was made never starts.
+#[derive(Debug)]
+pub struct Turn {
+    label: String,
+    count: u64,
+}
+
+impl Turn {
+    pub fn next(label: &str) -> Self {
+        let mut asked = ASKED.lock().unwrap_or_else(PoisonError::into_inner);
         let count = asked.entry(label.to_owned()).or_default();
         *count += 1;
-        *count
-    })
+        Self {
+            label: label.to_owned(),
+            count: *count,
+        }
+    }
+
+    /// Whether nothing was asked for in the window since.
+    fn is_last(&self) -> bool {
+        let asked = ASKED.lock().unwrap_or_else(PoisonError::into_inner);
+        asked.get(&self.label) == Some(&self.count)
+    }
 }
 
-fn is_last(label: &str, count: u64) -> bool {
-    ASKED.with_borrow(|asked| asked.get(label) == Some(&count))
-}
-
-/// Runs a page in the place of the one before in that window.
+/// Runs a page in the place of the one before in that window, unless something else was asked for since its turn.
 ///
 /// # Errors
 ///
 /// Fails when the system has no such view, or not the lock.
 pub async fn start<R: Runtime>(
     window: &WebviewWindow<R>,
+    turn: Turn,
     file: String,
     place: Place,
 ) -> Result<(), RunError> {
     let (answer, mut answered) = tauri::async_runtime::channel(1);
     let on = window.clone();
     window.run_on_main_thread(move || {
-        let label = on.label().to_owned();
-        let asked = next(&label);
-        end(&label);
+        if turn.is_last() {
+            end(&turn.label);
+        }
         lock::ready(move |lock| {
             let started = lock.and_then(|lock| {
-                if !is_last(&label, asked) {
+                if !turn.is_last() {
                     return Ok(());
                 }
                 let view = view::open(&on, file, place, &lock)?;
-                VIEWS.with_borrow_mut(|views| views.insert(label, view));
+                VIEWS.with_borrow_mut(|views| views.insert(turn.label, view));
                 Ok(())
             });
             let _ = answer.try_send(started);
@@ -137,25 +154,37 @@ pub fn place<R: Runtime>(window: &WebviewWindow<R>, place: Option<Place>) -> tau
 ///
 /// Fails when the window is gone.
 pub fn stop<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
-    let label = window.label().to_owned();
-    window.run_on_main_thread(move || {
-        next(&label);
-        end(&label);
-    })
+    let turn = Turn::next(window.label());
+    window.run_on_main_thread(move || end(&turn.label))
 }
 
 /// The same for a window that is gone.
 pub(crate) fn forget<R: Runtime>(app: &AppHandle<R>, label: &str) {
-    let label = label.to_owned();
-    let _ = app.run_on_main_thread(move || {
-        next(&label);
-        end(&label);
-    });
+    let turn = Turn::next(label);
+    let _ = app.run_on_main_thread(move || end(&turn.label));
 }
 
 /// Ends the process of the view with it: code that never rests hears of no end, and would go on by itself.
 fn end(label: &str) {
     if let Some(view) = VIEWS.with_borrow_mut(|views| views.remove(label)) {
         lock::end(&view);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Turn;
+
+    #[test]
+    fn should_not_be_the_turn_of_a_page_that_was_stopped_in_its_window_since() {
+        let page = Turn::next("main");
+        let elsewhere = Turn::next("window-2");
+        assert!(page.is_last());
+
+        let stop = Turn::next("main");
+
+        assert!(!page.is_last());
+        assert!(stop.is_last());
+        assert!(elsewhere.is_last());
     }
 }
