@@ -270,7 +270,7 @@ beforeEach(() => {
   asked = []
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown }
-    if (/pull_request|github|gh_page|review|send_answer|viewed/.test(command)) {
+    if (/pull_request|github|gh_page|review|send_answer|viewed|web_page/.test(command)) {
       asked.push([command, args])
     }
     if (failing[command]) {
@@ -656,6 +656,22 @@ describe('the pull requests of a codebase', () => {
       ])
     })
     expect((await axe.run(container)).violations).toEqual([])
+  })
+
+  it('should open a link of a description in the browser only by a press, and say when nothing could', async () => {
+    failing = { open_web_page: 'web.no-browser' }
+    read = { ...read, text: 'By a [thread](https://web.invalid/thread).' }
+    await openOne()
+    const link = await screen.findByRole('button', { name: 'thread' })
+    expect(link.nextSibling?.textContent).toBe(' (web.invalid)')
+    expect(commands()).not.toContain('open_web_page')
+
+    await user.click(link)
+
+    expect(asked.findLast(([command]) => command === 'open_web_page')?.[1]).toEqual({
+      address: 'https://web.invalid/thread'
+    })
+    await waitFor(() => expect(document.querySelector('article [role="alert"]')).not.toBeNull())
   })
 
   it('should keep how wide the person made the files, also for those of a commit', async () => {

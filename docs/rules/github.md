@@ -48,4 +48,5 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
   and the width of an image, the first number of a list and whether something is unfolded. Every other tag stays the text that it is. A tag gets no name, class, style, sign of ours or handler onto the page, and no parser of HTML comes among the dependencies for it. Nowhere else is HTML in a text more than text.
 - What GitHub answers was written by anybody. It is drawn as text and as Markdown like any other, a file up to 2 MB, and never gets into the log.
 - The browser opens only when the person asks for it, by `system/open/browser.rs`, which makes the address itself: a pull request or the list of them on github.com, or the
-  page of `gh`. No link in what GitHub answers opens it. One in an item does by a press, `links.md`.
+  page of `gh`. A link of the web in a description or a comment opens it too, by a press on that link, and by the rules of `links.md`. It always says the site that it
+  leads to, because anybody can write one. No other link there leads anywhere.

@@ -10,7 +10,7 @@ export interface AddressProps extends LinkProps {
 
 /**
  * The words of a link, and the web address it leads to when they do not say it. Nothing here can be pressed: that is for
- * `WebLink`, in the text of an item.
+ * `WebLink`, in the text of an item and in one of GitHub.
  */
 export const Address: FC<AddressProps> = ({ to, words, children }) => {
   const address = webAddress(to)

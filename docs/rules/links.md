@@ -30,5 +30,5 @@ paths:
 Promises to the person who uses Strander. Never weaken one to finish a task: stop and ask.
 
 - **Strander asks no site for anything**, also not for the title or the picture of the page that a link leads to.
-- **The browser opens a link of the web** only by a press of the person on that link, in an item, or by "Open in browser" in its menu. `WebAddress` refuses every scheme but `http` and `https`, and a name or a password in
+- **The browser opens a link of the web** only by a press of the person on that link, in an item or a text of GitHub, or by "Open in browser" in its menu. `WebAddress` refuses every scheme but `http` and `https`, and a name or a password in
   the address. The log gets neither the address nor the site.

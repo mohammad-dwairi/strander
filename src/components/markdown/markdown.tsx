@@ -35,7 +35,7 @@ class SourceOnFailure extends Component<{ readonly text: string; readonly childr
 /**
  * Draws Markdown, which only this file may. The text says what is a heading, a list or a table, and never how one
  * looks. Nothing in it acts: HTML is text or an element of ours, no image is loaded here, and no link can be followed but in the text of an
- * item, when the person presses it.
+ * item and, to the web alone, in one of GitHub, when the person presses it.
  */
 export const Markdown: FC<MarkdownProps> = (props) => (
   <SourceOnFailure text={props.text}>

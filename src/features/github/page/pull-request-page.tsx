@@ -1,6 +1,7 @@
 import { type FC, type ReactNode, useState } from 'react'
 
 import { Banner } from '@components/controls'
+import { OpenWebContext } from '@components/links'
 import { DrawImage } from '@components/markdown'
 import type { CodebaseOfProject } from '@ipc/types/codebase-of-project'
 import {
@@ -11,6 +12,7 @@ import {
   useReadAgain,
   useReview
 } from '@records/pull-request'
+import { useOpenWebPage } from '@records/web-link'
 import { errorWords } from '@records/words'
 import styles from '../github.module.css'
 import { GitHubImage } from '../images'
@@ -62,6 +64,7 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
 }) => {
   const { data, error, isFetching } = usePullRequest(codebase, number)
   const page = useOpenOnGitHub(codebase)
+  const web = useOpenWebPage()
   const { data: review, error: reviewError } = useReview(codebase, number)
   const [isSending, setSending] = useState(false)
   const own: ReviewProps = {
@@ -99,7 +102,7 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
         onAgain={again}
         onGitHub={onGitHub}
       />
-      {[page.error, reviewError].map(
+      {[page.error, web.error, reviewError].map(
         (error, index) =>
           error && (
             <div key={index} className={styles.problem}>
@@ -117,34 +120,36 @@ export const PullRequestPage: FC<PullRequestPageProps> = ({
             <GitHubProblem error={error} onAgain={() => void again()} onTerminal={onTerminal} />
           </div>
         ))}
-      <DrawImage
-        value={(address, says, width) => (
-          <GitHubImage codebase={codebase} address={address} says={says} width={width} onGitHub={onGitHub} />
-        )}
-      >
-        {data && view.part === 'overview' && (
-          <PullRequestOverview
-            {...own}
-            codebase={codebase}
-            pull={data}
-            now={now}
-            linked={linked}
-            onOpenFile={openFile}
-          />
-        )}
-        {data && view.part === 'commits' && (
-          <PullRequestCommits
-            codebase={codebase}
-            pull={data}
-            open={view.commit}
-            onOpen={(commit) => onView((view) => ({ ...view, commit }))}
-            now={now}
-          />
-        )}
-        {data && view.part === 'files' && (
-          <PullRequestFiles codebase={codebase} pull={data} {...own} now={now} path={view.path} onPath={openFile} />
-        )}
-      </DrawImage>
+      <OpenWebContext value={web.mutate}>
+        <DrawImage
+          value={(address, says, width) => (
+            <GitHubImage codebase={codebase} address={address} says={says} width={width} onGitHub={onGitHub} />
+          )}
+        >
+          {data && view.part === 'overview' && (
+            <PullRequestOverview
+              {...own}
+              codebase={codebase}
+              pull={data}
+              now={now}
+              linked={linked}
+              onOpenFile={openFile}
+            />
+          )}
+          {data && view.part === 'commits' && (
+            <PullRequestCommits
+              codebase={codebase}
+              pull={data}
+              open={view.commit}
+              onOpen={(commit) => onView((view) => ({ ...view, commit }))}
+              now={now}
+            />
+          )}
+          {data && view.part === 'files' && (
+            <PullRequestFiles codebase={codebase} pull={data} {...own} now={now} path={view.path} onPath={openFile} />
+          )}
+        </DrawImage>
+      </OpenWebContext>
       {isSending && data && review && (
         <SendReview codebase={codebase} pull={data} review={review} onClose={() => setSending(false)} />
       )}

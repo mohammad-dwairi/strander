@@ -1,4 +1,4 @@
-//! The links of the web in an item: their pages in the person's browser. The page asks for one only when the person presses the link.
+//! The links of the web in an item and in a text of GitHub: their pages in the person's browser. The page asks for one only when the person presses the link.
 
 use serde::Deserialize;
 use strander_core::foundation::values::WebAddress;

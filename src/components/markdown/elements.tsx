@@ -9,7 +9,7 @@ import { Code } from './code'
 import { codeIn } from './code-in'
 import { drawTable } from './drawn-table'
 import { Folded } from './folded'
-import { FileLink, RecordLink, WebLink } from './links'
+import { FileLink, isPressable, RecordLink, WebLink } from './links'
 import type { MarkdownProps } from './markdown'
 import styles from './markdown.module.css'
 import { Paragraph } from './paragraph'
@@ -37,7 +37,10 @@ const elements: Components = {
     if (file) {
       return <FileLink file={file} lines={linesAt(href)} {...link} />
     }
-    return href && recordAt(href) ? <RecordLink href={href} {...link} /> : <WebLink to={href} {...link} />
+    if (href && recordAt(href)) {
+      return <RecordLink href={href} {...link} />
+    }
+    return <WebLink to={href} isMore={!!node && !isPressable(node, link.words)} {...link} />
   },
   img: Picture,
   input: ({ checked }: Props<'input'>) => (
