@@ -14,7 +14,6 @@ use crate::records::database::changes::{
     Action, Kept, Record, SELECT, changes_of, kept_of, read, undone_by, value,
 };
 use crate::records::database::columns::{Moment, Word};
-use crate::records::places::{project, workspace};
 use crate::records::tracker::ticket::TicketText;
 use crate::records::tracker::{board, sprint};
 
@@ -26,13 +25,7 @@ impl Store {
         during: Option<Range<OffsetDateTime>>,
         most: usize,
     ) -> Result<Vec<Activity>, RecordError> {
-        self.read(|transaction| {
-            workspace::check(transaction, workspace)?;
-            if let Some(id) = project {
-                project::find(transaction, id)?
-                    .filter(|project| project.workspace_id == workspace)
-                    .ok_or(RecordError::ProjectNotFound)?;
-            }
+        self.read_place(workspace, project, |transaction, _| {
             // The first change of each operation about one record alone. Of the person it is what they wrote and not each choice.
             let mut kept = transaction.prepare_cached(&format!(
                 "{SELECT} WHERE workspace_id = ?1 AND (?2 IS NULL OR project_id = ?2)

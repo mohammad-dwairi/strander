@@ -8,7 +8,7 @@ use crate::html_pages;
 use crate::records::RecordError;
 use crate::records::database::Store;
 use crate::records::database::columns::{Json, Word};
-use crate::records::places::{project, workspace};
+use crate::records::places::workspace;
 use crate::records::tracker::board::{TrackerAt, TrackerKey};
 
 impl Store {
@@ -31,13 +31,7 @@ impl Store {
         most: usize,
     ) -> Result<FoundRecords, RecordError> {
         let words = words_of(text);
-        self.read(|transaction| {
-            workspace::check(transaction, workspace)?;
-            if let Some(id) = project {
-                project::find(transaction, id)?
-                    .filter(|project| project.workspace_id == workspace)
-                    .ok_or(RecordError::ProjectNotFound)?;
-            }
+        self.read_place(workspace, project, |transaction, _| {
             // One more than is given says whether there are more.
             let group = |look: &dyn Fn(&mut Search<'_>) -> Result<(), RecordError>| {
                 let mut search = Search::new(&words, most + 1, None);
