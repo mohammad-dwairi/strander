@@ -9,7 +9,7 @@ import { Mark } from './mark'
 
 export interface PriorityPropertyProps {
   readonly priority: TicketSummary['priority']
-  readonly set: (...properties: TicketProperty[]) => void
+  readonly set: (property: TicketProperty) => void
 }
 
 /** How much a ticket matters. */

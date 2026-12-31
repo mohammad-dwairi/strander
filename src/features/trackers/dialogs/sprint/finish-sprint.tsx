@@ -10,7 +10,7 @@ import styles from '../tracker-dialogs.module.css'
 const TO_BACKLOG = 'backlog'
 
 /** Says how a sprint went, and asks where the rest of it goes. */
-export const FinishSprint: FC<Omit<SprintDialogProps, 'today'> & { readonly work: Work }> = ({
+export const FinishSprint: FC<SprintDialogProps & { readonly work: Work }> = ({
   at,
   sprint,
   work,

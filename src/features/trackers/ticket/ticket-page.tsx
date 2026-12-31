@@ -33,7 +33,7 @@ export const TicketPage: FC<TicketPageProps> = ({ onOpenTracker, onDelete, ...of
             {ticketActions({
               work,
               ticket: summary,
-              onArrange: (properties) => task.mutate({ id: summary.id, do: 'arrange', properties }),
+              onArrange: (property) => task.mutate({ id: summary.id, do: 'arrange', properties: [property] }),
               onDelete
             })}
           </MoreMenu>

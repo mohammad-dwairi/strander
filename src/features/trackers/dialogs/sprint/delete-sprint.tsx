@@ -6,7 +6,7 @@ import { errorWords } from '@records/words'
 import type { SprintDialogProps } from '../dialog-props'
 
 /** Asks before a sprint that never ran goes. */
-export const DeleteSprint: FC<Omit<SprintDialogProps, 'today'>> = ({ at, sprint, onDone, onClose }) => {
+export const DeleteSprint: FC<SprintDialogProps> = ({ at, sprint, onDone, onClose }) => {
   const task = useSprintTask(at)
   return (
     <Dialog

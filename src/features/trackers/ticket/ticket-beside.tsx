@@ -38,7 +38,7 @@ export const TicketBeside: FC<TicketBesideProps> = ({
           {ticketActions({
             work,
             ticket: summary,
-            onArrange: (properties) => task.mutate({ id: summary.id, do: 'arrange', properties }),
+            onArrange: (property) => task.mutate({ id: summary.id, do: 'arrange', properties: [property] }),
             onDelete
           })}
         </MoreMenu>

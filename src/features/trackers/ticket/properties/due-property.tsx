@@ -10,7 +10,7 @@ export interface DuePropertyProps {
   readonly due: string | null
   readonly today: string
   readonly isDone: boolean
-  readonly set: (...properties: TicketProperty[]) => void
+  readonly set: (property: TicketProperty) => void
 }
 
 /** The day that a ticket is due. */

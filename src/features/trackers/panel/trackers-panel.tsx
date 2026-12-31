@@ -65,6 +65,7 @@ export const TrackersPanel: FC<TrackersPanelProps> = ({
         <ul aria-label="Trackers" className={styles.list}>
           {trackers?.map((summary) => {
             const { id, details } = summary.tracker
+            const isOpen = id === openTrackerId && !openTicketId
             return (
               <li
                 key={id}
@@ -83,8 +84,8 @@ export const TrackersPanel: FC<TrackersPanelProps> = ({
               >
                 <Button
                   className={styles.tracker}
-                  aria-current={id === openTrackerId && !openTicketId ? 'page' : undefined}
-                  data-open={(id === openTrackerId && !openTicketId) || undefined}
+                  aria-current={isOpen ? 'page' : undefined}
+                  data-open={isOpen || undefined}
                   onPress={() => onOpen(id)}
                 >
                   <TrackerIcon />

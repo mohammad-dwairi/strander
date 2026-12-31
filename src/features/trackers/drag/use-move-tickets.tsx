@@ -142,7 +142,7 @@ export const useMoveTickets = ({
             ticket={chosen}
             at={menu}
             onClose={() => setMenu(undefined)}
-            onArrange={(properties) => onTask(chosen.id, { do: 'arrange', properties })}
+            onArrange={(property) => onTask(chosen.id, { do: 'arrange', properties: [property] })}
             onOpenTab={() => onOpenTab(chosen.id)}
             onDelete={() => onDelete(chosen)}
           />

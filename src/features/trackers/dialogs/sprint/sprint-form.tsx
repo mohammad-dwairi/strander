@@ -10,15 +10,13 @@ import styles from '../tracker-dialogs.module.css'
 /** How long a sprint is until the person says something else, in days. */
 const USUAL_LENGTH = 14
 
+interface SprintFormProps extends SprintDialogProps {
+  readonly today: string
+  readonly isStart: boolean
+}
+
 /** What a person says about a sprint, before it starts or at any time: what it is for, and its days. */
-export const SprintForm: FC<SprintDialogProps & { readonly isStart: boolean }> = ({
-  at,
-  sprint,
-  today,
-  isStart,
-  onDone,
-  onClose
-}) => {
+export const SprintForm: FC<SprintFormProps> = ({ at, sprint, today, isStart, onDone, onClose }) => {
   const { id, number, revision, details } = sprint
   const [goal, setGoal] = useState(details.goal)
   const [days, setDays] = useState(

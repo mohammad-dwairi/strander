@@ -11,36 +11,29 @@ import styles from './ticket-properties.module.css'
 
 export interface KindPropertyProps {
   readonly summary: TicketSummary
-  readonly set: (...properties: TicketProperty[]) => void
+  readonly set: (property: TicketProperty) => void
 }
 
 /** What kind of ticket it is. That of an epic or a subtask stays. */
 export const KindProperty: FC<KindPropertyProps> = ({ summary, set }) => {
   const { kind } = summary
+  const now = (
+    <>
+      <Mark>
+        <KindMark kind={kind} />
+      </Mark>
+      {ticketWords[kind]}
+    </>
+  )
   if (!isWork(summary)) {
     return (
       <Row name="Type">
-        <span className={styles.still}>
-          <Mark>
-            <KindMark kind={kind} />
-          </Mark>
-          {ticketWords[kind]}
-        </span>
+        <span className={styles.still}>{now}</span>
       </Row>
     )
   }
   return (
-    <Choice
-      name="Type"
-      value={
-        <>
-          <Mark>
-            <KindMark kind={kind} />
-          </Mark>
-          {ticketWords[kind]}
-        </>
-      }
-    >
+    <Choice name="Type" value={now}>
       {workKinds.map((one) => (
         <MenuItem
           key={one}
