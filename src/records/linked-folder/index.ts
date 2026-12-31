@@ -13,7 +13,6 @@ export {
   treePathOf
 } from './places'
 export {
-  type EntriesTo,
   useCopyEntries,
   useLinkChosen,
   useLinkedEntries,
