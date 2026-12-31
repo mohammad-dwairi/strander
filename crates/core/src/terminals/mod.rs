@@ -116,6 +116,14 @@ impl Terminals {
         let terminals = Arc::clone(self);
         let window = window.to_owned();
         blocking(move || {
+            if terminals.lock().contains_key(&id) {
+                return Ok(());
+            }
+            // A codebase can be on a disk that is not connected. In another folder, a command would do something else than it says.
+            // This can wait for a disk of the network, so it is asked while no other terminal waits for the lock.
+            if folder.as_ref().is_some_and(|folder| !folder.is_dir()) {
+                return Err(TerminalError::FolderMissing);
+            }
             // Held until the shell runs, so that two calls never start two for one id, nor one too many.
             let mut open = terminals.lock();
             if open.contains_key(&id) {
@@ -123,10 +131,6 @@ impl Terminals {
             }
             if open.len() >= MOST {
                 return Err(TerminalError::TooMany);
-            }
-            // A codebase can be on a disk that is not connected. In another folder, a command would do something else than it says.
-            if folder.as_ref().is_some_and(|folder| !folder.is_dir()) {
-                return Err(TerminalError::FolderMissing);
             }
             let starts_in = folder.as_ref().unwrap_or(&terminals.folder);
             let shell = Shell::start(starts_in, terminals.has_locale, size, line)?;
