@@ -24,6 +24,7 @@ export {
 export {
   AGAIN,
   codebasesKey,
+  type FileOfCodebase,
   LINKS_AGAIN,
   MOST,
   noteCodebase,
@@ -32,6 +33,7 @@ export {
   useCodebases,
   useCodeFolders,
   useCodeText,
+  useCodeTexts,
   useCreateCode,
   useCreateCodeFiles,
   useDeleteCode,

@@ -18,8 +18,10 @@ fn line(text: &str) -> Line<80> {
 
 fn written(kind: &str, title: &str) -> ItemDetails {
     let mut content = json!({"kind": kind, "text": "What it says"});
-    if kind == "document" {
-        content["screens"] = "headings".into();
+    match kind {
+        "document" => content["screens"] = "headings".into(),
+        "tour" => content["steps"] = json!([]),
+        _ => {}
     }
     from_value(json!({"title": title, "content": content})).unwrap()
 }
@@ -234,6 +236,23 @@ async fn should_refuse_a_move_that_cannot_be_and_change_nothing() {
         .create_folder(id(ACME), None, id(2), None, line("papers"))
         .await)
         .unwrap();
+    // A tour stays in a project, also when the folder that it is in moves.
+    (records
+        .create_folder(id(ACME), project, id(3), None, line("Tours"))
+        .await)
+        .unwrap();
+    let tour = records.create_item(
+        id(ACME),
+        project,
+        id(13),
+        Some(id(3)),
+        written("tour", "One"),
+    );
+    tour.await.unwrap();
+    for moved in [3, 13] {
+        let moved = records.move_elsewhere(id(ACME), project, id(moved), into(mine, None, None));
+        assert_eq!(moved.await, Err(RecordError::TourWithoutProject));
+    }
     let refused = async |item: usize, to| {
         let moved = records.move_elsewhere(mine, None, id(item), to).await;
         moved.unwrap_err()
@@ -255,7 +274,8 @@ async fn should_refuse_a_move_that_cannot_be_and_change_nothing() {
     assert_eq!(refused(12, crossed).await, RecordError::ProjectNotFound);
     let crossed = into(id(ACME), Some(PROJECT), Some(2));
     assert_eq!(refused(12, crossed).await, RecordError::FolderNotFound);
-    for item in 100..100 + MOST_ITEMS {
+    // The tour is one of them.
+    for item in 101..100 + MOST_ITEMS {
         make(id(ACME), project, item, "document").await;
     }
     let full = into(id(ACME), Some(PROJECT), None);

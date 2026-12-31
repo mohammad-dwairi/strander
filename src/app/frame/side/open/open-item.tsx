@@ -4,6 +4,7 @@ import { ItemLinks } from '@app/document'
 import { CanvasPage } from '@features/canvas'
 import { ItemPage } from '@features/items'
 import { PageTab } from '@features/pages'
+import { TourPage } from '@features/tours'
 import { useFrameModel } from '../../model'
 import type { PageSideProps } from '../page-side'
 import { usePageSide } from '../use-page-side'
@@ -11,7 +12,7 @@ import { usePageSide } from '../use-page-side'
 /** The item that a side of the page shows, in the view of its kind. */
 export const OpenItem: FC<PageSideProps> = ({ side }) => {
   const { state, ways } = useFrameModel()
-  const { records, writings, pageFiles } = state
+  const { records, writings, pageFiles, tourSteps, asks } = state
   const { item, place } = usePageSide(side).shown
   if (!place || !item) {
     return null
@@ -40,6 +41,10 @@ export const OpenItem: FC<PageSideProps> = ({ side }) => {
       />
     )
   }
+  // It covers the window then, and is drawn once.
+  if (item.kind === 'tour' && asks.presented?.id === place.id) {
+    return null
+  }
   return (
     <ItemLinks
       key={place.id}
@@ -48,7 +53,16 @@ export const OpenItem: FC<PageSideProps> = ({ side }) => {
       onOpenFile={ways.openLinkedFile}
       onOpenRecord={ways.openFound}
     >
-      <ItemPage place={place} writings={writings} />
+      {item.kind === 'tour' ? (
+        <TourPage
+          place={place}
+          writings={writings}
+          at={tourSteps.at(place.id)}
+          onGo={(step) => tourSteps.goTo(place.id, step)}
+        />
+      ) : (
+        <ItemPage place={place} writings={writings} />
+      )}
     </ItemLinks>
   )
 }

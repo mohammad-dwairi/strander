@@ -35,7 +35,7 @@ export const useAsks = () => {
   const [newIn, setNewIn] = useState<Folder>()
   const [chosenId, setChosenId] = useState<string>()
   const [task, setTask] = useState<FolderTask>()
-  /** The document that is presented, or the canvas with the page of it. */
+  /** The document or the tour that is presented, or the canvas with the page of it. */
   const [presented, setPresented] = useState<{ readonly id: string; readonly pageId?: string }>()
   const endPresenting = useCallback(() => setPresented(undefined), [])
   /** What is in another project and waits for the person to say that they want to go there. */

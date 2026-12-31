@@ -1,14 +1,15 @@
 import type { FC } from 'react'
 
 import { ItemLinks, Presenting } from '@app/document'
+import { PresentedTour } from '@features/tours'
 import { useFrameModel } from '../model'
 
-/** The open document or canvas over the whole screen. */
+/** The open document or canvas over the whole screen, or the open tour over the whole window. */
 export const PresentedItem: FC = () => {
   const { state, onScreen, ways } = useFrameModel()
-  const { writings, asks } = state
+  const { writings, asks, tourSteps } = state
   const { presented, endPresenting } = asks
-  const { place } = onScreen.sides.used
+  const { place, item } = onScreen.sides.used
   if (!place || presented?.id !== place.id) {
     return null
   }
@@ -22,7 +23,17 @@ export const PresentedItem: FC = () => {
       }}
       onOpenRecord={ways.openFound}
     >
-      <Presenting place={place} pageId={presented.pageId} writings={writings} onEnd={endPresenting} />
+      {item?.kind === 'tour' ? (
+        <PresentedTour
+          place={place}
+          writings={writings}
+          at={tourSteps.at(place.id)}
+          onGo={(step) => tourSteps.goTo(place.id, step)}
+          onEnd={endPresenting}
+        />
+      ) : (
+        <Presenting place={place} pageId={presented.pageId} writings={writings} onEnd={endPresenting} />
+      )}
     </ItemLinks>
   )
 }

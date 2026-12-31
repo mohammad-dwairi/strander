@@ -51,7 +51,7 @@ impl Records {
     }
 
     /// Creates the item `id` in `folder`, or at the top level without one. Every place has all kinds but
-    /// scratches, which are in Personal itself. A second call with the same ids gives the item that is there. One that is in
+    /// scratches, which are in Personal itself, and tours, which are in projects. A second call with the same ids gives the item that is there. One that is in
     /// another place is not found.
     ///
     /// # Errors

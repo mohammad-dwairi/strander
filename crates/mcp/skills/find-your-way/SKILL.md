@@ -5,7 +5,7 @@ description: Learn what a project in Strander is about and find what was decided
 
 # Find your way in Strander
 
-A workspace has projects. A project has documents and canvases in folders, trackers with tickets, and the folders of its
+A workspace has projects. A project has documents, canvases and tours of its code in folders, trackers with tickets, and the folders of its
 code. What is in no project is in the workspace itself. One workspace is called Personal, which the
 person sees as Home. It is theirs alone and has their scratches and reminders, and you see it only when they let you.
 

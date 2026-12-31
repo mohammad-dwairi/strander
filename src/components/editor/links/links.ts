@@ -91,10 +91,9 @@ const toldOf = ({ href, words }: LinkInText, files?: FileLinks, live?: Live) => 
   const file = fileOf(href)
   if (file) {
     const state = files?.states.get(file)
-    const line = String(linesAt(href)?.from ?? '')
     return {
       text: noteOf(file, words, state),
-      opens: state === 'there' && { 'data-file': file, 'data-line': line, title: openWords(file) }
+      opens: state === 'there' && { 'data-file': file, 'data-href': href, title: openWords(file) }
     }
   }
   if (recordAt(href)) {
@@ -172,7 +171,7 @@ export const openLink: Command = (state, dispatch) => {
     return false
   }
   if (dispatch) {
-    files.open(file, linesAt(href)?.from)
+    files.open(file, linesAt(href))
   }
   return true
 }
@@ -194,13 +193,13 @@ export const links = new Plugin<Links>({
   props: {
     decorations: (state) => linksKey.getState(state)?.shown,
     handleClick: (view, _, event) => {
-      const { file, line, record, web } =
+      const { file, href, record, web } =
         (event.target as Element).closest<HTMLElement>('[data-file], [data-record], [data-web]')?.dataset ?? {}
       if (event.button !== 0 || event.shiftKey || !(file || record || web)) {
         return false
       }
       if (file) {
-        filesOf(view.state)?.open(file, Number(line) || undefined)
+        filesOf(view.state)?.open(file, linesAt(href))
       } else if (record) {
         liveIn(view.state)?.open(record)
       } else {

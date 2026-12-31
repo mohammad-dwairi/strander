@@ -184,6 +184,7 @@ pub enum TakenBack {
     Document,
     Canvas,
     Page,
+    Tour,
     Scratch,
     Reminder,
     PinnedNote,

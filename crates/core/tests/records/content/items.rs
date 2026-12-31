@@ -23,6 +23,16 @@ fn page(title: &str) -> ItemDetails {
     .unwrap()
 }
 
+fn tour(title: &str) -> ItemDetails {
+    from_value(
+        json!({"title": title, "content": {"kind": "tour", "text": "One press on Pay.", "steps": [
+            {"title": "One button", "text": "It gets busy.", "code": {"file": "shop/src/basket.ts",
+             "lines": {"from": 7, "to": 9}, "commit": null}}
+        ]}}),
+    )
+    .unwrap()
+}
+
 /// A folder with one workspace and one project in it.
 async fn records() -> (tempfile::TempDir, Records) {
     let folder = tempfile::tempdir().unwrap();
@@ -227,6 +237,15 @@ async fn should_keep_the_documents_and_scratches_of_personal_apart_from_every_pr
         Err(RecordError::ItemElsewhere)
     );
 
+    // Only a project has code to walk through.
+    assert_eq!(
+        create(None, 4, tour("How checkout works")).await,
+        Err(RecordError::TourWithoutProject)
+    );
+    create(project, 6, tour("How checkout works"))
+        .await
+        .unwrap();
+
     let elsewhere = records.create_item(other, None, id(4), None, scratch);
     assert_eq!(elsewhere.await, Err(RecordError::ItemElsewhere));
 
@@ -240,7 +259,7 @@ async fn should_keep_the_documents_and_scratches_of_personal_apart_from_every_pr
     );
     assert_eq!(first.project_id, None);
     assert_eq!(records.read_item(mine, None, id(1)).await, Ok(first));
-    assert_eq!(records.list_items(mine, project).await.unwrap().len(), 1);
+    assert_eq!(records.list_items(mine, project).await.unwrap().len(), 2);
     assert_eq!(records.list_items(other, None).await, Ok(vec![]));
 }
 

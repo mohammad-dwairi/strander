@@ -121,9 +121,7 @@ impl Store {
             }
             let kind = details.content.kind();
             let is_personal = check_personal(transaction, workspace).is_ok();
-            if !kind.is_in(project, is_personal) {
-                return Err(RecordError::ItemElsewhere);
-            }
+            kind.check_in(project, is_personal)?;
             if folder.is_some() && kind == ItemKind::Scratch {
                 return Err(RecordError::ScratchInFolder);
             }

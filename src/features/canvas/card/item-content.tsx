@@ -31,6 +31,18 @@ export const ItemContent: FC<ItemContentProps> = ({ place, writings, hasWords = 
   if (content.kind === 'page') {
     return item && <PageFrame place={place} title={item.details.title} revision={item.revision} isPicture />
   }
+  if (content.kind === 'tour') {
+    return (
+      <div className={styles.writing}>
+        {content.text && <Markdown text={content.text} level={2} />}
+        <ol className={styles.steps}>
+          {content.steps.map(({ title }, at) => (
+            <li key={at}>{title}</li>
+          ))}
+        </ol>
+      </div>
+    )
+  }
   return content.text ? (
     <Markdown text={content.text} level={2} />
   ) : (

@@ -1,5 +1,6 @@
 import { newSentences } from '@components/sentences'
 import type { TextStates } from '@ipc/types/text-states'
+import type { TourCode } from '@ipc/types/tour-code'
 import { textWord } from '@records/item'
 import { canvasParts, nodesOf, text } from './canvas-parts'
 import type { Part } from './part'
@@ -23,10 +24,26 @@ const partsOf = (states: TextStates, which: 'before' | 'after'): Part[] => {
           rows: content.html.split('\n').filter((line) => line.trim())
         }
       ]
+    case 'tour':
+      return [
+        name,
+        text('Full picture', content.text),
+        ...content.steps.map((step, at) =>
+          text(`Step ${at + 1}`, [step.title, step.code && whereIs(step.code), step.text].filter(Boolean).join('\n\n'))
+        )
+      ]
     default:
       return [name, text(textWord, content.text)]
   }
 }
+
+/** The file of a step of a tour, with its lines. */
+const whereIs = ({ file, lines }: TourCode) =>
+  !lines
+    ? file
+    : lines.from === lines.to
+      ? `${file}, line ${lines.from}`
+      : `${file}, lines ${lines.from} to ${lines.to}`
 
 export interface Row {
   readonly text: string

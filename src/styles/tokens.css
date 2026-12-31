@@ -48,6 +48,7 @@
   --kind-document: #e0bb70;
   --kind-canvas: #bfa3f5;
   --kind-page: #f08ba4;
+  --kind-tour: #bdd06f;
   --kind-scratch: #7cc2a3;
   --kind-tracker: #63c3cd;
   --kind-code: #e29a5b;
@@ -58,6 +59,7 @@
   --strand-kind-document: #f2c46d;
   --strand-kind-canvas: #b79cff;
   --strand-kind-page: #ff8fab;
+  --strand-kind-tour: #cbe070;
   --strand-kind-scratch: #7fd6ae;
   --strand-kind-tracker: #63cbd8;
   --strand-kind-code: #f2a066;
@@ -277,6 +279,7 @@
   --kind-document: #8a620c;
   --kind-canvas: #744acb;
   --kind-page: #b5305a;
+  --kind-tour: #5d6c00;
   --kind-scratch: #2a7a57;
   --kind-tracker: #1c7580;
   --kind-code: #97500f;
@@ -286,6 +289,7 @@
   --strand-kind-document: #eaae35;
   --strand-kind-canvas: #9468f0;
   --strand-kind-page: #e0507e;
+  --strand-kind-tour: #9bb01c;
   --strand-kind-scratch: #3aa87a;
   --strand-kind-tracker: #22aeb0;
   --strand-kind-code: #ec8640;

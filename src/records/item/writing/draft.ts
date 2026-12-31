@@ -4,7 +4,7 @@ import type { CanvasDraft, Draft } from './draft-types'
 
 /** What the person chose of the look of this one, or nothing for a kind that has none. */
 export const lookOf = (content: Draft['content']): Look | undefined =>
-  content.kind === 'canvas' || content.kind === 'page' ? undefined : (content.look ?? {})
+  content.kind === 'document' || content.kind === 'scratch' ? (content.look ?? {}) : undefined
 
 /** Whether nothing is written in it but its title. */
 export const isBlank = (content: Draft['content']) => {
@@ -13,6 +13,8 @@ export const isBlank = (content: Draft['content']) => {
       return content.nodes.length === 0
     case 'page':
       return !content.html
+    case 'tour':
+      return !content.text && content.steps.length === 0
     default:
       return !content.text
   }
@@ -29,6 +31,10 @@ export const detailsOf = ({ title, content }: Draft, lastTitle: string): ItemDet
       title: named,
       content: { ...content, html: content.html.trim() }
     }
+  }
+  // Nobody writes in the texts of a tour here, so they are as the core gave them.
+  if (content.kind === 'tour') {
+    return { title: named, content }
   }
   return { title: named, content: { ...content, text: content.text.trim() } }
 }

@@ -12,7 +12,7 @@ use crate::actions::refusal::Refusal;
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct PinRecord {
-    /// The id of a document, a canvas, a page, a scratch or a tracker.
+    /// The id of a document, a canvas, a page, a tour, a scratch or a tracker.
     pub(in crate::actions) id: String,
     /// `home` for Home, which shows what is pinned of the whole workspace, or `project` for the home page of its own project.
     pub(in crate::actions) page: GivenPage,

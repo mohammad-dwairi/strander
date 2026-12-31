@@ -6,7 +6,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 pub struct CommitId(String);
 
 impl CommitId {
-    pub(crate) fn parse(text: &str) -> Option<Self> {
+    /// The commit that `text` names, or nothing when that is no whole hash.
+    pub fn parse(text: &str) -> Option<Self> {
         // SHA-1 or SHA-256.
         let is_one = matches!(text.len(), 40 | 64)
             && (text.bytes()).all(|sign| matches!(sign, b'0'..=b'9' | b'a'..=b'f'));

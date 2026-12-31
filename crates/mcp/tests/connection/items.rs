@@ -162,6 +162,86 @@ async fn should_make_a_page_and_change_a_part_of_it() {
 }
 
 #[tokio::test]
+async fn should_make_a_tour_and_bring_one_step_up_to_date() {
+    const THEN: &str = "4f1c2ab09d3e5f60718293a4b5c6d7e8f9012345";
+    const NOW: &str = "0123456789abcdef0123456789abcdef01234567";
+    let mac = mac().await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let step = |title: &str, file: &str| json!({ "title": title, "text": "It is kept.", "file": file, "first_line": 6, "last_line": 9 });
+    let tour = |steps: Value| {
+        json!({ "project": mac.project, "title": "How checkout works", "text": "One press on Pay.",
+            "commit": THEN, "steps": steps })
+    };
+    let steps = json!([
+        step("One button", "shop/src/basket.ts"),
+        step("The price", "shop/src/price.ts"),
+        { "title": "Pressed twice", "text": "A diagram." }
+    ]);
+    let (made, ()) = tokio::join!(
+        done(&app, "create_tour", tour(steps)),
+        allow(&mac.agents, "Claude Code")
+    );
+
+    let id = &made["id"];
+    let change = json!({ "id": id, "revision": 1, "commit": NOW,
+        "change_steps": [{ "step": 2, "text": "It is kept for a day.", "first_line": 12 }] });
+    done(&app, "change_tour", change).await;
+
+    let read = done(&app, "read_item", json!({ "id": id })).await;
+    assert_eq!(read["kind"], "tour");
+    let [first, second, third] = read["steps"].as_array().unwrap().as_slice() else {
+        panic!("{read}")
+    };
+    assert_eq!(
+        *first,
+        json!({ "step": 1, "title": "One button", "text": "It is kept.", "file": "shop/src/basket.ts",
+            "first_line": 6, "last_line": 9, "commit": THEN })
+    );
+    assert_eq!(
+        *second,
+        json!({ "step": 2, "title": "The price", "text": "It is kept for a day.", "file": "shop/src/price.ts",
+            "first_line": 12, "last_line": 12, "commit": NOW })
+    );
+    assert_eq!(
+        *third,
+        json!({ "step": 3, "title": "Pressed twice", "text": "A diagram." })
+    );
+    // An app learns which step is wrong, and that new lines need a commit and an old step does not get one unseen.
+    for (action, takes, why) in [
+        (
+            "create_tour",
+            tour(json!([step("One", "shop/a.ts"), step("Two", "a.ts")])),
+            "Step 2",
+        ),
+        ("create_tour", tour(json!([])), "without a step"),
+        (
+            "change_tour",
+            json!({ "id": id, "revision": 1, "title": "Late" }),
+            "changed",
+        ),
+        (
+            "change_tour",
+            json!({ "id": id, "revision": 2, "change_steps": [{ "step": 4, "text": "" }] }),
+            "no step 4",
+        ),
+        (
+            "change_tour",
+            json!({ "id": id, "revision": 2, "commit": NOW, "change_steps": [{ "step": 3, "first_line": 2 }] }),
+            "`file`",
+        ),
+        (
+            "change_tour",
+            json!({ "id": id, "revision": 2, "commit": NOW, "change_steps": [{ "step": 1, "text": "New" }] }),
+            "first_line",
+        ),
+    ] {
+        let (is_done, text) = call(&app, action, takes).await;
+        assert!(!is_done && text.contains(why), "{text}");
+    }
+}
+
+#[tokio::test]
 async fn should_draw_on_a_canvas_and_change_what_is_there() {
     let mac = mac().await;
     mac.agents.turn(true).await.unwrap();

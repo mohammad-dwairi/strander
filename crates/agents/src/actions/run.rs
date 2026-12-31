@@ -4,7 +4,7 @@ use super::around::Around;
 use super::done::Done;
 use super::given::Nothing;
 use super::home::{pinned_notes, pins, reminders};
-use super::items::{canvases, documents, linking, pages, reading};
+use super::items::{canvases, documents, linking, pages, reading, tours};
 use super::list::Action;
 use super::pull_requests::commenting;
 use super::refusal::Refusal;
@@ -64,6 +64,8 @@ pub(crate) async fn run(
         Action::CreateCanvas(takes) => canvases::create(records, takes).await,
         Action::DrawDiagram(takes) => canvases::draw(records, takes).await,
         Action::ChangeCanvas(takes) => canvases::change(records, takes).await,
+        Action::CreateTour(takes) => tours::create(records, takes).await,
+        Action::ChangeTour(takes) => tours::change(records, takes).await,
         Action::CreateTracker(takes) => trackers::create(records, takes).await,
         Action::ChangeTracker(takes) => trackers::change(records, takes).await,
         Action::PlanSprint(takes) => sprints::plan(records, takes).await,

@@ -6,6 +6,7 @@ mod document;
 mod html_page;
 mod look;
 mod scratch;
+mod tour;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -19,6 +20,7 @@ pub use document::{Document, Screens};
 pub use html_page::Page;
 pub use look::{Look, Width};
 pub use scratch::Scratch;
+pub use tour::{Tour, TourCode, TourLines, TourStep};
 
 /// What is written in an item, by its kind.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -28,6 +30,7 @@ pub enum Content {
     Document(Document),
     Canvas(Canvas),
     Page(Page),
+    Tour(Tour),
     Scratch(Scratch),
 }
 
@@ -37,6 +40,7 @@ impl Content {
             Self::Document(_) => ItemKind::Document,
             Self::Canvas(_) => ItemKind::Canvas,
             Self::Page(_) => ItemKind::Page,
+            Self::Tour(_) => ItemKind::Tour,
             Self::Scratch(_) => ItemKind::Scratch,
         }
     }

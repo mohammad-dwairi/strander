@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react'
 
 import { Menu, MenuItem } from '@components/controls'
-import { KindIcon, newWords, projectKinds } from '@records/item'
+import { createdKinds, KindIcon, newWords } from '@records/item'
 import type { Listed } from '../lists'
 
 export interface NewItemMenuProps {
@@ -15,7 +15,7 @@ export interface NewItemMenuProps {
 /** The kinds of items that can be created in a project, at a button of a page. */
 export const NewItemMenu: FC<NewItemMenuProps> = ({ trigger, blocked, onCreate }) => (
   <Menu label="New item" trigger={trigger}>
-    {projectKinds.map((kind) => (
+    {createdKinds.map((kind) => (
       <MenuItem
         key={kind}
         icon={<KindIcon kind={kind} />}

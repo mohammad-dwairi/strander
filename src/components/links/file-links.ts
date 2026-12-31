@@ -72,6 +72,23 @@ export const noteOf = (file: string, words: string, state?: FileState) => {
   return notes.length > 0 ? ` (${notes.join(', ')})` : ''
 }
 
+/** A link to a file in a text, with the element of its words. */
+export interface PointedLink {
+  readonly file: string
+  readonly lines?: LinesAt
+  readonly words: Element
+}
+
+/** What links do in a text that stands beside the code: they show there what they are about. */
+export interface Lead {
+  /** The one whose lines are lit up. */
+  readonly pointed?: PointedLink
+  /** Tells which one the pointer or the focus is on, and that it is on none any more. */
+  readonly point: (link?: PointedLink) => void
+  /** Takes the one that was pressed, which stays until something else is. */
+  readonly hold: (link: PointedLink) => void
+}
+
 /** What the links to files in a text can do where it is shown. */
 export interface FileLinks {
   /** What is known of the files that were asked about. */
@@ -80,8 +97,10 @@ export interface FileLinks {
   readonly foundIn: ReadonlyMap<string, string>
   /** Has these looked for from now on. */
   readonly ask: (files: readonly string[]) => void
-  /** Shows a file in Strander, with the cursor in a line where one is named. */
-  readonly open: (file: string, line?: number) => void
+  /** Shows a file in Strander, at the lines that are named. */
+  readonly open: (file: string, lines?: LinesAt) => void
+  /** Where the code stands beside the text, so that a press opens nothing. */
+  readonly lead?: Lead
 }
 
 /** Without it, as in a text that somebody else wrote, a link to a file leads nowhere. */

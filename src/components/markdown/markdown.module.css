@@ -287,6 +287,19 @@
   cursor: pointer;
 }
 
+/* Words about lines of the code beside them. The line below them goes on to these. */
+.leading {
+  padding-bottom: 0.1em;
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+.leading[data-lit] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 17%, transparent);
+}
+
 .address {
   color: var(--text-muted);
 }

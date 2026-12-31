@@ -9,12 +9,12 @@ export interface ContentFormProps extends ItemFormProps {
   readonly isInCard?: boolean
 }
 
-/** What an item says without its name. A canvas and a page of HTML have views of their own. */
+/** What an item says without its name. A canvas, a page of HTML and a tour have views of their own. */
 export const ContentForm: FC<ContentFormProps> = ({ draft, fresh, onChange, isInCard = false }) => {
   const { content } = draft
   // One that has nothing written in it is there to be written.
   const [wasBlank] = useState(() => isBlank(content))
-  if (content.kind === 'canvas' || content.kind === 'page') {
+  if (content.kind === 'canvas' || content.kind === 'page' || content.kind === 'tour') {
     return null
   }
   const isScratch = content.kind === 'scratch'

@@ -32,10 +32,10 @@ export const FileLinks: FC<FileLinksProps> = ({
   const known = useLinkedFiles(workspaceId, projectId, roots, asked)
   const openNow = useRef<Links['open']>(undefined)
   useLayoutEffect(() => {
-    openNow.current = (file, line) => {
+    openNow.current = (file, lines) => {
       const root = roots.find((_, at) => known[at]?.[file])
       if (root) {
-        onOpen({ root, path: file.slice(codebaseName(root).length + 1) }, line)
+        onOpen({ root, path: file.slice(codebaseName(root).length + 1) }, lines?.from)
       }
     }
   })
@@ -64,7 +64,7 @@ export const FileLinks: FC<FileLinksProps> = ({
       states,
       foundIn,
       ask,
-      open: (file, line) => openNow.current?.(file, line)
+      open: (file, lines) => openNow.current?.(file, lines)
     }
   }, [areAll, asked, ask, known, roots])
   return <FileLinksContext value={links}>{children}</FileLinksContext>
