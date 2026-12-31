@@ -2,22 +2,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
+import { call } from './core'
 import { enter } from './enter'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page does. */
-const call = <Result>(command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  ) as Promise<Result>
 
 /** The files that the build of these tests chooses, where the person would in the dialogs of the system. */
 const FILES = '/tmp/strander-e2e-files'

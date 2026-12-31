@@ -2,23 +2,10 @@ import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
 import { AiApp } from './ai-app'
+import { call } from './core'
 import { enter } from './enter'
 import { picture } from './picture'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 describe('an AI app that uses the built app', () => {
   const workspaceId = newId()

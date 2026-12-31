@@ -6,14 +6,9 @@ import { v7 as newId } from 'uuid'
 import { hostileSamples } from '../src/components/markdown/__tests__/hostile.ts'
 import { AiApp } from './ai-app'
 import { FOLDER, startEmpty } from './codebase'
+import { call } from './core'
 import { enter } from './enter'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
 
 /** Where the build of these tests looks for `gh`. This one answers with the files beside it, and reaches nothing. */
 const GH = '/tmp/strander-e2e-gh'
@@ -229,13 +224,6 @@ const writeAnswers = () => {
     }
   })
 }
-
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 /** Whether the lines that did not change have the same height on both sides. */
 const areLinesBeside = () =>

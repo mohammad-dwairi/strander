@@ -3,22 +3,9 @@ import { type AddressInfo, createServer } from 'node:net'
 import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
+import { call, refusalOf } from './core'
 import { enter } from './enter'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page of the app does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 /** Where the app of the tests writes the title of a page that runs, as no script can look into one. */
 const SAID = '/tmp/strander-e2e-page'
@@ -208,20 +195,12 @@ describe('a page of HTML whose code runs', () => {
     const id = await run('Newer', `<script>document.title = '{"runs": "yes"}'</script>`)
     const place = { x: 0, y: 0, width: 200, height: 200 }
     const page = { workspaceId, projectId, id, place }
-    const ask = (revision: number) =>
-      browser.execute(
-        (args) =>
-          (window as unknown as Core).__TAURI_INTERNALS__.invoke('run_page', { args }).then(
-            () => 'runs',
-            (error: unknown) => (error as { code: string }).code
-          ),
-        { ...page, revision, isLight: false, project: null }
-      )
+    const ask = (revision: number) => refusalOf('run_page', { ...page, revision, isLight: false, project: null })
     expect(await ask(2)).toBe('item.changed')
     await browser.pause(1000)
     expect(said()).toBeUndefined()
 
-    expect(await ask(1)).toBe('runs')
+    expect(await ask(1)).toBeNull()
     await browser.waitUntil(() => said()?.runs === 'yes', { timeout: 5_000 })
     await call('stop_page', {})
   })

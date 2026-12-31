@@ -5,14 +5,9 @@ import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
 import { FOLDER, REMOTE, startEmpty } from './codebase'
+import { call } from './core'
 import { enter } from './enter'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
 
 const FILE = 'src/shop/Basket.java'
 
@@ -49,13 +44,6 @@ const AFTER = BEFORE.replace('LIMIT = 400', 'LIMIT = 500').replace(
 const UNDO = [process.platform === 'darwin' ? 'Meta' : 'Control', 'z']
 
 const git = (...args: string[]) => execFileSync('git', args, { cwd: FOLDER, encoding: 'utf8' })
-
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 const panel = (name: string) => $(`section[aria-label="${name}"]`)
 

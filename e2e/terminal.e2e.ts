@@ -1,22 +1,9 @@
 import { $, $$, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
+import { call, refusalOf } from './core'
 import { enter } from './enter'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 const panel = () => $('section[aria-label=Terminal]')
 
@@ -242,14 +229,6 @@ describe('the terminal in the built app', () => {
     await reload()
     await $('main').waitForDisplayed()
 
-    const code = await browser.execute(
-      (id) =>
-        (window as unknown as Core).__TAURI_INTERNALS__.invoke('write_terminal', { args: { id, text: 'ls' } }).then(
-          () => 'written',
-          (error: { code: string }) => error.code
-        ),
-      id
-    )
-    expect(code).toBe('terminal.not-found')
+    expect(await refusalOf('write_terminal', { id, text: 'ls' })).toBe('terminal.not-found')
   })
 })

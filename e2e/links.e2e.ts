@@ -1,23 +1,10 @@
 import { $, $$, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
+import { call } from './core'
 import { enter } from './enter'
 import { picture } from './picture'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 const workspaceId = newId()
 
@@ -44,9 +31,9 @@ const asideOf = () =>
   })
 
 const textOf = async (id: string) => {
-  const item = (await call('read_item', { workspaceId, projectId, id })) as {
+  const item = await call<{
     details: { content: { text: string } }
-  }
+  }>('read_item', { workspaceId, projectId, id })
   return item.details.content.text
 }
 
@@ -62,11 +49,11 @@ describe('what a document leads to in the built app', () => {
       colour: 'blue'
     })
     const tracker = { workspaceId, projectId, id: boardId }
-    const board = (await call('create_tracker', {
+    const board = await call<{ columns: { id: string }[] }>('create_tracker', {
       tracker,
       key: 'PAY',
       details: { name: 'Payments', usesSprints: false }
-    })) as { columns: { id: string }[] }
+    })
     const done = { name: 'column', value: board.columns.at(-1)!.id }
     for (const [title, properties] of [
       ['Take cards', [done]],

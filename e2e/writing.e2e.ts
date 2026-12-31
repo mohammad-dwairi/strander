@@ -1,22 +1,9 @@
 import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
+import { call } from './core'
 import { enter } from './enter'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 describe('a document that is written in the built app', () => {
   const workspaceId = newId()
@@ -103,11 +90,11 @@ describe('a document that is written in the built app', () => {
     await main.$("button[aria-label='Show what is folded']").click()
     await main.$('p=Inside').waitForDisplayed()
     await main.$('span=Saved').waitForDisplayed()
-    const { details } = (await call('read_item', {
+    const { details } = await call<{ details: { content: { text: string } } }>('read_item', {
       workspaceId,
       projectId,
       id
-    })) as { details: { content: { text: string } } }
+    })
     expect(details.content.text).toContain(
       '<!-- answer -->\n> **Does it hold?**\n>\n> Yes. By a margin.\n>\n> - Confidence: high\n\n> [!NOTE]- More\n> Inside\n\n| a |'
     )
@@ -129,11 +116,11 @@ describe('a document that is written in the built app', () => {
     await expect(steps.$$('li')).toBeElementsArrayOfSize(2)
     await expect(steps.$('div*=Answer')).toBeDisplayed()
     await main.$('span=Saved').waitForDisplayed()
-    const { details } = (await call('read_item', {
+    const { details } = await call<{ details: { content: { text: string } } }>('read_item', {
       workspaceId,
       projectId,
       id
-    })) as { details: { content: { text: string } } }
+    })
     expect(details.content.text).toContain(
       'takes every write.\n\n<!-- walkthrough -->\n1. **Ask**\n\n   The shop asks.\n\n2. **Answer**\n\n'
     )
@@ -162,11 +149,11 @@ describe('a document that is written in the built app', () => {
     await drawing('Ask').click()
     await code.waitForDisplayed()
     await main.$('span=Saved').waitForDisplayed()
-    const { details } = (await call('read_item', {
+    const { details } = await call<{ details: { content: { text: string } } }>('read_item', {
       workspaceId,
       projectId,
       id
-    })) as { details: { content: { text: string } } }
+    })
     expect(details.content.text).toContain(
       'takes every write.\n\n```mermaid\nflowchart LR\n  A[Ask] --> B{Is it right?}\n'
     )
@@ -200,11 +187,11 @@ describe('a document that is written in the built app', () => {
     // The number of each bar, beside each other.
     await expect(main.$('figure')).toHaveText('125')
     await main.$('span=Saved').waitForDisplayed()
-    const { details } = (await call('read_item', {
+    const { details } = await call<{ details: { content: { text: string } } }>('read_item', {
       workspaceId,
       projectId,
       id
-    })) as { details: { content: { text: string } } }
+    })
     expect(details.content.text).toContain('<!-- chart: bars -->\n| a | |\n| - | - |\n| 12 | 5 |')
   })
 })

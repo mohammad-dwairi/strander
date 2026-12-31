@@ -5,14 +5,9 @@ import { $, $$, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
 import { FOLDER, startEmpty } from './codebase'
+import { call, refusalOf } from './core'
 import { enter } from './enter'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
 
 const FILE = `${FOLDER}/src/shop/Checkout.java`
 
@@ -33,14 +28,6 @@ public final class Checkout {
     }
 }
 `
-
-/** Calls a command as the page does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 const panel = () => $('section[aria-label=Code]')
 
@@ -596,31 +583,23 @@ describe('code in the built app', () => {
     await step.$('button=The text is still right').click()
     await shows(['two', '3'])
     await browser.waitUntil(async () => {
-      const { details } = (await call('read_item', walkthrough)) as {
+      const { details } = await call<{
         details: { content: { text: string } }
-      }
+      }>('read_item', walkthrough)
       return details.content.text === textAt(hash, 'L3-L4')
     })
   })
 
   it('should let the page name no folder and no file outside the codebase', async () => {
-    const codes = await browser.execute(async () => {
-      const { invoke } = (window as unknown as Core).__TAURI_INTERNALS__
-      const codeOf = (command: string, args: object) =>
-        invoke(command, { args }).then(
-          () => 'done',
-          (error: { code: string }) => error.code
-        )
-      const id = '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0'
-      const codebase = { workspaceId: id, projectId: id, id }
-      const read = (path: string) => codeOf('read_code_file', { codebase, path, known: null })
-      return [
-        await codeOf('link_codebase', { ...codebase, folder: '/etc' }),
-        await read('/etc/passwd'),
-        await read('../secret'),
-        await read('.git/config')
-      ]
-    })
+    const id = '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0'
+    const codebase = { workspaceId: id, projectId: id, id }
+    const read = (path: string) => refusalOf('read_code_file', { codebase, path, known: null })
+    const codes = [
+      await refusalOf('link_codebase', { ...codebase, folder: '/etc' }),
+      await read('/etc/passwd'),
+      await read('../secret'),
+      await read('.git/config')
+    ]
 
     expect(codes).toEqual(Array(4).fill('arguments.invalid'))
   })

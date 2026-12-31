@@ -5,22 +5,9 @@ import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 import type { ChainablePromiseElement } from 'webdriverio'
 
+import { call } from './core'
 import { enter } from './enter'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page of the app does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 /** The colour that is on screen near the top left corner of an element: no script can look into the frame of a page. */
 const colourAt = async (element: ChainablePromiseElement) => {

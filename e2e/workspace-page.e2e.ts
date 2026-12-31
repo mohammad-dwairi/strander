@@ -1,23 +1,10 @@
 import { $, $$, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
+import { call } from './core'
 import { enter } from './enter'
 import { picture } from './picture'
 import { reload } from './reload'
-
-interface Core {
-  readonly __TAURI_INTERNALS__: {
-    readonly invoke: (command: string, args: object) => Promise<unknown>
-  }
-}
-
-/** Calls a command as the page does. */
-const call = (command: string, args: object) =>
-  browser.execute(
-    (command, args) => (window as unknown as Core).__TAURI_INTERNALS__.invoke(command, { args }),
-    command,
-    args
-  )
 
 interface Board {
   readonly tracker: { readonly columns: readonly { readonly id: string }[] }
@@ -66,7 +53,7 @@ describe('the page of a workspace in the built app', () => {
     const {
       tracker: { columns },
       sprints
-    } = (await call('read_board', { tracker })) as Board
+    } = await call<Board>('read_board', { tracker })
     const [{ id, revision }] = sprints
     const sprint = { name: 'sprint', value: id }
     const done = { name: 'column', value: columns.at(-1)!.id }
