@@ -10,6 +10,8 @@ use strander_core::foundation::values::Id;
 use strander_core::records::AppName;
 use ts_rs::TS;
 
+use crate::access::is_of;
+
 /// A ticket that an agent has.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -61,6 +63,11 @@ impl Claims {
     /// Ends what a connection had when it goes.
     pub(crate) fn end_all_of(&mut self, connection: Id) {
         self.0.retain(|_, held| held.connection != connection);
+    }
+
+    /// Ends what an app and its agents had when the person does not let it use Strander any more.
+    pub(crate) fn end_all_by(&mut self, app: &AppName) {
+        self.0.retain(|_, held| !is_of(&held.app, app));
     }
 
     pub(crate) fn end_all(&mut self) {

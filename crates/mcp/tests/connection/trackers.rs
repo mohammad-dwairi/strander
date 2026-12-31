@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 use strander_core::foundation::values::Id;
+use strander_core::records::AppName;
 
 use super::support::*;
 
@@ -345,4 +346,9 @@ async fn should_free_a_ticket_when_it_is_given_back_or_its_agent_goes() {
     assert!(names.contains(&"Claude Code (One)") && names.contains(&"Claude Code (Two)"));
     let (is_done, text) = call(&lead, "claim_ticket", take("PAY-2", "")).await;
     assert!(!is_done && text.contains("`agent`"), "{text}");
+
+    // Whom the person takes off the list has nothing any more, although it is still there.
+    assert_eq!(shown.claims.len(), 2);
+    let claude = AppName::parse("Claude Code").unwrap();
+    assert_eq!(mac.agents.forget(&claude).await.unwrap().claims, []);
 }
