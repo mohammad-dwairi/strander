@@ -45,6 +45,15 @@ async fn should_plan_and_follow_work_on_a_board() {
     )
     .await;
     assert!(!is_done && text.contains(column), "{text}");
+    // Nothing is kept of what is refused, also when the core refuses only a part of it.
+    let refused = json!({ "ticket": "PAY-2", "revision": story["revision"], "title": "New", "epic": "PAY-2" });
+    assert!(!call(&app, "change_ticket", refused).await.0);
+    let criteria = vec!["It works"; 101];
+    let refused =
+        json!({ "tracker": tracker, "kind": "task", "title": "New", "criteria": criteria });
+    assert!(!call(&app, "create_ticket", refused).await.0);
+    let board = done(&app, "read_tracker", json!({ "id": tracker })).await;
+    assert_eq!(board["tickets"].as_array().unwrap().len(), 2);
     done(
         &app,
         "comment_on_ticket",
@@ -57,6 +66,7 @@ async fn should_plan_and_follow_work_on_a_board() {
         (&read["epic"], &read["priority"]),
         (&json!("PAY-1"), &json!("high"))
     );
+    assert_eq!(read["title"], "Cache the rates");
     assert_eq!(read["points"], Value::Null);
     assert_eq!(read["comments"][0]["by"], "Claude Code");
     let criterion =

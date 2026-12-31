@@ -4,8 +4,8 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use strander_core::foundation::values::{Day, Id, Line, Whole};
 use strander_core::records::{
-    Board, Priority, Records, TicketKind, TicketProperty, TicketSpot, TicketStart, TicketSummary,
-    TicketText,
+    Board, MOST_CRITERIA, Priority, RecordError, Records, TicketKind, TicketProperty, TicketSpot,
+    TicketStart, TicketSummary, TicketText,
 };
 
 use crate::actions::done::Done;
@@ -184,6 +184,9 @@ pub(in crate::actions) async fn create(
     let criteria: Vec<Line<500>> = (criteria.iter())
         .map(|one| line("criteria", one))
         .collect::<Result<_, _>>()?;
+    if criteria.len() > MOST_CRITERIA {
+        return Err(RecordError::TooManyCriteria.into());
+    }
     let properties = Given {
         kind: None,
         column: takes.column,
@@ -258,10 +261,13 @@ pub(in crate::actions) async fn change(
         ));
     }
 
-    if takes.title.is_some() || takes.description.is_some() {
+    let text = if takes.title.is_some() || takes.description.is_some() {
         let revision = takes.revision.ok_or_else(|| {
             Refusal::new("A new title or description needs the `revision` that you read last.")
         })?;
+        if ticket.summary.revision != revision {
+            return Err(RecordError::TicketChanged.into());
+        }
         let title = match &takes.title {
             Some(title) => line("title", title)?,
             None => ticket.summary.title.clone(),
@@ -270,12 +276,17 @@ pub(in crate::actions) async fn change(
             Some(description) => text("description", Some(description))?,
             None => ticket.description.clone(),
         };
-        let text = TicketText { title, description };
-        ticket = records.change_ticket(at, id, revision, text).await?;
-    }
+        Some((revision, TicketText { title, description }))
+    } else {
+        None
+    };
     if !properties.is_empty() || before.is_some() || to_end {
         let spot = (before.is_some() || to_end).then_some(TicketSpot { before_id: before });
         ticket = records.arrange_ticket(at, id, properties, spot).await?;
+    }
+    // The text goes last, because the core can still refuse what goes before it, and nothing is to be saved then.
+    if let Some((revision, text)) = text {
+        ticket = records.change_ticket(at, id, revision, text).await?;
     }
     Ok(tickets::saved(at, &board.tracker, &ticket))
 }
