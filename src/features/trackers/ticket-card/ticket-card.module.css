@@ -33,16 +33,6 @@
   box-shadow: none;
 }
 
-/* An app at work has just changed it, or has it. */
-.card[data-agent]::before {
-  position: absolute;
-  inset: 0;
-  border-left: 2px solid var(--under-way);
-  border-radius: 9px;
-  content: '';
-  pointer-events: none;
-}
-
 .about:focus-visible {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
