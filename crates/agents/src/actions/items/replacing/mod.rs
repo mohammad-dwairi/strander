@@ -30,7 +30,7 @@ pub(super) fn rewrite<const MAX: usize>(
                 "Give either `{field}` or `replace`, and not both."
             )));
         }
-        (Some(whole), None) => *written = text(field, Some(whole))?,
+        (Some(whole), None) => *written = text(field, whole)?,
         (None, Some(parts)) => {
             // The words to find are those of the revision that was read, so say that first.
             if !is_last_read {
@@ -50,7 +50,7 @@ pub(super) fn rewrite<const MAX: usize>(
                 }
                 whole = whole.replacen(&part.find, &part.with, 1);
             }
-            *written = text("replace", Some(&whole))?;
+            *written = text("replace", &whole)?;
         }
         (None, None) => {}
     }

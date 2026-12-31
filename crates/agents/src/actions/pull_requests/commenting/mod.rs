@@ -139,10 +139,7 @@ fn checked(
             path.as_str()
         )));
     }
-    let said = Refusal::of(
-        "text",
-        CommentText::try_from(text("text", Some(&comment.text))?),
-    )?;
+    let said = Refusal::of("text", CommentText::try_from(text("text", &comment.text)?))?;
     let side = match is_before {
         true => DiffSide::Before,
         false => DiffSide::After,
@@ -176,7 +173,7 @@ pub(in crate::actions) async fn change(
             "This comment is not yours. Tell the person what you would change.",
         ));
     }
-    let said = text("text", Some(&takes.text))?;
+    let said = text("text", &takes.text)?;
     let said = Refusal::of("text", CommentText::try_from(said))?;
     (records.change_review_comment(at.clone(), id, takes.revision, said)).await?;
     Ok(Done::at(

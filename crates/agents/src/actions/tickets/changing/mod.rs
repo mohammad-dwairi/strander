@@ -179,7 +179,7 @@ pub(in crate::actions) async fn create(
     }
     // All of it is checked before anything is made.
     let title: Line<200> = line("title", &takes.title)?;
-    let description = text("description", takes.description.as_deref())?;
+    let description = text("description", &takes.description.unwrap_or_default())?;
     let criteria = takes.criteria.unwrap_or_default();
     let criteria: Vec<Line<500>> = (criteria.iter())
         .map(|one| line("criteria", one))
@@ -273,7 +273,7 @@ pub(in crate::actions) async fn change(
             None => ticket.summary.title.clone(),
         };
         let description = match &takes.description {
-            Some(description) => text("description", Some(description))?,
+            Some(description) => text("description", description)?,
             None => ticket.description.clone(),
         };
         Some((revision, TicketText { title, description }))

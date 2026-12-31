@@ -79,7 +79,7 @@ pub(super) async fn create(records: &Records, takes: CreateProject) -> Result<Do
     let workspace = places::workspace(records, &takes.workspace).await?;
     let details = ProjectDetails {
         name: line("name", &takes.name)?,
-        description: text("description", takes.description.as_deref())?,
+        description: text("description", &takes.description.unwrap_or_default())?,
     };
     let id = Id::new();
     let colour = takes.color.map_or(Colour::FIRST, Colour::from);
@@ -99,7 +99,7 @@ pub(super) async fn change(records: &Records, takes: ChangeProject) -> Result<Do
         details.name = line("name", name)?;
     }
     if let Some(description) = &takes.description {
-        details.description = text("description", Some(description))?;
+        details.description = text("description", description)?;
     }
     let colour = takes.color.map_or(project.colour, Colour::from);
     let project = records

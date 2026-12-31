@@ -35,12 +35,8 @@ pub(crate) fn line<const MAX: usize>(field: &str, given: &str) -> Result<Line<MA
 }
 
 /// A text with the line ends that Strander has.
-pub(crate) fn text<const MAX: usize>(
-    field: &str,
-    given: Option<&str>,
-) -> Result<Text<MAX>, Refusal> {
-    let given = given.unwrap_or_default().replace("\r\n", "\n");
-    Refusal::of(field, Text::parse(&given))
+pub(crate) fn text<const MAX: usize>(field: &str, given: &str) -> Result<Text<MAX>, Refusal> {
+    Refusal::of(field, Text::parse(&given.replace("\r\n", "\n")))
 }
 
 pub(super) fn list<T, const MAX: usize>(field: &str, all: Vec<T>) -> Result<List<T, MAX>, Refusal> {

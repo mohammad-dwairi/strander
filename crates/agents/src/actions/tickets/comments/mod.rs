@@ -41,10 +41,7 @@ pub(in crate::actions) async fn add(
     takes: CommentOnTicket,
 ) -> Result<Done, Refusal> {
     let (at, id) = places::ticket(records, open, &takes.ticket).await?;
-    let comment = Refusal::of(
-        "text",
-        CommentText::try_from(text("text", Some(&takes.text))?),
-    )?;
+    let comment = Refusal::of("text", CommentText::try_from(text("text", &takes.text)?))?;
     let ticket = records.add_comment(at, id, Id::new(), comment).await?;
     done(records, at, &ticket).await
 }
@@ -66,7 +63,7 @@ pub(in crate::actions) async fn change(
             "This comment is not yours. Write one of your own with comment_on_ticket.",
         ));
     }
-    let said = text("text", Some(&takes.text))?;
+    let said = text("text", &takes.text)?;
     let said = Refusal::of("text", CommentText::try_from(said))?;
     let change = records.change_comment(at, id, comment, takes.revision, said);
     done(records, at, &change.await?).await

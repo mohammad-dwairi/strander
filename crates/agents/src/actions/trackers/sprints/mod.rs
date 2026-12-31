@@ -71,7 +71,7 @@ pub(in crate::actions) async fn plan(
     let at = places::tracker(records, &takes.tracker).await?;
     check_sprints(&records.read_board(at).await?.tracker)?;
     let details = SprintDetails {
-        goal: text("goal", takes.goal.as_deref())?,
+        goal: text("goal", &takes.goal.unwrap_or_default())?,
         days: days(None, takes.first_day, takes.last_day)?,
     };
     records.create_sprint(at, Id::new(), details).await?;
@@ -93,7 +93,7 @@ pub(in crate::actions) async fn change(
     }
     let details = SprintDetails {
         goal: match &takes.goal {
-            Some(goal) => text("goal", Some(goal))?,
+            Some(goal) => text("goal", goal)?,
             None => sprint.details.goal.clone(),
         },
         days: days(sprint.details.days.clone(), takes.first_day, takes.last_day)?,

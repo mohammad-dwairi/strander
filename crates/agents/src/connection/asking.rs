@@ -16,7 +16,7 @@ impl Connection {
         caller: &Caller,
         says: ReportStatus,
     ) -> Result<String, Refusal> {
-        let summary = actions::text("summary", Some(&says.summary))?;
+        let summary = actions::text("summary", &says.summary)?;
         let about = match &says.about {
             Some(about) => {
                 let OpenFor { open, .. } = self.open().await;
@@ -33,7 +33,7 @@ impl Connection {
     }
 
     pub(super) async fn ask(&self, caller: &Caller, asks: AskPerson) -> Result<String, Refusal> {
-        let question = actions::text("question", Some(&asks.question))?;
+        let question = actions::text("question", &asks.question)?;
         if question.as_str().is_empty() {
             return Err(Refusal::new("`question` is empty."));
         }

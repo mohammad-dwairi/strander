@@ -53,7 +53,7 @@ pub(in crate::actions) async fn create(
     records: &Records,
     takes: CreatePage,
 ) -> Result<Done, Refusal> {
-    let html = text("html", Some(&takes.html))?;
+    let html = text("html", &takes.html)?;
     check_html(&html)?;
     let place = places::place(
         records,
