@@ -63,6 +63,7 @@ export {
   lengthOf,
   MOST_TEXT,
   move,
+  movedTo,
   nearestLine,
   newLine,
   onPaper,

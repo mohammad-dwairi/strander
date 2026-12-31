@@ -1,7 +1,7 @@
 import { v7 as newId } from 'uuid'
 
 import { isSequence } from '@components/diagram-text'
-import { boundsOf, move, openSpot, type Parts, readDiagram, sequenceCard } from '@records/canvas'
+import { boundsOf, movedTo, openSpot, type Parts, readDiagram, sequenceCard } from '@records/canvas'
 import type { BoardState } from '../state'
 import type { Growing } from './growing'
 
@@ -10,9 +10,9 @@ export const describingOf = ({ nodes, seen, show }: BoardState, { grow }: Growin
   /** Puts a diagram that was read of a text where there is room for it. */
   const addDiagram = (diagram: Parts) => {
     const box = boundsOf(diagram.nodes)!
-    const { x, y } = openSpot(nodes, box, seen)
-    if (grow(move(diagram, new Set(diagram.nodes.map(({ id }) => id)), { x: x - box.x, y: y - box.y }))) {
-      show({ ...box, x, y })
+    const spot = openSpot(nodes, box, seen)
+    if (grow(movedTo(diagram, spot))) {
+      show({ ...box, ...spot })
     }
   }
   return (text: string) => {

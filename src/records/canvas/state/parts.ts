@@ -2,7 +2,7 @@ import type { Canvas } from '@ipc/types/canvas'
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import { boundsOf, type Box, GRID, type Point } from '../geometry'
 import { withContents } from './change-nodes'
-import { shifted } from './move'
+import { move, shifted } from './move'
 import { placed } from './new-node'
 
 export type Ids = ReadonlySet<string>
@@ -42,6 +42,12 @@ export const join = (canvas: Canvas, some: Parts): Canvas => ({
   nodes: [...canvas.nodes, ...some.nodes],
   edges: [...canvas.edges, ...some.edges]
 })
+
+/** The same with the upper left corner of all of it at a point. */
+export const movedTo = (some: Parts, to: Point): Parts => {
+  const { x, y } = boundsOf(some.nodes) ?? to
+  return move(some, new Set(some.nodes.map(({ id }) => id)), { x: to.x - x, y: to.y - y })
+}
 
 /** The box of a group around some nodes, with a margin that keeps its name off them. */
 export const around = (nodes: readonly CanvasNode[]): Box | undefined => {

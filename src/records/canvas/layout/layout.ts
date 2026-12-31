@@ -1,6 +1,6 @@
 import type { CanvasEdge } from '@ipc/types/canvas-edge'
 import { boundsOf, type Box, GRID, type Point } from '../geometry'
-import { type Ids, move, type Parts, placed, withContents } from '../state'
+import { type Ids, movedTo, type Parts, placed, withContents } from '../state'
 import { arrangePart } from './arrange-part'
 import { type Direction, directionOf } from './direction'
 import { parentsOf, partsOf } from './parts'
@@ -85,12 +85,7 @@ export const tidied = <Some extends Parts>(canvas: Some, ids: Ids): Some => {
   // From the upper left on, so that what stood first stays first.
   const sorted = some.nodes.toSorted((a, b) => a.y - b.y || a.x - b.x)
   const next = arrangeAll({ nodes: sorted, edges: some.edges }, parentsOf(some.nodes), directionOf(some.edges))
-  const before = boundsOf(some.nodes)!
-  const after = boundsOf(next.nodes)!
-  const inside = move(next, all, {
-    x: before.x - after.x,
-    y: before.y - after.y
-  })
+  const inside = movedTo(next, boundsOf(some.nodes)!)
   const nodes = new Map(inside.nodes.map((node) => [node.id, node]))
   const edges = new Map(inside.edges.map((edge) => [edge.id, edge]))
   return {

@@ -12,7 +12,7 @@ import {
   type Point,
   toGrid
 } from '../../geometry'
-import { hasRoomFor, join, move, openSpot, type Parts, placed } from '../../state'
+import { hasRoomFor, join, movedTo, openSpot, type Parts, placed } from '../../state'
 import { ChangeError } from '../change-error'
 
 /** Where the lines run, as boxes, one from each point of a line to its next. */
@@ -62,10 +62,7 @@ export const put = (canvas: Canvas, some: Parts, beside?: CanvasNode): Canvas =>
     )
   }
   const box = boundsOf(some.nodes)!
-  const spot = spotFor(canvas, box, beside)
-  const ids = new Set(some.nodes.map(({ id }) => id))
-  const by = { x: Math.round(spot.x - box.x), y: Math.round(spot.y - box.y) }
-  return join(canvas, move(some, ids, by))
+  return join(canvas, movedTo(some, spotFor(canvas, box, beside)))
 }
 
 /** Puts new things into a group that is there, below what is in it, and makes it and those around it large enough. */
@@ -78,11 +75,6 @@ export const putInto = (canvas: Canvas, some: Parts, groupId: string): Canvas =>
     x: group.x + 2 * GRID,
     y: (below ? below.y + below.height : group.y + GRID) + GRID
   }
-  const ids = new Set(some.nodes.map(({ id }) => id))
-  const moved = move(some, ids, {
-    x: Math.round(spot.x - box.x),
-    y: Math.round(spot.y - box.y)
-  })
   const outer = canvas.nodes.filter((node) => node.type === 'group' && node !== group && isWithin(group, node))
   const to = { ...box, ...spot }
   const nodes = [group, ...outer].reduce<readonly CanvasNode[]>(
@@ -97,5 +89,5 @@ export const putInto = (canvas: Canvas, some: Parts, groupId: string): Canvas =>
       ),
     canvas.nodes
   )
-  return join({ ...canvas, nodes: [...nodes] }, moved)
+  return join({ ...canvas, nodes: [...nodes] }, movedTo(some, spot))
 }

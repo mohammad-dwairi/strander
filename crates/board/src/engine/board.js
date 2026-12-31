@@ -1099,6 +1099,14 @@
 		nodes: [...canvas.nodes, ...some.nodes],
 		edges: [...canvas.edges, ...some.edges]
 	});
+	/** The same with the upper left corner of all of it at a point. */
+	var movedTo = (some, to) => {
+		const { x, y } = boundsOf(some.nodes) ?? to;
+		return move(some, new Set(some.nodes.map(({ id }) => id)), {
+			x: to.x - x,
+			y: to.y - y
+		});
+	};
 	/** The box of a group around some nodes, with a margin that keeps its name off them. */
 	var around = (nodes) => {
 		const bounds = boundsOf(nodes);
@@ -3698,16 +3706,10 @@
 			edges: canvas.edges.filter(({ fromNode, toNode }) => all.has(fromNode) && all.has(toNode))
 		};
 		if (some.nodes.length < 2) return canvas;
-		const next = arrangeAll({
+		const inside = movedTo(arrangeAll({
 			nodes: some.nodes.toSorted((a, b) => a.y - b.y || a.x - b.x),
 			edges: some.edges
-		}, parentsOf(some.nodes), directionOf(some.edges));
-		const before = boundsOf(some.nodes);
-		const after = boundsOf(next.nodes);
-		const inside = move(next, all, {
-			x: before.x - after.x,
-			y: before.y - after.y
-		});
+		}, parentsOf(some.nodes), directionOf(some.edges)), boundsOf(some.nodes));
 		const nodes = new Map(inside.nodes.map((node) => [node.id, node]));
 		const edges = new Map(inside.edges.map((edge) => [edge.id, edge]));
 		return {
@@ -3958,12 +3960,7 @@
 	var put = (canvas, some, beside) => {
 		if (some.nodes.length === 0) return canvas;
 		if (!hasRoomFor(canvas, some)) throw new ChangeError("This canvas has no room for all of it. A canvas holds 500 parts, 1000 lines and 200000 characters.");
-		const box = boundsOf(some.nodes);
-		const spot = spotFor(canvas, box, beside);
-		return join(canvas, move(some, new Set(some.nodes.map(({ id }) => id)), {
-			x: Math.round(spot.x - box.x),
-			y: Math.round(spot.y - box.y)
-		}));
+		return join(canvas, movedTo(some, spotFor(canvas, boundsOf(some.nodes), beside)));
 	};
 	/** Puts new things into a group that is there, below what is in it, and makes it and those around it large enough. */
 	var putInto = (canvas, some, groupId) => {
@@ -3975,10 +3972,6 @@
 			x: group.x + 40,
 			y: (below ? below.y + below.height : group.y + 20) + 20
 		};
-		const moved = move(some, new Set(some.nodes.map(({ id }) => id)), {
-			x: Math.round(spot.x - box.x),
-			y: Math.round(spot.y - box.y)
-		});
 		const outer = canvas.nodes.filter((node) => node.type === "group" && node !== group && isWithin(group, node));
 		const to = {
 			...box,
@@ -3991,7 +3984,7 @@
 		return join({
 			...canvas,
 			nodes: [...nodes]
-		}, moved);
+		}, movedTo(some, spot));
 	};
 	// src/records/canvas/changes/added/added.ts
 	var edgeOf = (line, { idOf, nodeAt }, newId) => {
