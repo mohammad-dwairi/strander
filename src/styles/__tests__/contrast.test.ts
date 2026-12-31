@@ -134,7 +134,7 @@ const pairs: readonly Pair[] = [
   ['line-field', 3, ['bg-field', 'bg-raised', 'bg-panel']],
   ['accent', 3, grounds],
   ...['done', 'waiting'].flatMap((name): Pair[] => [
-    [name, 4.5, ['bg-panel', 'bg-row-hover', 'bg-card']],
+    [name, 4.5, ['bg-panel', 'bg-row-hover', 'bg-card', 'bg-button-hover']],
     [name, 3, ['bg-row-selected', 'bg-raised']]
   ]),
   ['under-way', 4.5, ['bg-panel', 'bg-row-hover', 'bg-card']],

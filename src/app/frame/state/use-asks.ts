@@ -40,8 +40,7 @@ export const useAsks = () => {
   const endPresenting = useCallback(() => setPresented(undefined), [])
   /** What is in another project and waits for the person to say that they want to go there. */
   const [asked, setAsked] = useState<Elsewhere>()
-  /** The workspace that waits for the person to say in which window it opens, and the one that gets another name. */
-  const [enteredId, setEnteredId] = useState<string>()
+  /** The workspace that gets another name. */
   const [settingsOf, setSettingsOf] = useState<string>()
   /** The document of which a copy for others is made. */
   const [copiedId, setCopiedId] = useState<string>()
@@ -66,8 +65,6 @@ export const useAsks = () => {
     endPresenting,
     asked,
     setAsked,
-    enteredId,
-    setEnteredId,
     settingsOf,
     setSettingsOf,
     copiedId,

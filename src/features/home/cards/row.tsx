@@ -1,6 +1,7 @@
 import type { FC, ReactNode } from 'react'
-import { Button } from 'react-aria-components'
+import { Button, type PressEvent } from 'react-aria-components'
 
+import { Icon } from '@components/controls'
 import styles from './cards.module.css'
 
 interface RowProps {
@@ -14,12 +15,14 @@ interface RowProps {
   readonly lead?: string
   /** Whether that stands below the name and not at the end of the row. */
   readonly isStacked?: boolean
-  readonly onPress: () => void
+  /** Whether it is a place that is entered. It stands as a button of its own then, with an arrow at its end. */
+  readonly isWay?: boolean
+  readonly onPress: (event: PressEvent) => void
 }
 
 /** A line of a list on the page, which leads to what it names. */
-export const Row: FC<RowProps> = ({ icon, name, place, tone, lead, isStacked, onPress }) => (
-  <Button className={styles.row} data-stacked={isStacked || undefined} onPress={onPress}>
+export const Row: FC<RowProps> = ({ icon, name, place, tone, lead, isStacked, isWay, onPress }) => (
+  <Button className={styles.row} data-stacked={isStacked || undefined} data-way={isWay || undefined} onPress={onPress}>
     {icon}
     <span className={styles.words}>
       <span className={styles.name}>
@@ -31,5 +34,6 @@ export const Row: FC<RowProps> = ({ icon, name, place, tone, lead, isStacked, on
         </span>
       )}
     </span>
+    {isWay && <Icon name="chevron-right" />}
   </Button>
 )

@@ -13,10 +13,29 @@
   margin-bottom: 14px;
 }
 
+.words > svg {
+  align-self: center;
+  color: var(--text-muted);
+}
+
+.card[data-hovered] {
+  border-color: var(--line-control);
+}
+
+.card[data-hovered] .words > svg {
+  color: var(--text-strong);
+}
+
 .words {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   flex: 1;
   min-width: 0;
+}
+
+/* What waits has the whole width, below the name and the arrow. */
+.words > :last-child {
+  grid-column: 1 / -1;
 }
 
 .name {
@@ -65,7 +84,7 @@
   display: block;
 }
 
-.row > button > :last-child > :first-child {
+.row > button > :nth-child(2) > :first-child {
   font-weight: 600;
 }
 
@@ -73,11 +92,12 @@
 /* Named twice as the only one, to win over the room that `cards.list` has in a card. */
 .list:last-child:only-child {
   justify-content: space-evenly;
+  gap: 4px;
   padding-bottom: 0;
 }
 
 .row > button[data-stacked] {
-  min-height: 42px;
+  min-height: 40px;
 }
 
 /* It stays in sight below those that scroll. */
@@ -85,6 +105,6 @@
   position: sticky;
   bottom: 0;
   flex: none;
-  padding: 2px 0 8px;
+  padding: 0 0 6px;
   background: var(--bg-card);
 }

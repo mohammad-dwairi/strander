@@ -27,7 +27,7 @@ export const OpenHome: FC<PageSideProps> = ({ side }) => {
       workspace={workspace}
       others={workspaces.filter(({ isPersonal }) => !isPersonal)}
       toOthers={{
-        onEnter: ways.enter,
+        onEnter: ways.goToWorkspace,
         onEnterNewWindow: ways.enterNewWindow,
         onSettings: ways.openWorkspaceSettings,
         onCreate: () => asks.setDialog('new-workspace')

@@ -1,4 +1,5 @@
 import { type FC, useState } from 'react'
+import type { PressEvent } from 'react-aria-components'
 
 import { ContextMenu, Icon, MenuItem } from '@components/controls'
 import type { Project } from '@ipc/types/project'
@@ -12,8 +13,8 @@ import own from './workspaces.module.css'
 
 /** What a person can do with the workspaces from Home. */
 export interface WorkspaceActions {
-  /** Asks in which window it opens. */
-  readonly onEnter: (id: string) => void
+  /** Opens it in this window, or in a new one. */
+  readonly onEnter: (id: string, isInNew: boolean) => void
   readonly onEnterNewWindow: (id: string) => void
   readonly onSettings: (id: string) => void
   readonly onCreate: () => void
@@ -42,20 +43,19 @@ export const Workspaces: FC<WorkspacesProps> = ({
   /** The workspace whose menu is open, and where. */
   const [menu, setMenu] = useState<{ readonly id: string; readonly at: { readonly x: number; readonly y: number } }>()
   const ofMenu = workspaces.find(({ id }) => id === menu?.id)
-  const all = workspaces.map((workspace) => (
-    <li key={workspace.id} data-id={workspace.id}>
-      {size !== 'large' ? (
-        <WorkspaceRow workspace={workspace} now={now} onEnter={() => onEnter(workspace.id)} />
-      ) : (
-        <WorkspaceCard
-          workspace={workspace}
-          now={now}
-          recentFirst={recentFirst}
-          onEnter={() => onEnter(workspace.id)}
-        />
-      )}
-    </li>
-  ))
+  const all = workspaces.map((workspace) => {
+    /** With ⌘ it opens in a new window, as in the search. */
+    const onPress = ({ metaKey, ctrlKey }: PressEvent) => onEnter(workspace.id, metaKey || ctrlKey)
+    return (
+      <li key={workspace.id} data-id={workspace.id}>
+        {size !== 'large' ? (
+          <WorkspaceRow workspace={workspace} now={now} onPress={onPress} />
+        ) : (
+          <WorkspaceCard workspace={workspace} now={now} recentFirst={recentFirst} onPress={onPress} />
+        )}
+      </li>
+    )
+  })
   return (
     <div
       onContextMenu={(event) => {

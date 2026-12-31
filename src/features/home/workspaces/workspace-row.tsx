@@ -1,4 +1,5 @@
 import type { FC } from 'react'
+import type { PressEvent } from 'react-aria-components'
 
 import type { Workspace } from '@ipc/types/workspace'
 import { WorkspaceMark } from '@records/workspace'
@@ -9,11 +10,11 @@ import own from './workspaces.module.css'
 interface WorkspaceRowProps {
   readonly workspace: Workspace
   readonly now: Date
-  readonly onEnter: () => void
+  readonly onPress: (event: PressEvent) => void
 }
 
 /** A workspace in a list, with how much waits for the person there. */
-export const WorkspaceRow: FC<WorkspaceRowProps> = ({ workspace, now, onEnter }) => {
+export const WorkspaceRow: FC<WorkspaceRowProps> = ({ workspace, now, onPress }) => {
   const waiting = useWaiting(workspace, now)
   return (
     <span className={own.row}>
@@ -23,7 +24,8 @@ export const WorkspaceRow: FC<WorkspaceRowProps> = ({ workspace, now, onEnter })
         place={waiting?.words}
         tone={waiting?.tone}
         isStacked
-        onPress={onEnter}
+        isWay
+        onPress={onPress}
       />
     </span>
   )
