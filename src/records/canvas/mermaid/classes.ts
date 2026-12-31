@@ -90,13 +90,13 @@ export const readClasses = (_header: string, lines: readonly TextLine[], most: M
     return way !== undefined
   }
 
-  const readSpace: LineReader = ({ text }) => {
+  const readSpace: LineReader = ({ number, text }) => {
     const [, within] = /^namespace\s+(\S+)\s*\{$/.exec(text) ?? []
     if (!within) {
       return false
     }
     space = `namespace ${within}`
-    diagram.group(space, within)
+    diagram.group(space, within, number)
     return true
   }
 

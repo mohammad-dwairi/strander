@@ -91,4 +91,11 @@ describe('a text that wraps', () => {
     expect(lines.join('')).toBe('a'.repeat(100))
     expect(Math.max(...lines.map(widthOf))).toBeLessThanOrEqual(200)
   })
+
+  it('should break a very long word soon', () => {
+    const start = performance.now()
+    linesIn('a'.repeat(100_000), 200)
+
+    expect(performance.now() - start).toBeLessThan(1_000)
+  })
 })

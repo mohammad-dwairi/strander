@@ -1,4 +1,4 @@
-import { DiagramError, linesOf, type TextLine, withoutFence, wordsOf } from '../source'
+import { DiagramError, sourceLines, type TextLine, wordsOf } from '../source'
 
 export type Head = 'arrow' | 'open' | 'cross' | 'none'
 
@@ -51,7 +51,7 @@ const message = /^([^:]+?)\s*(<<)?(--?>>|--?>|--?\)|--?x)\s*([+-])?\s*([^:]+?)\s
 type LineReader = (line: TextLine) => boolean
 
 export const read = (text: string) => {
-  const [header, ...lines] = linesOf(withoutFence(text))
+  const [header, ...lines] = sourceLines(text)
   if (header?.text !== 'sequenceDiagram') {
     throw new DiagramError(1, 'a sequence begins with “sequenceDiagram”.')
   }

@@ -17,6 +17,9 @@ export interface Most {
   readonly place: string
 }
 
+/** So many groups can be within each other. The layout takes seconds over a hundred. */
+const MOST_DEPTH = 20
+
 export const onCanvas: Most = {
   parts: MOST_NODES,
   lines: MOST_EDGES,
@@ -64,8 +67,8 @@ export class DiagramBuilder {
   /** Adds a part, or says more of one that is there. */
   part(id: string, more: Partial<Part> = {}, line = 1) {
     const before = this.#parts.get(id)
-    if (!before && this.#parts.size + this.#groups.size >= this.most.parts) {
-      throw new DiagramError(line, `${this.most.place} has room for ${this.most.parts} parts at most.`)
+    if (!before) {
+      this.#needRoom(line)
     }
     const part = { ...emptyShape('process'), name: id, ...before, ...more }
     this.#parts.set(id, {
@@ -85,7 +88,19 @@ export class DiagramBuilder {
     this.part(id, { [kind]: [...rows, row.slice(0, MOST_ROW)] })
   }
 
-  group(id: string, name: string, parent?: string) {
+  group(id: string, name: string, line: number, parent?: string) {
+    if (!this.#groups.has(id)) {
+      this.#needRoom(line)
+    }
+    let depth = 1
+    for (let around = parent; around; around = this.#groups.get(around)?.parent) {
+      if (around === id) {
+        throw new DiagramError(line, `“${name.slice(0, 40)}” cannot be within itself.`)
+      }
+      if (++depth > MOST_DEPTH) {
+        throw new DiagramError(line, `there are more than ${MOST_DEPTH} groups within each other.`)
+      }
+    }
     this.#groups.set(id, { name: name.slice(0, 200), parent })
   }
 
@@ -94,6 +109,12 @@ export class DiagramBuilder {
       throw new DiagramError(line, `${this.most.place} has room for ${this.most.lines} lines at most.`)
     }
     this.#relations.push(relation)
+  }
+
+  #needRoom(line: number) {
+    if (this.#parts.size + this.#groups.size >= this.most.parts) {
+      throw new DiagramError(line, `${this.most.place} has room for ${this.most.parts} parts at most.`)
+    }
   }
 
   /** The diagram on a board, laid out, with its upper left corner anywhere. */
@@ -107,11 +128,14 @@ export class DiagramBuilder {
     const parents = new Map<string, string | undefined>()
     const nodes: CanvasNode[] = []
     // A group that has nothing in it says nothing.
-    const isFull = (id: string): boolean =>
-      parts.some(([, { group }]) => group === id) ||
-      [...this.#groups].some(([inner, { parent }]) => parent === id && inner !== id && isFull(inner))
+    const full = new Set<string>()
+    for (const [, { group }] of parts) {
+      for (let around = group; around && !full.has(around); around = this.#groups.get(around)?.parent) {
+        full.add(around)
+      }
+    }
     for (const [id, { name, parent }] of this.#groups) {
-      if (!isFull(id)) {
+      if (!full.has(id)) {
         ids.delete(id)
         continue
       }

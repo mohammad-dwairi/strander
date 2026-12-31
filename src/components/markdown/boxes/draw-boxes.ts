@@ -1,6 +1,7 @@
 import type { List, ListItem, Paragraph, Root, RootContent, Table } from 'mdast'
 
 import { recordAt, type WebForm } from '@components/links'
+import { isSlow } from '../slow-words'
 import { answerIn, isDrawn, type TableLook, type TableWords } from '../table'
 import { factIn, isBoldAlone, verdictIn } from './facts'
 import { type Answer, type Note, noteKinds, type Step } from './part'
@@ -143,6 +144,9 @@ const drawnTable = (table: Table, look: TableLook) => {
         .map((one) => (one.type === 'link' ? one.url : undefined))
         .find(recordAt)
     )
+  }
+  if (words.rows.flat().some(isSlow)) {
+    return table
   }
   // Whoever draws it shows the table when what is in it cannot be drawn.
   return element('figure', { dataLook: look, dataWords: JSON.stringify(words) }, [table])
