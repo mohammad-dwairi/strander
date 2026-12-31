@@ -93,20 +93,25 @@ export const markdownCopy = (
   drawn: (href: string) => Element | null | undefined,
   date: string
 ) => {
-  const { alone, others } = ownLinksIn(tree)
+  const { alone, others, addresses } = ownLinksIn(tree)
   const changes = [
     ...alone.map(({ href, from, to }) => {
       const part = drawn(href)
-      return { from, to, by: part ? partIn(part, date) : '' }
+      const by = part ? partIn(part, date) : ''
+      // One that is left out leaves no hole.
+      return { from: by ? from : text.slice(0, from).trimEnd().length, to, by }
     }),
-    ...others.map(({ words, from, to }) => ({ from, to, by: plain(words) }))
+    ...others.map(({ words, from, to }) => {
+      const by = plain(words)
+      return { from: by ? from : text.slice(0, from).replace(/ +$/, '').length, to, by }
+    }),
+    ...addresses.map((place) => ({ ...place, by: '' }))
   ].toSorted((one, other) => other.from - one.from)
   const written = changes.reduce((text, { from, to, by }) => {
     // In a step of a walkthrough every line stands as far in as the first one.
     const inset = ' '.repeat(from - text.lastIndexOf('\n', from - 1) - 1)
     const lines = by.replace(/\n(?=.)/g, `\n${inset}`)
-    const before = text.slice(0, from)
-    return (by ? before : before.replace(/ +$/, '')) + lines + text.slice(to)
+    return text.slice(0, from) + lines + text.slice(to)
   }, text)
-  return `# ${plain(title)}\n\n${written.replace(/\n{3,}/g, '\n\n').trim()}\n`
+  return `# ${plain(title)}\n\n${written.trim()}\n`
 }

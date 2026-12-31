@@ -27,6 +27,10 @@ const says = (words: string, address: string) => {
 /** What is told of a link of the web after its words: the site that it leads to, when they do not say it. */
 export const noteOfWeb = (words: string, address: string) => (says(words, address) ? '' : ` (${siteOf(address)})`)
 
+/** What is told of one that nobody can press: all of the address, unless the words are that. */
+export const noteOfAddress = (words: string, address: string) =>
+  words === address || `${words}/` === address ? '' : ` (${address})`
+
 /** The words of a link of the web, or nothing when they are only its address. */
 export const ownWords = (words: string, address: string) =>
   says(words, address) ? undefined : words.trim() || undefined

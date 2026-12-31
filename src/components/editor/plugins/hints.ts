@@ -3,7 +3,7 @@ import { Plugin } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 
 import styles from '../editor.module.css'
-import { nodes } from '../schema'
+import { isEmptyText, nodes } from '../schema'
 import { isOnEmptyLine } from '../steps'
 import { cellAt } from '../table'
 import { isDrawnCode } from './enter-source'
@@ -20,10 +20,8 @@ export const hints = (placeholder: string) =>
         const { $from, empty } = selection
         const around = (at: number, node: Node, attrs: Record<string, string>) =>
           DecorationSet.create(doc, [Decoration.node(at, at + node.nodeSize, attrs)])
-        const [only] = doc.children
-        const isEmpty = doc.childCount === 1 && only.type === nodes.paragraph && only.content.size === 0
-        if (isEmpty) {
-          return around(0, only, {
+        if (isEmptyText(doc)) {
+          return around(0, doc.firstChild!, {
             class: styles.empty,
             'data-placeholder': placeholder
           })

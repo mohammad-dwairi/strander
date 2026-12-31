@@ -1,4 +1,3 @@
-import type { Canvas } from '@ipc/types/canvas'
 import type { CanvasEdge } from '@ipc/types/canvas-edge'
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import type { Shape } from '@ipc/types/shape'
@@ -34,12 +33,15 @@ export const usualEnds = (from?: CanvasNode, to?: CanvasNode): Pick<CanvasEdge, 
   return { fromEnd: 'none', toEnd: are('class') ? 'open' : 'arrow' }
 }
 
-/** Joins two nodes on their nearest sides. */
-export const connect = (canvas: Canvas, id: string, from: CanvasNode, to: CanvasNode): Canvas => {
+/** A new line from a side of one node to a side of another, with the ends that are usual between these. */
+export const newLine = (
+  id: string,
+  [from, fromSide]: readonly [CanvasNode, Side],
+  [to, toSide]: readonly [CanvasNode, Side]
+): CanvasEdge => ({ ...lineBetween(id, [from.id, fromSide], [to.id, toSide]), ...usualEnds(from, to) })
+
+/** A new line between the nearest sides of two nodes. */
+export const nearestLine = (id: string, from: CanvasNode, to: CanvasNode) => {
   const [fromSide, toSide] = nearestSides(from, to)
-  const line = lineBetween(id, [from.id, fromSide], [to.id, toSide])
-  return {
-    ...canvas,
-    edges: [...canvas.edges, { ...line, ...usualEnds(from, to) }]
-  }
+  return newLine(id, [from, fromSide], [to, toSide])
 }

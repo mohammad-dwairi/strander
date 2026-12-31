@@ -1,15 +1,29 @@
 import type { Canvas } from '@ipc/types/canvas'
-import { hasRoomFor, join, type Parts } from '@records/canvas'
+import type { CanvasEdge } from '@ipc/types/canvas-edge'
+import { hasNode, hasRoomFor, join, type Parts } from '@records/canvas'
 import { isWriting } from '../board-elements'
 import type { BoardState } from '../state'
 
 export type Growing = ReturnType<typeof growingOf>
 
 /** How the canvas changes, and where the focus goes after it. */
-export const growingOf = ({ saved, board, history, setFull, setChosen }: BoardState) => {
+export const growingOf = ({ board, history, latest, setRefused, setChosen }: BoardState) => {
   const commit = (next: Canvas, part?: string) => {
-    setFull(false)
+    setRefused(undefined)
     history.commit(next, part)
+  }
+  /**
+   * Makes a change to the canvas as it is by now, which is another one than when the drag for it began if an app has
+   * changed it meanwhile. What it adds needs room, and it says whether there is.
+   */
+  const commitToLatest = (to: (canvas: Canvas) => Canvas, added?: Parts) => {
+    const { saved, history } = latest.current
+    const hasRoom = !added || hasRoomFor(saved, added)
+    setRefused(hasRoom ? undefined : 'full')
+    if (hasRoom) {
+      history.commit(to(saved))
+    }
+    return hasRoom
   }
   /** Moves the focus in the frame after the next, once what closes has given it back to what opened it. */
   const focusLater = (focus: () => void) =>
@@ -28,25 +42,34 @@ export const growingOf = ({ saved, board, history, setFull, setChosen }: BoardSt
   const go = (step?: () => void) =>
     step &&
     (() => {
-      setFull(false)
+      setRefused(undefined)
       step()
       focusBoard()
     })
   return {
     commit,
+    commitToLatest,
     focusLater,
     focusBoard,
     focusPart,
     undo: go(history.undo),
     redo: go(history.redo),
-    /** Puts more on the board, unless that is more than a canvas holds. */
-    grow: (some: Parts, next: (canvas: Canvas) => Canvas = (canvas) => canvas) => {
-      if (!hasRoomFor(saved, some)) {
-        return setFull(true)
+    /** Puts more on the board, unless that is more than a canvas holds, and says whether it did. */
+    grow: (some: Parts) => {
+      if (!commitToLatest((canvas) => join(canvas, some), some)) {
+        return false
       }
-      commit(next(join(saved, some)))
       setChosen(new Set(some.nodes.map(({ id }) => id)))
       focusLater(() => focusPart(some.nodes[0].id))
+      return true
+    },
+    /** Adds a line, unless one of its nodes was deleted while it was drawn. */
+    addLine: (line: CanvasEdge) => {
+      const withLine = (canvas: Canvas) =>
+        hasNode(canvas, line.fromNode) && hasNode(canvas, line.toNode)
+          ? { ...canvas, edges: [...canvas.edges, line] }
+          : canvas
+      return commitToLatest(withLine, { nodes: [], edges: [line] })
     }
   }
 }

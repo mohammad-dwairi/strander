@@ -38,7 +38,7 @@ export const ColorRow: FC<ColorRowProps> = ({ on: { canvas, selected, onChange }
               setOpen(false)
             }}
           >
-            {[{ id: null, name: 'None' }, ...colours].map(({ id, name }) => (
+            {colours.map(({ id, name }) => (
               <ListBoxItem key={name} id={id ?? NONE} textValue={name} aria-label={name} className={styles.color}>
                 <span data-colour={id ?? undefined} className={styles.swatch} />
               </ListBoxItem>

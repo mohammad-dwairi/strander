@@ -1,6 +1,7 @@
-import { type EditorState, type Extension, Prec, StateEffect, StateField } from '@codemirror/state'
+import { type Extension, Prec, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, gutter, GutterMarker } from '@codemirror/view'
 
+import { type LineRange, selectedLines } from '../place'
 import type { DiffLines, DiffSide } from './diff-lines'
 import { dragFrom, endsLines, lineDragging } from './line-dragging'
 import { putNotes } from './line-notes'
@@ -43,15 +44,6 @@ const plus = new (class extends GutterMarker {
   }
 })()
 
-/** The lines that are selected, or the one with the cursor. */
-export const selectedLines = ({ doc, selection: { main } }: EditorState) => {
-  const from = doc.lineAt(main.from).number
-  const last = doc.lineAt(main.to)
-  // A selection that ends at the start of a line has nothing of it.
-  const to = main.to === last.from && last.number > from ? last.number - 1 : last.number
-  return { from, to }
-}
-
 const look = EditorView.theme({
   '.cm-notes': { width: '24px' },
   '.cm-notes .cm-gutterElement': { cursor: 'default' },
@@ -79,7 +71,7 @@ export const lineWriting = (side: DiffSide, writing: () => LineWriting | undefin
     }
   }
   const takes = (line: number) => writing()?.takes(side, line) ?? false
-  const onLines = (lines: { readonly from: number; readonly to: number }) => writing()?.onLines({ side, ...lines })
+  const onLines = (lines: LineRange) => writing()?.onLines({ side, ...lines })
   return [
     notes,
     pointed,

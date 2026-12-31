@@ -1,36 +1,25 @@
-import { type FC, type ReactNode, use, useEffect } from 'react'
+import { type FC, use, useEffect } from 'react'
 
 import { LiveContext, noteOfRecord } from '@components/links'
-import styles from '../markdown.module.css'
+import { type LinkProps, PressedLink } from './pressed-link'
 
-interface RecordLinkProps {
-  href: string
-  children: ReactNode
+interface RecordLinkProps extends LinkProps {
+  readonly href: string
 }
 
 /** The words of a link to a record, which open it where the text may do so and the record is there. */
-export const RecordLink: FC<RecordLinkProps> = ({ href, children }) => {
+export const RecordLink: FC<RecordLinkProps> = ({ href, words, children }) => {
   const live = use(LiveContext)
   const ask = live?.ask
   useEffect(() => ask?.([href]), [ask, href])
-  const state = live?.names.get(href)
-  const words = typeof children === 'string' ? children : ''
+  const name = live?.names.get(href)
   return (
-    <>
-      {live && state ? (
-        <button
-          type="button"
-          title={`Open ${state}`}
-          className={styles.file}
-          onMouseDown={(event) => event.stopPropagation()}
-          onClick={() => live.open(href)}
-        >
-          {children}
-        </button>
-      ) : (
-        children
-      )}
-      <span className={styles.address}>{noteOfRecord(words, state)}</span>
-    </>
+    <PressedLink
+      name={name ?? ''}
+      note={noteOfRecord(words, name)}
+      onOpen={live && name ? () => live.open(href) : undefined}
+    >
+      {children}
+    </PressedLink>
   )
 }

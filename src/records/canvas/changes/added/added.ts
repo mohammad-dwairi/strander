@@ -5,19 +5,14 @@ import type { NewLine } from '@ipc/types/new-line'
 import type { NewPart } from '@ipc/types/new-part'
 import { nearestSides } from '../../geometry'
 import { laidOut } from '../../layout'
-import { around, hasRoomFor, lineBetween, usualEnds } from '../../state'
-import { ChangeError } from '../change-error'
+import { around, newLine, placed } from '../../state'
 import { lineWords } from './line-words'
 import { type Plan, planOf } from './plan'
 import { put, putInto } from './put'
 
 const edgeOf = (line: NewLine, { idOf, nodeAt }: Plan, newId: () => string): CanvasEdge => {
-  const [from, to] = [idOf(line.from), idOf(line.to)]
-  return {
-    ...lineBetween(newId(), [from, 'bottom'], [to, 'top']),
-    ...usualEnds(nodeAt(from), nodeAt(to)),
-    ...lineWords(line)
-  }
+  const [from, to] = [nodeAt(idOf(line.from))!, nodeAt(idOf(line.to))!]
+  return { ...newLine(newId(), [from, 'bottom'], [to, 'top']), ...lineWords(line) }
 }
 
 /** The new parts by the place that they go to: into a group that is there, or beside everything. */
@@ -51,9 +46,6 @@ const withBlock = (
   )
   const some = laidOut({ nodes: own, edges: between }, inner, 'TB')
   if (group) {
-    if (!hasRoomFor(canvas, some)) {
-      throw new ChangeError('This canvas has no room for all of it.')
-    }
     return putInto(canvas, some, group)
   }
   const joined = edges.flatMap(({ fromNode, toNode }) =>
@@ -70,7 +62,7 @@ const withFrames = (canvas: Canvas, { frames, nodes, parents, depthOf }: Plan): 
     .toSorted(([a], [b]) => depthOf(b) - depthOf(a))
     .reduce((next, [id, own]) => {
       const inside = next.nodes.filter((node) => own.includes(node.id) || parents.get(node.id) === id)
-      return { ...next, nodes: [{ ...nodes.get(id)!, ...around(inside)! }, ...next.nodes] }
+      return { ...next, nodes: [placed(nodes.get(id)!, around(inside)), ...next.nodes] }
     }, canvas)
 
 /** Draws the new lines that are not there yet, from the sides that are nearest to each other. */

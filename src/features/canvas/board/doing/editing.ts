@@ -1,10 +1,7 @@
-import { change, changeEdge, GRID, grown, isBare, type Point } from '@records/canvas'
+import { change, changeEdges, grown, isBare, LARGEST, type Point, upToGrid } from '@records/canvas'
 import { type ShapePart, written } from '../../card'
 import type { BoardState } from '../state'
 import type { Growing } from './growing'
-
-/** The most that a card grows by its text. */
-const HIGHEST = 20_000
 
 export type EditingOnBoard = ReturnType<typeof editingOf>
 
@@ -44,7 +41,7 @@ export const editingOf = (state: BoardState, { commit, focusPart }: Growing) => 
     type: (id: string, text: string, part: ShapePart = 'name') => {
       if (edges.some((edge) => edge.id === id)) {
         const label = editing?.end ? (`${editing.end}Label` as const) : 'label'
-        return commit(changeEdge(saved, id, { [label]: text }), id)
+        return commit(changeEdges(saved, new Set([id]), { [label]: text }), id)
       }
       const { offsetHeight } = board.current!.querySelector<HTMLElement>(`[data-part="${id}"]`)!
       const typed = change(saved, id, (node) => {
@@ -55,7 +52,7 @@ export const editingOf = (state: BoardState, { commit, focusPart }: Growing) => 
             return grown(written(node, part, text))
           case 'text':
           case 'page': {
-            const needed = Math.min(HIGHEST, Math.ceil(offsetHeight / GRID) * GRID)
+            const needed = Math.min(LARGEST, upToGrid(offsetHeight))
             return { ...node, text, height: offsetHeight > node.height ? needed : node.height }
           }
           default:

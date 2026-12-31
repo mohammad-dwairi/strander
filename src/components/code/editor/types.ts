@@ -1,9 +1,9 @@
 import type { Text } from '@codemirror/state'
 
+import type { LineChange } from '../changes'
 import type { TextActions } from '../menu'
 import type { CodePlace } from '../place'
 import type { Blamed } from './blame'
-import type { LineChange } from './change-marks'
 
 export interface CodeEditorProps {
   /** The name of the file, which tells the language. */

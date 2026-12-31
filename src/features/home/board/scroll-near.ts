@@ -3,18 +3,8 @@ const EDGE = 60
 
 const STEP = 9
 
-/** What scrolls the board. */
-export const scrollerOf = (board: HTMLElement) => {
-  for (let element = board.parentElement; element; element = element.parentElement) {
-    if (getComputedStyle(element).overflowY === 'auto') {
-      return element
-    }
-  }
-  return undefined
-}
-
 /** Scrolls while the pointer is near an edge. Says whether it went anywhere. */
-export const scrollNear = (scroller: HTMLElement, y: number) => {
+export const scrollNear = (scroller: Element, y: number) => {
   const { top, bottom } = scroller.getBoundingClientRect()
   const before = scroller.scrollTop
   if (y < top + EDGE) {

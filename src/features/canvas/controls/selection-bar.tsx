@@ -1,8 +1,7 @@
 import { type CSSProperties, type FC, useRef } from 'react'
 
-import { IconButton, Menu, MenuItem } from '@components/controls'
-import { align } from '@records/canvas'
-import { alignments, type BoardActions, directions, paperItems } from '../menu'
+import { IconButton, Menu } from '@components/controls'
+import { alignItems, type BoardActions, directions, paperItems } from '../menu'
 import { ColorRow } from './color-row'
 import styles from './controls.module.css'
 
@@ -64,9 +63,7 @@ export const SelectionBar: FC<SelectionBarProps> = ({ left, top, width, on }) =>
         <>
           <span className={styles.line} />
           <Menu label="Align" trigger={<IconButton icon="align" label="Align" />}>
-            {alignments.map(({ id, name }) => (
-              <MenuItem key={id} name={name} onAction={() => on.onChange(align(canvas, selected, id))} />
-            ))}
+            {alignItems(on)}
           </Menu>
           {on.onTidy && <IconButton icon="tidy" label="Tidy up" onPress={on.onTidy} />}
           <IconButton icon="group" label="Group" keysOf="groupCards" onPress={on.onGroup} />

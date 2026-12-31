@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react'
 
 import { actionIn } from '@components/keymap'
-import { toolOf } from '../../controls'
+import { toolOf, zoomSteps } from '../../controls'
 import { isWriting } from '../board-elements'
 import type { BoardModel } from '../state'
 
@@ -10,11 +10,11 @@ const actOf = (event: KeyboardEvent, { state, doing }: BoardModel): (() => void)
   const id = actionIn('canvas', event)
   switch (id) {
     case 'zoomIn':
-      return () => zoom((scale) => scale * 1.25)
+      return () => zoom(zoomSteps.in)
     case 'zoomOut':
-      return () => zoom((scale) => scale / 1.25)
+      return () => zoom(zoomSteps.out)
     case 'zoomReset':
-      return () => zoom(() => 1)
+      return () => zoom(zoomSteps.reset)
     case 'dots':
       return doing.showDots
     case 'groupCards':

@@ -6,7 +6,7 @@ import type { EditorView } from 'prosemirror-view'
 import type { Offer } from '../kinds'
 import { links } from '../links'
 import { boxLooks, codeColours } from '../looks'
-import { nodes } from '../schema'
+import { isEmptyLine, nodes } from '../schema'
 import { wholeTables } from '../table'
 import type { ReadOptions } from '../text'
 import { clipboardText, paste } from './clipboard'
@@ -59,10 +59,8 @@ export const pluginsFor = ({ level, hasScreens, hasLive, keepsLines, placeholder
 /** Goes on below the last block, for a press under the text. */
 export const writeBelow = (view: EditorView) => {
   const { state } = view
-  const last = state.doc.lastChild!
   const { tr } = state
-  const isFree = last.type === nodes.paragraph && last.content.size === 0
-  if (!isFree) {
+  if (!isEmptyLine(state.doc.lastChild)) {
     tr.insert(state.doc.content.size, nodes.paragraph.create())
   }
   view.dispatch(tr.setSelection(Selection.atEnd(tr.doc)).scrollIntoView())

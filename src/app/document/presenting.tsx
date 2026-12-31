@@ -1,10 +1,11 @@
-import { type FC, useEffect, useSyncExternalStore } from 'react'
+import { type FC, useEffect } from 'react'
 
 import { useLook } from '@components/appearance'
 import { Presentation } from '@components/presentation'
 import type { Content } from '@ipc/types/content'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
 import { type Draft, useItem, type Writings } from '@records/item'
+import { useOpenWriting } from '@records/saving'
 import { useWholeScreen } from '@records/window'
 
 export interface PresentingProps {
@@ -28,7 +29,7 @@ const shownOf = (content?: Content | Draft['content'], pageId?: string) => {
 /** The open document, or a page of the open canvas, over the whole screen, as it is typed by now. One that cannot be read says so on its page. */
 export const Presenting: FC<PresentingProps> = ({ place, pageId, writings, onEnd }) => {
   const { data, error } = useItem(place)
-  const writing = useSyncExternalStore(writings.subscribe, writings.all).get(place.id)
+  const writing = useOpenWriting(writings, place.id)
   const { title, content } = writing?.draft ?? data?.details ?? {}
   const shown = shownOf(content, pageId)
   // A page can be gone from its canvas.

@@ -5,12 +5,12 @@ import {
   boundsOf,
   type Box,
   boxBetween,
-  connect,
   copyOf,
   GRID,
-  MOST_EDGES,
   move,
+  nearestLine,
   pick,
+  placed,
   pointOn,
   remove,
   withContents
@@ -21,8 +21,8 @@ import type { Growing } from './growing'
 export type SelectionActions = ReturnType<typeof selectionOf>
 
 /** What is done with all that is selected. */
-export const selectionOf = (state: BoardState, { commit, grow, focusBoard }: Growing) => {
-  const { saved, nodes, edges, byId, selected, selectedNodes, setEditing, setFull, setView, show } = state
+export const selectionOf = (state: BoardState, { commit, addLine, grow, focusBoard }: Growing) => {
+  const { saved, nodes, edges, byId, selected, selectedNodes, setEditing, setView, show } = state
   /** The boxes of what is selected. Of a line it is the box between its two ends. */
   const boxes = (): Box[] => {
     const lines = edges.filter(({ id }) => selected.has(id))
@@ -54,25 +54,21 @@ export const selectionOf = (state: BoardState, { commit, grow, focusBoard }: Gro
         return
       }
       const id = newId()
-      grow({ nodes: [{ type: 'group', id, ...box, colour: null, label: '' }], edges: [] })
+      const group = placed({ type: 'group', id, ...box, colour: null, label: '' })
+      grow({ nodes: [group], edges: [] })
       setEditing({ id })
     },
     connectBoth: () => {
       const [from, to] = selectedNodes
-      const next = connect(saved, newId(), from, to)
-      if (next.edges.length > MOST_EDGES) {
-        setFull(true)
-      } else {
-        commit(next)
-      }
+      addLine(nearestLine(newId(), from, to))
     },
     showSelected: () => show(boundsOf(boxes())),
-    /** Moves what is selected, or the board when nothing is. */
+    /** Moves what is selected, or the board when nothing is. To move something else is another step to undo. */
     nudge: (x: number, y: number) => {
       if (selectedNodes.length === 0) {
         return setView((view) => ({ ...view, x: view.x - 3 * x, y: view.y - 3 * y }))
       }
-      commit(move(saved, withContents(nodes, selected), { x, y }), 'nudge')
+      commit(move(saved, withContents(nodes, selected), { x, y }), `nudge ${[...selected].join(' ')}`)
     }
   }
 }

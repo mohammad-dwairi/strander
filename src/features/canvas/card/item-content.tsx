@@ -1,9 +1,10 @@
-import { type FC, useSyncExternalStore } from 'react'
+import type { FC } from 'react'
 
 import { Markdown } from '@components/markdown'
 import { PageFrame } from '@features/pages'
 import type { ItemOfPlace } from '@ipc/types/item-of-place'
 import { useItem, type Writings } from '@records/item'
+import { useOpenWriting } from '@records/saving'
 import { errorWords } from '@records/words'
 import styles from './item-content.module.css'
 import { SmallBoard } from './small-board'
@@ -18,7 +19,7 @@ export interface ItemContentProps {
 /** What an item says, as it is now, also when it is being written elsewhere in the window. */
 export const ItemContent: FC<ItemContentProps> = ({ place, writings, hasWords = false }) => {
   const { data: item, error } = useItem(place)
-  const writing = useSyncExternalStore(writings.subscribe, writings.all).get(place.id)
+  const writing = useOpenWriting(writings, place.id)
   const draft = writing?.draft ?? item?.details
   if (!draft) {
     return error && <p className={styles.nothing}>{errorWords(error)}</p>

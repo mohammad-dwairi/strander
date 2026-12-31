@@ -35,10 +35,16 @@ class RegExpRule extends InputRule {
 
 const link = new InputRule(
   /\[([^[\]]+)\]\(([^\s()]+)\)$/,
-  (state, [, words, href], start, end) =>
-    webAddress(href) || isOwn(href)
-      ? state.tr.replaceWith(start, end, state.schema.text(words, [marks.link.create({ href })]))
-      : null,
+  (state, [, words, href], start, end) => {
+    if (!webAddress(href) && !isOwn(href)) {
+      return null
+    }
+    // Only the signs around the words go, so that the words keep how they look.
+    const tr = state.tr.delete(start + 1 + words.length, end).delete(start, start + 1)
+    tr.addMark(start, start + words.length, marks.link.create({ href }))
+    // What comes next is as the signs were, and not as the last word.
+    return tr.setStoredMarks(state.storedMarks ?? state.selection.$from.marks())
+  },
   { inCodeMark: false }
 )
 

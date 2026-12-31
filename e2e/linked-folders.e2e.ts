@@ -32,7 +32,7 @@ const row = (name: string) => panel().$(`.//*[@role="row"][.//*[normalize-space(
 
 // The driver's own press with the right button brings no "contextmenu".
 const choose = async (name: string, item: string) => {
-  // The disk has a file before the panel has its row.
+  // The disk has a file before the panel has read its folder again, and a script does not wait for its row.
   await row(name).waitForDisplayed()
   await browser.execute(
     (row) => {

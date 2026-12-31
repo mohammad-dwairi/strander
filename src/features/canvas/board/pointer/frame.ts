@@ -1,9 +1,9 @@
 import type { PointerEvent } from 'react'
 
+import { track } from '@components/pointer'
 import { boxBetween, doTouch, isGroup, isWithin } from '@records/canvas'
 import { type BoardState, NONE, still } from '../state'
 import { pointAt } from './point-at'
-import { track } from './track'
 
 /** Selects what a frame is drawn around, and what it touches. */
 export const frame = (event: PointerEvent, state: BoardState) => {

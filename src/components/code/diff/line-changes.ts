@@ -1,8 +1,7 @@
 import type { Chunk } from '@codemirror/merge'
 import type { Text } from '@codemirror/state'
 
-import { fatesOf, type LineFate } from '../changes'
-import { changeOf } from '../editor'
+import { changeOf, fatesOf, type LineFate } from '../changes'
 
 /** So many pairs of lines, and so many signs, are compared in one place, so that no text holds the window. */
 const MOST_PAIRS = 2_500

@@ -21,7 +21,7 @@ export const OpenItemActions: FC<PageSideProps> = ({ side }) => {
   /** Makes a copy for others, of what there is one of. */
   const copiesOut: Partial<Record<ItemSummary['kind'], () => void>> = {
     document: () => asks.setCopiedId(id),
-    page: () => tasks.savePage.mutate(place)
+    page: () => tasks.savePage.mutate({ ...place, title: item.title })
   }
   return (
     <ItemActions

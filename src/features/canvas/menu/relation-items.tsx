@@ -1,6 +1,7 @@
 import { MenuItem } from '@components/controls'
 import type { CanvasEdge } from '@ipc/types/canvas-edge'
 import type { Shape } from '@ipc/types/shape'
+import { changeEdges } from '@records/canvas'
 import type { BoardActions } from './board-actions'
 
 type Relation = Pick<CanvasEdge, 'fromEnd' | 'toEnd' | 'style'> & {
@@ -71,12 +72,7 @@ export const relationItems = ({ canvas, selected, onChange }: BoardActions) => {
         ({ fromEnd, toEnd, style }) =>
           fromEnd === relation.fromEnd && toEnd === relation.toEnd && style === relation.style
       )}
-      onAction={() =>
-        onChange({
-          ...canvas,
-          edges: canvas.edges.map((edge) => (selected.has(edge.id) ? { ...edge, ...relation } : edge))
-        })
-      }
+      onAction={() => onChange(changeEdges(canvas, selected, relation))}
     />
   ))
 }

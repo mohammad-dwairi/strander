@@ -7,8 +7,8 @@ import type { LineEnd } from '@ipc/types/line-end'
 import type { LineStyle } from '@ipc/types/line-style'
 import type { Shape } from '@ipc/types/shape'
 import { type Direction, laidOut } from '../layout'
-import { fitted, MOST_NAME, MOST_ROW, MOST_ROWS } from '../shapes'
-import { emptyShape, firstSize, lineBetween, MOST_EDGES, MOST_NODES, type Parts } from '../state'
+import { fitted } from '../shapes'
+import { emptyShape, firstSize, lineBetween, longest, MOST_EDGES, MOST_NODES, MOST_ROWS, type Parts } from '../state'
 
 /** How much a diagram can have, and what it is drawn on, for whoever has more. */
 export interface Most {
@@ -73,8 +73,8 @@ export class DiagramBuilder {
     const part = { ...emptyShape('process'), name: id, ...before, ...more }
     this.#parts.set(id, {
       ...part,
-      name: part.name.slice(0, MOST_NAME),
-      stereotype: part.stereotype.slice(0, 80),
+      name: part.name.slice(0, longest.name),
+      stereotype: part.stereotype.slice(0, longest.stereotype),
       // A part is in the first group that names it.
       group: before?.group ?? more.group
     })
@@ -85,7 +85,7 @@ export class DiagramBuilder {
     if (rows.length >= MOST_ROWS) {
       throw new DiagramError(line, `“${id}” has more than ${MOST_ROWS} rows.`)
     }
-    this.part(id, { [kind]: [...rows, row.slice(0, MOST_ROW)] })
+    this.part(id, { [kind]: [...rows, row.slice(0, longest.row)] })
   }
 
   group(id: string, name: string, line: number, parent?: string) {
@@ -101,7 +101,7 @@ export class DiagramBuilder {
         throw new DiagramError(line, `there are more than ${MOST_DEPTH} groups within each other.`)
       }
     }
-    this.#groups.set(id, { name: name.slice(0, 200), parent })
+    this.#groups.set(id, { name: name.slice(0, longest.label), parent })
   }
 
   relate(relation: Relation, line: number) {
@@ -184,9 +184,9 @@ export class DiagramBuilder {
           fromEnd: relation.fromEnd ?? 'none',
           toEnd: relation.toEnd ?? 'none',
           style: relation.style ?? 'solid',
-          label: (relation.label ?? '').slice(0, 200),
-          fromLabel: (relation.fromLabel ?? '').slice(0, 50),
-          toLabel: (relation.toLabel ?? '').slice(0, 50)
+          label: (relation.label ?? '').slice(0, longest.label),
+          fromLabel: (relation.fromLabel ?? '').slice(0, longest.endLabel),
+          toLabel: (relation.toLabel ?? '').slice(0, longest.endLabel)
         }
       ]
     })
@@ -213,3 +213,14 @@ export const directionFrom = (word: string): Direction | undefined => {
   }
   return ['TB', 'BT', 'LR', 'RL'].find((one) => one === word) as Direction | undefined
 }
+
+/** Reads which way a diagram goes. What a part of it says of itself is known, and does nothing. */
+export const directionReader =
+  (diagram: DiagramBuilder, isOfAll = () => true): LineReader =>
+  ({ text }) => {
+    const [, way] = /^direction\s+(\w+)$/.exec(text) ?? []
+    if (way && isOfAll()) {
+      diagram.direction = directionFrom(way) ?? diagram.direction
+    }
+    return way !== undefined
+  }

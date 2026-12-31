@@ -13,5 +13,13 @@ export const DrawImage = createContext<((address: string, says: string, width?: 
 
 export const Picture: FC<Props<'img'>> = ({ src, alt = '', width }) => {
   const draw = use(DrawImage)
-  return draw && src ? draw(src, alt, width as number | undefined) : <Address to={src}>{alt || 'Image'}</Address>
+  if (draw && src) {
+    return draw(src, alt, width as number | undefined)
+  }
+  const words = alt || 'Image'
+  return (
+    <Address to={src} words={words}>
+      {words}
+    </Address>
+  )
 }

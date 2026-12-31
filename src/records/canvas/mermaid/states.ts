@@ -1,6 +1,6 @@
 import { DiagramError, type TextLine, wordsOf } from '@components/diagram-text'
 import type { Shape } from '@ipc/types/shape'
-import { DiagramBuilder, directionFrom, type LineReader, type Most, readLines } from './diagram'
+import { DiagramBuilder, directionReader, type LineReader, type Most, readLines } from './diagram'
 
 const NAME = '([\\p{L}\\p{N}_]+(?:-(?!-)[\\p{L}\\p{N}_]+)*)'
 
@@ -9,13 +9,15 @@ const change = new RegExp(
   'u'
 )
 
+const state = new RegExp(`^${NAME}(?:\\s*:\\s*(.+))?$`, 'u')
+
 const kinds: Readonly<Record<string, Shape>> = {
   choice: 'decision',
   fork: 'fork',
   join: 'fork'
 }
 
-export const readStates = (_header: string, lines: readonly TextLine[], most: Most) => {
+export const readStates = (lines: readonly TextLine[], most: Most) => {
   const diagram = new DiagramBuilder(most)
   const open: string[] = []
   let note: { id: string; line: number; words: string[] } | undefined
@@ -66,14 +68,6 @@ export const readStates = (_header: string, lines: readonly TextLine[], most: Mo
       throw new DiagramError(number, '“}” closes no state.')
     }
     return true
-  }
-
-  const readDirection: LineReader = ({ text }) => {
-    const [, way] = /^direction\s+(\w+)$/.exec(text) ?? []
-    if (way && open.length === 0) {
-      diagram.direction = directionFrom(way) ?? diagram.direction
-    }
-    return way !== undefined
   }
 
   const readNote: LineReader = ({ number, text }) => {
@@ -129,7 +123,7 @@ export const readStates = (_header: string, lines: readonly TextLine[], most: Mo
   }
 
   const readState: LineReader = ({ number, text }) => {
-    const [, id, description] = new RegExp(`^${NAME}(?:\\s*:\\s*(.+))?$`, 'u').exec(text) ?? []
+    const [, id, description] = state.exec(text) ?? []
     if (!id) {
       return false
     }
@@ -142,7 +136,16 @@ export const readStates = (_header: string, lines: readonly TextLine[], most: Mo
 
   readLines(
     lines,
-    [readWithinNote, readIgnored, readClosing, readDirection, readNote, readChange, readDeclared, readState],
+    [
+      readWithinNote,
+      readIgnored,
+      readClosing,
+      directionReader(diagram, () => open.length === 0),
+      readNote,
+      readChange,
+      readDeclared,
+      readState
+    ],
     'no state and no change of one.'
   )
   if (note) {

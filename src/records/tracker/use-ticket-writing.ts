@@ -1,13 +1,14 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef } from 'react'
 
 import type { TrackerAt } from '@ipc/types/tracker-at'
+import { useOpenWriting } from '@records/saving'
 import { useTicket } from './queries'
 import type { TicketWritings } from './ticket-writings'
 
 /** Opens a ticket to write in, for as long as the view is there. */
 export const useTicketWriting = (tracker: TrackerAt, id: string, writings: TicketWritings) => {
   const { data: ticket, error, refetch } = useTicket(tracker, id)
-  const writing = useSyncExternalStore(writings.subscribe, writings.all).get(id)
+  const writing = useOpenWriting(writings, id)
   const isOpen = useRef(false)
   useEffect(() => {
     // Once it was dropped, it is deleted, and only its view is still here.

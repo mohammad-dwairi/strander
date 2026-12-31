@@ -2,6 +2,7 @@ import type { EditorView } from 'prosemirror-view'
 import { type FC, useLayoutEffect, useRef } from 'react'
 import { Toolbar } from 'react-aria-components'
 
+import { scrollerOf } from '@components/scroller'
 import styles from '../editor.module.css'
 import { scaleOf } from '../view'
 
@@ -24,7 +25,8 @@ export const Bar: FC<BarProps> = ({ view, from, label, children }) => {
     const scale = scaleOf(element.offsetParent)
     const height = element.offsetHeight * scale
     const width = element.offsetWidth * scale
-    const isBelow = top - height - 8 < topOfSight(element)
+    const topOfSight = scrollerOf(element)?.getBoundingClientRect().top ?? 0
+    const isBelow = top - height - 8 < topOfSight
     const at = isBelow ? bottom + 8 : top - height - 8
     const most = page.width - width
     element.style.left = `${Math.max(0, Math.min(left - page.left, most)) / scale}px`
@@ -35,14 +37,4 @@ export const Bar: FC<BarProps> = ({ view, from, label, children }) => {
       {children}
     </Toolbar>
   )
-}
-
-/** Where the part of the page starts that scrolls around an element. */
-const topOfSight = (element: Element) => {
-  for (let around = element.parentElement; around; around = around.parentElement) {
-    if (getComputedStyle(around).overflowY === 'auto') {
-      return around.getBoundingClientRect().top
-    }
-  }
-  return 0
 }

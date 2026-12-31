@@ -1,6 +1,6 @@
 import { isPart, type LivePart, type WebForm } from '@components/links'
 import type { Props } from '../elements'
-import { wordsOf } from './words-of'
+import { wordsOf } from '../words-of'
 
 /** The link that a paragraph is, when nothing else is in it. */
 export const linkAlone = (node: Props<'p'>['node']): LivePart | undefined => {

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
+import { SHORT } from '@components/markdown'
 import { hostileSamples } from '@components/markdown/__tests__/hostile'
 import { pathOf } from '../ink'
 import { Presentation } from '../presentation'
@@ -45,6 +46,33 @@ describe('a presentation', () => {
     expect(place()).toBe('Screen 1 of 3')
     await user.keyboard('{End}')
     expect(place()).toBe('Screen 3 of 3')
+  })
+
+  it('should be at its last screen when the text gets shorter', async () => {
+    const page = (text: string) => <Presentation title="Raft" text={text} screens="headings" onEnd={() => {}} />
+    const { rerender } = render(page('## One\n\n## Two\n\n## Three'))
+    await user.keyboard('{End}')
+    await user.keyboard('d')
+    draw()
+
+    rerender(page('## One'))
+
+    expect(place()).toBe('Screen 2 of 2')
+    expect(screen.getByRole('heading', { name: 'One' })).toBeTruthy()
+    expect(control('Next')!.getAttribute('data-disabled')).toBe('true')
+    // What was drawn was over a screen that is gone.
+    expect(control('Clear drawing')).toBeNull()
+  })
+
+  it('should show the screen as it was while a long text that changed is read', () => {
+    const page = (text: string) => <Presentation title="Raft" text={text} screens="headings" onEnd={() => {}} />
+    const { rerender } = render(page('## One\n\n## Two'))
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+
+    rerender(page(`## One\n\n## Two\n\n${'a '.repeat(SHORT)}`))
+
+    expect(place()).toBe('Screen 2 of 3')
+    expect(screen.getByRole('heading', { name: 'One' })).toBeTruthy()
   })
 
   it('should scroll a long screen before it goes on', () => {

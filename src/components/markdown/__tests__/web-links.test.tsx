@@ -61,3 +61,15 @@ it('should say the whole address where nobody can press it', async () => {
   expect(container.textContent).toContain('The paper (https://web.invalid/paper)')
   expect(container.textContent).not.toContain('<!--')
 })
+
+it('should say no address twice when the words are code or bold', async () => {
+  const { container } = render(
+    <Markdown
+      text="A [`src/a.ts`](strander://code/shop/src/a.ts) and [**https://web.invalid/a**](https://web.invalid/a)."
+      level={2}
+    />
+  )
+
+  await screen.findByText(/A/)
+  expect(container.textContent).toBe('A src/a.ts and https://web.invalid/a.')
+})

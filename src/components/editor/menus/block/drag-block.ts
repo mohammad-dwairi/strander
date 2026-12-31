@@ -1,6 +1,7 @@
 import type { EditorView } from 'prosemirror-view'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
+import { scrollerOf } from '@components/scroller'
 import { type Gap, gapsFor, type Unit } from '../../schema'
 import { scaleOf } from '../../view'
 import { boxOf } from './unit-beside'
@@ -27,15 +28,6 @@ const SLACK = 4
 /** How near the edge of the page the pointer makes it scroll, in pixels. */
 const EDGE = 48
 
-const scrollerOf = (element: Element): Element | undefined => {
-  for (let around = element.parentElement; around; around = around.parentElement) {
-    if (getComputedStyle(around).overflowY === 'auto') {
-      return around
-    }
-  }
-  return undefined
-}
-
 /** The gap that is nearest to a height, with its place on the screen. */
 const nearestGap = (view: EditorView, gaps: readonly Gap[], y: number) =>
   gaps
@@ -52,6 +44,7 @@ export const dragBlock = (
   unit: Unit,
   { onStart, onLine, onPress, onEnd }: DraggedBlock
 ) => {
+  const { doc } = view.state
   const button = event.currentTarget
   const startedAt = event.clientY
   const scroller = scrollerOf(view.dom)
@@ -63,6 +56,10 @@ export const dragBlock = (
 
   /** Draws the line where the block would go, and scrolls near an edge. */
   const follow = () => {
+    // A text from elsewhere came meanwhile, and no gap is where it was.
+    if (view.state.doc !== doc) {
+      return end(false)
+    }
     const page = button.offsetParent!.getBoundingClientRect()
     const scale = scaleOf(button.offsetParent)
     const nearest = nearestGap(view, gaps!, y)
@@ -84,7 +81,7 @@ export const dragBlock = (
     if (gaps || Math.abs(y - startedAt) < SLACK) {
       return
     }
-    gaps = gapsFor(view.state.doc, unit)
+    gaps = gapsFor(doc, unit)
     onStart()
     follow()
   }
@@ -96,7 +93,7 @@ export const dragBlock = (
     window.removeEventListener('keydown', onKey, true)
     onLine(undefined)
     if (gaps) {
-      onEnd(isDropped ? target : undefined)
+      onEnd(isDropped && view.state.doc === doc ? target : undefined)
     } else if (isDropped) {
       onPress()
     }

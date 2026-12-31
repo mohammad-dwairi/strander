@@ -13,6 +13,8 @@ export const GRID = 20
 
 export const toGrid = (value: number) => Math.round(value / GRID) * GRID
 
+export const upToGrid = (value: number) => Math.ceil(value / GRID) * GRID
+
 export const middleOf = ({ x, y, width, height }: Box): Point => ({
   x: x + width / 2,
   y: y + height / 2

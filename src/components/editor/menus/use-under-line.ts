@@ -26,14 +26,14 @@ export const useUnderLine = (element: RefObject<HTMLElement | null>, view: Edito
     }
     place()
     // A box above the text moves it without a scroll, and makes something around the text higher.
-    const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(place)
+    const sizes = new ResizeObserver(place)
     for (let around: HTMLElement | null = view.dom; around; around = around.parentElement) {
-      sizes?.observe(around)
+      sizes.observe(around)
     }
     window.addEventListener('scroll', place, true)
     window.addEventListener('resize', place)
     return () => {
-      sizes?.disconnect()
+      sizes.disconnect()
       window.removeEventListener('scroll', place, true)
       window.removeEventListener('resize', place)
     }

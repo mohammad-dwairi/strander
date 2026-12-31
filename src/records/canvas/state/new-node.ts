@@ -1,7 +1,7 @@
 import type { CanvasNode } from '@ipc/types/canvas-node'
 import type { Shape } from '@ipc/types/shape'
 import type { Box, Point } from '../geometry'
-import { LEAST } from '../shapes'
+import { LARGEST, LEAST } from '../shapes'
 import { FARTHEST } from './limits'
 
 export const isGroup = (node: CanvasNode) => node.type === 'group'
@@ -30,13 +30,16 @@ export const emptyShape = (shape: Shape) => ({
 
 export const place = (value: number) => Math.round(Math.min(FARTHEST, Math.max(-FARTHEST, value)))
 
-export const placed = <Node extends CanvasNode>(node: Node, box: Partial<Box>) => {
+const extent = (value: number) => Math.round(Math.min(LARGEST, Math.max(LEAST, value)))
+
+/** A node with another place or size, as near to these as the core takes them. */
+export const placed = <Node extends CanvasNode>(node: Node, box: Partial<Box> = {}) => {
   const whole = { ...node, ...box }
   return {
     ...whole,
     x: place(whole.x),
     y: place(whole.y),
-    width: Math.round(whole.width),
-    height: Math.round(whole.height)
+    width: extent(whole.width),
+    height: extent(whole.height)
   }
 }

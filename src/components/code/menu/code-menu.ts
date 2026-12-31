@@ -4,7 +4,7 @@ import { EditorView } from '@codemirror/view'
 import { flushSync } from 'react-dom'
 
 import type { Point } from '../editor'
-import type { LineRange } from '../preview'
+import { type LineRange, selectedLines } from '../place'
 
 /** Closes a menu and then acts, for what needs the focus: nothing beside a menu can have it while that is open. */
 export const afterClosing = (onClose: () => void, act: () => void) => () => {
@@ -24,7 +24,7 @@ export interface TextActions {
   readonly isSelected: boolean
   /** The lines that something is selected in, or that of the cursor. */
   readonly lines: LineRange
-  /** Whether the whole text is that one, whatever its lines end with. */
+  /** Whether the whole text is that one. */
   readonly isSameAs: (text: string) => boolean
 }
 
@@ -35,21 +35,14 @@ export const textActions = (view: EditorView): TextActions => {
     document.execCommand(command)
   }
   const { doc, readOnly, selection } = view.state
-  const { from, to, empty } = selection.main
-  const last = doc.lineAt(to)
-  // Up to the start of a line is not in it.
-  const isBefore = !empty && to === last.from
   return {
     cut: readOnly ? undefined : ask('cut'),
     copy: ask('copy'),
     paste: readOnly ? undefined : ask('paste'),
     find: () => void openSearchPanel(view),
-    isSelected: !empty,
-    lines: {
-      from: doc.lineAt(from).number,
-      to: last.number - (isBefore ? 1 : 0)
-    },
-    isSameAs: (text) => text.replace(/\r\n?/g, '\n') === doc.toString()
+    isSelected: !selection.main.empty,
+    lines: selectedLines(view.state),
+    isSameAs: (text) => text === doc.toString()
   }
 }
 

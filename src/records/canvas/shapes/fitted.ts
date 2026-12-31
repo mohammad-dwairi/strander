@@ -3,12 +3,6 @@ import type { Shape } from '@ipc/types/shape'
 import type { ShapeNode } from '@ipc/types/shape-node'
 import { hasRows } from './shapes'
 
-export const MOST_NAME = 500
-
-export const MOST_ROWS = 50
-
-export const MOST_ROW = 200
-
 /** The room that a shape needs around its name: what is left at its sides, and above and below. */
 const margins: Partial<Record<Shape, readonly [number, number]>> = {
   terminal: [28, 12],
@@ -21,6 +15,9 @@ const margins: Partial<Record<Shape, readonly [number, number]>> = {
 
 /** The least width and height that the core takes for anything on a canvas. */
 export const LEAST = 20
+
+/** The most that it takes of either. */
+export const LARGEST = 20_000
 
 /** Even sizes, so that the middle of each side is on a whole number. */
 const even = (value: number) => Math.ceil(value / 2) * 2

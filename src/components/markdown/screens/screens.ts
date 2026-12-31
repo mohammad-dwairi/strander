@@ -1,6 +1,7 @@
 import type { Element, Root, RootContent } from 'hast'
 
 import type { Screens } from '@ipc/types/screens'
+import { wordsOf } from '../words-of'
 
 /** How a text says that a new screen starts there when it is presented. Other programs that read Markdown skip it. */
 export const SCREEN_BREAK = '<!-- pagebreak -->'
@@ -20,13 +21,6 @@ const isElement = (node?: RootContent): node is Element => node?.type === 'eleme
 const depthOf = (node?: RootContent) => {
   const level = isElement(node) && /^h([1-6])$/.exec(node.tagName)?.[1]
   return level ? Number(level) : undefined
-}
-
-const wordsOf = (node: RootContent | Element['children'][number]): string => {
-  if (node.type === 'text') {
-    return node.value
-  }
-  return 'children' in node ? node.children.map(wordsOf).join('') : ''
 }
 
 /** Whether it is a note in the text for who writes it, which nobody who is shown the text should read. */

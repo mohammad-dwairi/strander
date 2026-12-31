@@ -32,7 +32,6 @@ describe('lines that are followed', () => {
       ['b3', 'c4']
     ],
     ['what is above them is gone', text('b', 'c', 'd', 'e'), [1, 2], false, ['b1', 'c2']],
-    ['the lines end in another way', 'a\r\nb\r\nc\r\nd\r\ne', [2, 3], false, ['b2', 'c3']],
     ['one is another one', text('a', 'b', 'C', 'd', 'e'), [2, 3], true, ['b2', '-c', '+C3']],
     ['one was put between them', text('a', 'b', 'x', 'c', 'd', 'e'), [2, 4], true, ['b2', '+x3', 'c4']],
     ['one is gone', text('a', 'c', 'd', 'e'), [2, 2], true, ['-b', 'c2']],

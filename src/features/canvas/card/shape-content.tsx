@@ -1,7 +1,8 @@
 import type { FC } from 'react'
 
 import type { ShapeNode } from '@ipc/types/shape-node'
-import { fitted, hasRows, isBare, MOST_ROW, MOST_ROWS, outlineOf } from '@records/canvas'
+import { fitted, hasRows, isBare, longest, MOST_ROWS, outlineOf } from '@records/canvas'
+import type { CardEditing } from './card-editing'
 import styles from './shape.module.css'
 import { Words } from './words'
 
@@ -16,7 +17,7 @@ export const written = <Node extends ShapeNode>(node: Node, part: ShapePart, tex
   const rows = text
     .split('\n')
     .slice(0, MOST_ROWS)
-    .map((row) => row.slice(0, MOST_ROW))
+    .map((row) => row.slice(0, longest.row))
   return { ...node, [part]: text ? rows : [] }
 }
 
@@ -24,10 +25,7 @@ export interface ShapeContentProps {
   readonly node: ShapeNode
   /** Whether its words are drawn. */
   readonly isDrawn: boolean
-  readonly editing?: {
-    readonly onText: (text: string, part?: ShapePart) => void
-    readonly most: number
-  }
+  readonly editing?: CardEditing
 }
 
 /** A shape in its one look, with what is written on it. */

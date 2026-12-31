@@ -8,6 +8,7 @@ import { unified } from 'unified'
 import { drawBoxes } from '../boxes'
 import { drawGitHub, markNames } from '../github'
 import { easeWords, isSlow } from '../slow-words'
+import { ownAddressesIn } from './own-addresses'
 
 /** The deepest a text may nest, in elements: the page's engine lays elements out one inside the other. */
 const DEEPEST = 100
@@ -52,15 +53,18 @@ export type From = 'here' | 'github'
  */
 export const readTree = (text: string, prefix: string, from: From = 'here'): Root => {
   const keepWithin = limits(most(text))
+  let ownAddresses: ReturnType<typeof ownAddressesIn> = []
   // unified takes one plugin once, so each check is a function of its own.
   const reader = unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(() => keepWithin)
+    .use(() => (tree: Syntax) => void (ownAddresses = ownAddressesIn(tree)))
     .use(() => (tree: Syntax) => drawBoxes(tree, text))
     .use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: prefix })
     .use(() => keepWithin)
   const tree = reader.runSync(reader.parse(text))
+  tree.data = { ...tree.data, ownAddresses }
   if (from === 'github') {
     drawGitHub(tree)
     keepWithin(tree)

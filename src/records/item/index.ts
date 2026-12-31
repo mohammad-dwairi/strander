@@ -16,7 +16,6 @@ export {
   copyName,
   detailsOf,
   type Draft,
-  emptyDetails,
   isBlank,
   isUnsaved,
   lookOf,

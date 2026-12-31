@@ -5,7 +5,7 @@ import { Button } from 'react-aria-components'
 import { Icon, Menu, MenuItem } from '@components/controls'
 import { kindAt } from '../commands'
 import styles from '../editor.module.css'
-import { type Kind, kindsFor, type Level } from '../kinds'
+import { type Kind, type Level, turnable } from '../kinds'
 import { isTextLine } from '../schema'
 
 interface TurnMenuProps {
@@ -21,7 +21,7 @@ export const TurnMenu: FC<TurnMenuProps> = ({ state, level, isOpen, onOpenChange
   if (!isTextLine(state.selection.$from.parent.type)) {
     return null
   }
-  const kinds = kindsFor(level).filter(({ isOnlyNew }) => !isOnlyNew)
+  const kinds = turnable(level)
   const now = kindAt(state)
   const name = kinds.find(({ id }) => id === now)?.name ?? 'Text'
   return (

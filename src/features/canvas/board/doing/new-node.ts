@@ -10,6 +10,7 @@ import {
   GRID,
   leastSize,
   openSpot,
+  placed,
   type Point,
   pointOn,
   toGrid
@@ -63,5 +64,5 @@ export const newNode = (
         { x: width / 2, y: node.type === 'page' ? 2 * GRID : height / 2 }
     return freeSpot(nodes, { x: toGrid(at.x - meets.x), y: toGrid(at.y - meets.y) })
   }
-  return { ...node, id, ...spotOf(), width, height, colour: null } as CanvasNode
+  return placed({ ...node, id, ...spotOf(), width, height, colour: null })
 }

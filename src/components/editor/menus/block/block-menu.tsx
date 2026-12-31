@@ -5,7 +5,7 @@ import { Menu, Popover } from 'react-aria-components'
 
 import { Icon, MenuItem, MenuLine, menuStyles as styles } from '@components/controls'
 import { duplicateBlock, moveBlock, removeBlock, turnInto } from '../../commands'
-import { type Kind, kindsFor, type Level } from '../../kinds'
+import { type Kind, type Level, turnable } from '../../kinds'
 import { isTextLine, nodes, type Unit } from '../../schema'
 import { focusText } from '../../view'
 import { ShowAs } from '../show-as'
@@ -29,7 +29,7 @@ export const BlockMenu: FC<BlockMenuProps> = ({ view, level, unit, triggerRef, i
   const { at, node } = unit
   const isWords = isTextLine(node.type) || (node.firstChild !== null && isTextLine(node.firstChild.type))
   const isTable = node.type === nodes.table
-  const kinds = isWords ? kindsFor(level).filter(({ isOnlyNew }) => !isOnlyNew) : []
+  const kinds = isWords ? turnable(level) : []
   const actions = boxActions(unit)
   const run = (command: Command) => {
     command(view.state, view.dispatch)
