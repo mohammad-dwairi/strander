@@ -65,9 +65,7 @@ impl Store {
             if is_elsewhere {
                 return Err(RecordError::LinkedFolderNotFound);
             }
-            if others.iter().any(|linked| linked.folder == folder)
-                || codebase::has_folder(transaction, project, &folder)?
-            {
+            if folder.is_linked(transaction, project)? {
                 return Err(RecordError::CodebaseLinked);
             }
             if others.len() >= MOST_LINKED_FOLDERS {

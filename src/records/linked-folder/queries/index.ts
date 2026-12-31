@@ -1,5 +1,5 @@
 export { useLinkChosen, useLinkFolder } from './use-link-folder'
 export { useLinkedEntries } from './use-linked-entries'
 export { useLinkedFolders } from './use-linked-folders'
-export { useCopyEntries, useMoveEntries } from './use-move-entries'
+export { type EntriesTo, useCopyEntries, useMoveEntries, type Went } from './use-move-entries'
 export { useUnlinkFolder } from './use-unlink-folder'

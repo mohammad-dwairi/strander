@@ -40,7 +40,26 @@ impl From<io::Error> for CodeError {
             io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => Self::NotAllowed,
             io::ErrorKind::AlreadyExists => Self::Exists,
             io::ErrorKind::InvalidFilename => Self::BadName,
-            _ => Self::System(error.to_string()),
+            // An error that was made by hand can name a file, and what is said here goes into the log.
+            kind => Self::System(match error.raw_os_error() {
+                Some(_) => error.to_string(),
+                None => kind.to_string(),
+            }),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn should_not_say_the_name_of_a_file() {
+        let error = io::Error::new(io::ErrorKind::StorageFull, "full at /Users/someone/Taxes");
+        let CodeError::System(said) = CodeError::from(error) else {
+            panic!("it is a failure of the system")
+        };
+        assert!(!said.contains("Taxes"), "{said}");
+        assert!(!said.is_empty());
     }
 }

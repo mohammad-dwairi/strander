@@ -19,7 +19,7 @@ export const createCodeFiles = (core: CodeCore) => {
   /** Changes the text of a file past its own view, where it can be written, and saves it at once. */
   const change = (id: string, by: (editor: CodeEditor) => void) => {
     const file = get(id)
-    if (!file?.editor || !file.canWrite) {
+    if (!file?.editor || !file.canWrite || file.isMoving) {
       return
     }
     by(file.editor)
@@ -35,6 +35,20 @@ export const createCodeFiles = (core: CodeCore) => {
     }
   }
 
+  /** Lets nobody type in some files of a codebase, whose place changes, and gives what lets them again. */
+  const hold = (codebaseId: string, isMeant: (path: string) => boolean) => {
+    const held = [...all()].filter(([, { codebase, path }]) => codebase.id === codebaseId && isMeant(path))
+    const mark = (isMoving: boolean) => {
+      for (const [id] of held) {
+        const file = get(id)
+        file?.editor?.allowWriting(file.canWrite && !isMoving)
+        update(id, { isMoving })
+      }
+    }
+    mark(true)
+    return () => mark(false)
+  }
+
   return {
     subscribe,
     all,
@@ -45,6 +59,7 @@ export const createCodeFiles = (core: CodeCore) => {
     save,
     saveAll,
     settle,
+    hold,
     end,
     keepMine,
     takeTheirs,

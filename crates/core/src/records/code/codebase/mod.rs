@@ -9,7 +9,7 @@ use ts_rs::TS;
 
 use crate::foundation::values::{GitHubRepository, Id};
 use crate::records::code::folder_on_mac::FolderOnMac;
-pub(in crate::records) use store::{check, find, has_folder, ids_of, remove};
+pub(in crate::records) use store::{check, find, ids_of, remove};
 
 /// The most codebases a project has.
 pub const MOST_CODEBASES: usize = 50;

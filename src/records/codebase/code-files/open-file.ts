@@ -16,6 +16,8 @@ export interface OpenFile {
   readonly stamp?: string
   readonly canWrite: boolean
   readonly isUnsaved: boolean
+  /** It is on its way to another place, so nobody writes it until it is there. */
+  readonly isMoving?: boolean
   readonly isSaving: boolean
   /** Whether anything was typed since it was opened. */
   readonly isChanged: boolean

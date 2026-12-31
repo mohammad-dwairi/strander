@@ -59,6 +59,8 @@ async fn should_keep_linked_folders_and_codebases_apart() {
 
     let again = records.link_folder(workspace, project, id(3), code.clone());
     assert_eq!(again.await, Err(RecordError::CodebaseLinked));
+    let again = records.link_codebase(workspace, project, id(3), photos.clone());
+    assert_eq!(again.await, Err(RecordError::CodebaseLinked));
     let as_codebase = records.read_codebase(workspace, project, id(2)).await;
     assert_eq!(as_codebase, Err(RecordError::CodebaseNotFound));
     let as_folder = records.read_linked_folder(workspace, project, id(1)).await;

@@ -3,7 +3,7 @@ import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-q
 import { call } from '@ipc/commands'
 import type { CommandError } from '@ipc/types/command-error'
 import type { LinkedFoldersOfProject } from '@ipc/types/linked-folders-of-project'
-import { type CodeFiles, settled } from '@records/codebase'
+import { type CodeFiles, isWithin, settled } from '@records/codebase'
 import type { EntryMove, EntryOnMac } from '../places'
 
 export interface EntriesTo {
@@ -14,7 +14,7 @@ export interface EntriesTo {
 }
 
 /** What went, and why the next one did not. */
-interface Went {
+export interface Went {
   readonly done: readonly EntryMove[]
   readonly failed?: { readonly entry: EntryOnMac; readonly error: CommandError }
 }
@@ -48,10 +48,17 @@ export const useMoveEntries = (files: CodeFiles) => {
   const cache = useQueryClient()
   return useMutation<Went, CommandError, EntriesTo>({
     mutationFn: async (to) => {
-      for (const { folderId, path } of to.entries) {
-        await settled(files, folderId, [path])
+      const held: (() => void)[] = []
+      try {
+        for (const { folderId, path } of to.entries) {
+          await settled(files, folderId, [path])
+          // What is typed from here on would be saved where the file is not any more.
+          held.push(files.hold(folderId, (one) => isWithin(one, path)))
+        }
+        return await each('move_linked_entry', to)
+      } finally {
+        held.forEach((release) => release())
       }
-      return each('move_linked_entry', to)
     },
     onSettled: () => readAgain(cache)
   })

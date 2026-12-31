@@ -2,11 +2,11 @@
 
 use std::path::Path;
 
-use rusqlite::ToSql;
 use rusqlite::types::{Assign, FromSql, FromSqlResult, ValueRef};
+use rusqlite::{ToSql, Transaction, params};
 use serde::Serialize;
 
-use crate::foundation::values::is_of_git;
+use crate::foundation::values::{Id, is_of_git};
 use crate::records::RecordError;
 use crate::records::database::columns::refused;
 
@@ -49,6 +49,20 @@ impl FolderOnMac {
     /// Whether Git is kept in it, as in a repository or in a worktree of one.
     pub fn has_git(&self) -> bool {
         self.as_path().join(".git").exists()
+    }
+
+    /// Whether it is linked to `project` already, as a codebase or as an ordinary folder.
+    pub(super) fn is_linked(
+        &self,
+        transaction: &Transaction<'_>,
+        project: Id,
+    ) -> rusqlite::Result<bool> {
+        transaction
+            .prepare_cached(
+                "SELECT 1 FROM codebases WHERE project_id = ?1 AND folder = ?2
+                 UNION ALL SELECT 1 FROM linked_folders WHERE project_id = ?1 AND folder = ?2",
+            )?
+            .exists(params![project, self])
     }
 
     pub fn as_path(&self) -> &Path {

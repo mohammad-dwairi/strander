@@ -1,6 +1,6 @@
 //! Another folder for what is there already, or a second one of it, also in another folder that is linked.
 
-use std::fs;
+use std::fs::{self, Permissions};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -48,7 +48,7 @@ impl Code {
             let target = folder.join(name);
             // It is there already, so there is nothing to do.
             if from == target {
-                return Ok(Moved::To(way));
+                return Ok(Moved::To(way_in(&into, name)?));
             }
             match rename_to_free(&from, &target) {
                 Err(error) if error.kind() == io::ErrorKind::CrossesDevices => {
@@ -124,7 +124,7 @@ fn copy(from: &Path, folder: &Path, name: &str, wanted: CopyName) -> Result<Stri
         .prefix(".strander-copy-")
         .tempdir_in(folder)?;
     let whole = draft.path().join("copy");
-    copy_entry(from, &whole)?;
+    let folders = copy_entry(from, &whole, Path::new(""))?;
     let tries = match wanted {
         CopyName::Same => 1,
         CopyName::Free => MOST_COPIES,
@@ -136,9 +136,9 @@ fn copy(from: &Path, folder: &Path, name: &str, wanted: CopyName) -> Result<Stri
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
             done => {
                 done?;
-                if is_folder {
-                    // A folder that nobody may write could not have been moved out of the draft.
-                    fs::set_permissions(&target, from.metadata()?.permissions())?;
+                // A folder that nobody may write could neither have been filled nor have been thrown away with the draft.
+                for (way, rights) in folders {
+                    fs::set_permissions(target.join(way), rights)?;
                 }
                 return Ok(name);
             }
@@ -147,8 +147,16 @@ fn copy(from: &Path, folder: &Path, name: &str, wanted: CopyName) -> Result<Stri
     Err(CodeError::Exists)
 }
 
-fn copy_entry(from: &Path, to: &Path) -> Result<(), CodeError> {
-    let kind = from.symlink_metadata()?.file_type();
+/// Copies all but the rights of the folders, which it gives with the `way` of each from the first, what is in one
+/// before it.
+fn copy_entry(
+    from: &Path,
+    to: &Path,
+    way: &Path,
+) -> Result<Vec<(PathBuf, Permissions)>, CodeError> {
+    let about = from.symlink_metadata()?;
+    let kind = about.file_type();
+    let mut folders = Vec::new();
     if kind.is_dir() {
         fs::create_dir(to)?;
         for entry in from.read_dir()? {
@@ -157,21 +165,22 @@ fn copy_entry(from: &Path, to: &Path) -> Result<(), CodeError> {
             if name.to_str().is_some_and(is_of_git) {
                 return Err(CodeError::HasGit);
             }
-            let to = to.join(name);
-            copy_entry(&entry.path(), &to)?;
-            if entry.file_type()?.is_dir() {
-                fs::set_permissions(&to, entry.metadata()?.permissions())?;
-            }
+            folders.extend(copy_entry(
+                &entry.path(),
+                &to.join(&name),
+                &way.join(&name),
+            )?);
         }
-        Ok(())
+        folders.push((way.to_owned(), about.permissions()));
     } else if kind.is_symlink() {
-        Ok(link(&from.read_link()?, to)?)
+        link(&from.read_link()?, to)?;
     } else if kind.is_file() {
-        Ok(fs::copy(from, to).map(drop)?)
+        fs::copy(from, to)?;
     } else {
         // To read a pipe or a device could wait for ever.
-        Err(CodeError::NotAllowed)
+        return Err(CodeError::NotAllowed);
     }
+    Ok(folders)
 }
 
 #[cfg(unix)]

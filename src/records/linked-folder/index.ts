@@ -13,11 +13,13 @@ export {
   treePathOf
 } from './places'
 export {
+  type EntriesTo,
   useCopyEntries,
   useLinkChosen,
   useLinkedEntries,
   useLinkedFolders,
   useLinkFolder,
   useMoveEntries,
-  useUnlinkFolder
+  useUnlinkFolder,
+  type Went
 } from './queries'

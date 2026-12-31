@@ -106,6 +106,18 @@ describe('the open files', () => {
     expect(all.all().size).toBe(0)
   })
 
+  it('should take nothing that is typed while a file is on its way to another place', async () => {
+    const { all, text, type } = await open()
+    const release = all.hold('c', (path) => path === 'main.rs')
+    type('a')
+    all.rewrite(id, 'one', 'two')
+    expect(text()).toBe('one')
+
+    release()
+    type('b')
+    expect(text()).toBe('bone')
+  })
+
   it('should follow the disk while nothing is typed', async () => {
     const { all, text } = await open()
     disk = 'by another program'

@@ -49,7 +49,7 @@ impl Store {
             if is_elsewhere {
                 return Err(RecordError::CodebaseNotFound);
             }
-            if others.iter().any(|codebase| codebase.folder == folder) {
+            if folder.is_linked(transaction, project)? {
                 return Err(RecordError::CodebaseLinked);
             }
             if others.len() >= MOST_CODEBASES {
@@ -153,17 +153,6 @@ fn codebase_of(row: &Row<'_>) -> rusqlite::Result<Codebase> {
         reads_worktrees: row.get("reads_worktrees")?,
         pull_requests_of: row.get("pull_requests_of")?,
     })
-}
-
-/// Whether `folder` is linked to `project` as a codebase.
-pub(in crate::records) fn has_folder(
-    transaction: &Transaction<'_>,
-    project: Id,
-    folder: &FolderOnMac,
-) -> rusqlite::Result<bool> {
-    transaction
-        .prepare_cached("SELECT 1 FROM codebases WHERE project_id = ?1 AND folder = ?2")?
-        .exists(params![project, folder])
 }
 
 pub(in crate::records) fn check(

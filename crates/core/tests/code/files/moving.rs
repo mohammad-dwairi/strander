@@ -2,7 +2,7 @@ use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 
-use strander_core::code::files::{CodeError, CopyName, Moved};
+use strander_core::code::files::{Code, CodeError, CopyName, Moved};
 
 use super::{code, way};
 
@@ -147,4 +147,49 @@ async fn should_neither_move_nor_copy_out_of_the_folders_by_a_link() {
     assert_eq!(link, Ok(way("out copy")));
     let link = disk.path().join("out copy");
     assert!(link.symlink_metadata().unwrap().is_symlink());
+}
+
+#[tokio::test]
+async fn should_give_the_way_in_the_folder_that_it_was_to_go_into() {
+    let (disk, whole) = code();
+    fs::create_dir(disk.path().join("offers")).unwrap();
+    fs::write(disk.path().join("offers/A.txt"), "a").unwrap();
+    let inner = Code::new(&disk.path().join("offers").canonicalize().unwrap());
+
+    let moved = whole.move_to(way("offers/A.txt"), &inner, way("")).await;
+
+    assert_eq!(moved, Ok(Moved::To(way("A.txt"))), "it is there already");
+}
+
+#[tokio::test]
+async fn should_leave_nothing_of_a_copy_that_failed_after_a_folder_that_nobody_may_write() {
+    let (disk, one) = code();
+    let (other_disk, other) = code();
+    for folder in ["shop/a", "shop/b/.git", "whole/a"] {
+        fs::create_dir_all(disk.path().join(folder)).unwrap();
+    }
+    let locked = fs::Permissions::from_mode(0o555);
+    for folder in ["shop/a", "whole/a"] {
+        fs::write(disk.path().join(folder).join("A.txt"), "a").unwrap();
+        fs::set_permissions(disk.path().join(folder), locked.clone()).unwrap();
+    }
+    let copy = |name| one.copy_to(way(name), &other, way(""), CopyName::Free);
+
+    assert_eq!(copy("shop").await, Err(CodeError::HasGit));
+    assert_eq!(tree(other_disk.path()), [""; 0]);
+    assert_eq!(copy("whole").await, Ok(way("whole")));
+    let copied = other_disk.path().join("whole/a");
+    assert_eq!(
+        copied.metadata().unwrap().permissions().mode() & 0o777,
+        0o555
+    );
+
+    // The folders for the test are thrown away with it.
+    for folder in [
+        copied,
+        disk.path().join("shop/a"),
+        disk.path().join("whole/a"),
+    ] {
+        fs::set_permissions(folder, fs::Permissions::from_mode(0o755)).unwrap();
+    }
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import type { CommandError } from '@ipc/types/command-error'
 import type { LinkedFolder } from '@ipc/types/linked-folder'
 import type { LinkedFoldersOfProject } from '@ipc/types/linked-folders-of-project'
 import { type CodeFiles, foldersTo, isWithin } from '@records/codebase'
@@ -15,6 +16,7 @@ import {
   useCopyEntries,
   useMoveEntries
 } from '@records/linked-folder'
+import { errorWords } from '@records/words'
 import { notDoneWords } from './not-done-words'
 import { useOpenFolders } from './use-open-folders'
 
@@ -38,8 +40,15 @@ export const useEntries = ({ place, linked, files, onGone, onMoved }: EntriesOpt
   const moving = useMoveEntries(files)
   const copying = useCopyEntries(files)
 
+  /** Why the last files did not all go, by the project that they are in. */
+  const [problem, setProblem] = useState<{ readonly projectId: string; readonly words: string }>()
+  const isHere = (folderId: string) => linked.some(({ id }) => id === folderId)
+  const copiedHere = copied.filter(({ folderId }) => isHere(folderId))
+
   /** Goes along with files and folders that have another way now. */
-  const follow = (moves: readonly EntryMove[]) => {
+  const follow = (all: readonly EntryMove[]) => {
+    // What was in that folder already has the way that it had.
+    const moves = all.filter(({ from, to }) => treePathOf(from) !== treePathOf(to))
     const now = (entry: EntryOnMac) => moves.reduce(movedEntry, entry)
     onMoved((id) => {
       const entry = folderTabAt(id)
@@ -49,8 +58,8 @@ export const useEntries = ({ place, linked, files, onGone, onMoved }: EntriesOpt
       files.dropFiles(from.folderId, (path) => isWithin(path, from.path))
     }
     change((open) => new Set([...open].map((path) => treePathOf(now(entryAt(path))))))
-    setCopied(copied.map(now))
-    show(moves.at(-1)?.to)
+    setCopied((copied) => copied.map(now))
+    show(all.at(-1)?.to)
   }
   /** Brings something new into sight. */
   const show = (entry?: EntryOnMac) => {
@@ -62,27 +71,40 @@ export const useEntries = ({ place, linked, files, onGone, onMoved }: EntriesOpt
     }
   }
 
+  /** Moves or copies, and goes along with what went, also when the next ones went meanwhile. */
+  const send = async (done: 'moved' | 'copied', entries: readonly EntryOnMac[], into: EntryOnMac) => {
+    if (!place || entries.length === 0) {
+      return
+    }
+    const { projectId } = place
+    setProblem(undefined)
+    try {
+      const went = await (done === 'moved' ? moving : copying).mutateAsync({ project: place, entries, into })
+      if (done === 'moved') {
+        follow(went.done)
+      } else {
+        show(went.done.at(-1)?.to)
+      }
+      const words = notDoneWords(went, done)
+      if (words) {
+        setProblem({ projectId, words })
+      }
+    } catch (error) {
+      setProblem({ projectId, words: errorWords(error as CommandError) })
+    }
+  }
+
   return {
     open,
     changeFolders: change,
-    newEntry,
+    newEntry: newEntry && isHere(entryAt(newEntry.path).folderId) ? newEntry : undefined,
     follow,
     show,
-    move: (entries: readonly EntryOnMac[], into: EntryOnMac) => {
-      if (place) {
-        copying.reset()
-        moving.mutate({ project: place, entries, into }, { onSuccess: ({ done }) => follow(done) })
-      }
-    },
+    move: (entries: readonly EntryOnMac[], into: EntryOnMac) => void send('moved', entries, into),
     copy: setCopied,
-    canPaste: copied.length > 0,
+    canPaste: copiedHere.length > 0,
     /** Copies what was copied last into a folder. */
-    paste: (into: EntryOnMac) => {
-      if (place && copied.length > 0) {
-        moving.reset()
-        copying.mutate({ project: place, entries: copied, into }, { onSuccess: ({ done }) => show(done.at(-1)?.to) })
-      }
-    },
+    paste: (into: EntryOnMac) => void send('copied', copiedHere, into),
     /** Closes what is open of files and folders that are gone, in the Trash or with their linked folder. */
     forget: (gone: readonly EntryOnMac[]) => {
       onGone((id) => {
@@ -93,14 +115,11 @@ export const useEntries = ({ place, linked, files, onGone, onMoved }: EntriesOpt
         files.dropFiles(folderId, (one) => isWithin(one, path))
       }
       change((open) => new Set([...open].filter((path) => !isGoneWith(entryAt(path), gone))))
-      setCopied(copied.filter((entry) => !isGoneWith(entry, gone)))
+      setCopied((copied) => copied.filter((entry) => !isGoneWith(entry, gone)))
     },
     /** Why the last files did not move or were not copied. */
-    problem: notDoneWords(moving, 'moved') ?? notDoneWords(copying, 'copied'),
-    dismiss: () => {
-      moving.reset()
-      copying.reset()
-    }
+    problem: problem?.projectId === place?.projectId ? problem?.words : undefined,
+    dismiss: () => setProblem(undefined)
   }
 }
 
