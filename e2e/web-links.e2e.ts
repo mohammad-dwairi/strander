@@ -5,6 +5,7 @@ import { v7 as newId } from 'uuid'
 import { enter } from './enter'
 import { picture } from './picture'
 import { reload } from './reload'
+import { PAGE_END, SAVED, savedCopy } from './saved'
 
 interface Core {
   readonly __TAURI_INTERNALS__: {
@@ -22,8 +23,6 @@ const call = (command: string, args: object) =>
 
 /** Where the build that is tested writes down what it would have opened. */
 const BROWSER = '/tmp/strander-e2e-browser'
-
-const COPIES = '/tmp/strander-e2e-files/saved'
 
 const workspaceId = newId()
 
@@ -61,8 +60,8 @@ const openAnew = async () => {
 describe('a link of the web in the built app', () => {
   before(async () => {
     await rm(BROWSER, { force: true })
-    await mkdir(COPIES, { recursive: true })
-    await rm(`${COPIES}/How Raft works.html`, { force: true })
+    await mkdir(SAVED, { recursive: true })
+    await rm(`${SAVED}/How Raft works.html`, { force: true })
     await browser.switchToWindow('main')
     await call('create_workspace', { id: workspaceId, name: `Web ${workspaceId}` })
     await call('create_item', {
@@ -119,11 +118,7 @@ describe('a link of the web in the built app', () => {
     await expect(copy).toHaveText(expect.stringContaining('Raft (https://raft.example/)'))
     await picture('web-link-copy')
     await $('button=Save web page').click()
-    let page = ''
-    await browser.waitUntil(async () => {
-      page = await readFile(`${COPIES}/How Raft works.html`, 'utf8').catch(() => '')
-      return page !== ''
-    })
+    const page = await savedCopy('How Raft works.html', PAGE_END)
     expect(page).toContain('https://raft.example/paper')
     expect(page).not.toMatch(/<button|<a |src="http/)
   })

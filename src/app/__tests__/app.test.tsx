@@ -794,13 +794,15 @@ describe('a workspace', () => {
   it('should show the new day once midnight has passed', async () => {
     vi.useFakeTimers({
       now: new Date(2027, 0, 12, 23, 59, 30),
-      toFake: ['Date', 'setInterval', 'clearInterval']
+      toFake: ['Date', 'setTimeout', 'clearTimeout'],
+      // What waits for something on screen does so with a timer too.
+      shouldAdvanceTime: true
     })
     try {
       await show()
       expect(main().getByText('Tuesday, 12 January')).toBeTruthy()
 
-      vi.advanceTimersByTime(60_000)
+      vi.advanceTimersByTime(30_000)
 
       await screen.findByText('Wednesday, 13 January')
     } finally {
