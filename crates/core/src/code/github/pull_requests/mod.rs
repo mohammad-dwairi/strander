@@ -1,6 +1,7 @@
 //! The pull requests as GitHub has them. Nothing here writes one.
 
 mod answer;
+mod commit;
 mod files;
 mod listing;
 mod reading;
@@ -9,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 pub(super) use answer::line;
+pub use commit::CommitOnGitHub;
 pub(super) use files::{ChangedFile, FILES};
 pub use files::{FileOfPullRequest, Hunk, PullRequestFiles};
 pub use listing::{PullRequest, PullRequestState, PullRequests};

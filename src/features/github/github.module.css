@@ -7,8 +7,7 @@
 
 .codebase,
 .repository,
-.name,
-.subject {
+.name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -242,17 +241,14 @@
   margin-top: 10px;
 }
 
-.quiet,
-.commits time,
-.commits code {
+.quiet {
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 
 .states,
 .checkList,
-.talk,
-.commits {
+.talk {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -376,58 +372,4 @@
 
 .verdict[data-disabled] > .dot {
   opacity: 0.4;
-}
-
-.commits {
-  padding: 8px 14px;
-}
-
-.commits > li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 28px;
-}
-
-.subject {
-  flex: 1;
-  color: var(--text-strong);
-}
-
-.commits > li > :not(.subject) {
-  flex: none;
-  font-size: 12px;
-}
-
-.columns {
-  display: flex;
-  container-type: inline-size;
-  flex: 1;
-  min-height: 0;
-}
-
-.files {
-  display: flex;
-  flex: 0 1 260px;
-  flex-direction: column;
-  min-width: 0;
-  padding-top: 8px;
-  border-right: 1px solid var(--line-soft);
-}
-
-@container (max-width: 760px) {
-  .files {
-    flex-basis: 160px;
-  }
-}
-
-.diff {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.rows {
-  flex: 1;
-  min-height: 0;
-  padding-left: 8px;
 }

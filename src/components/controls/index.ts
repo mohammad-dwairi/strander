@@ -1,5 +1,6 @@
 export { Banner, type BannerProps } from './banner'
 export { Button, Buttons, dropRepeatedClick, IconButton } from './button'
+export { Check } from './check'
 export { Choices, type ChoicesProps } from './choices'
 export { CopyButton } from './copy-button'
 export { DayCalendar, DayMenu } from './day-menu'

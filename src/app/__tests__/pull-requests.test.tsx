@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start/app'
 import type { AnswerToSend } from '@ipc/types/answer-to-send'
+import type { CommitOnGitHub } from '@ipc/types/commit-on-github'
 import type { FileStatesOfPullRequest } from '@ipc/types/file-states-of-pull-request'
 import type { GitHubPlace } from '@ipc/types/github-place'
 import type { ImageOfPullRequest } from '@ipc/types/image-of-pull-request'
@@ -30,6 +31,8 @@ import type { ReviewToSend } from '@ipc/types/review-to-send'
 import type { StartOfPullRequest } from '@ipc/types/start-of-pull-request'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import type { Tracker } from '@ipc/types/tracker'
+import type { ViewedFile } from '@ipc/types/viewed-file'
+import type { ViewedMark } from '@ipc/types/viewed-mark'
 
 const at = '2026-12-01T08:00:00Z'
 
@@ -123,7 +126,10 @@ const one: PullRequestRead = {
     { name: 'Check / Linux', state: 'passed' },
     { name: 'Check / Mac', state: 'failed' }
   ],
-  commits: [{ id: HEAD, subject: 'Ask once', author: 'Lena', authoredAt: at }],
+  commits: [
+    { id: PARTED, subject: 'Test it', author: 'Mo', authoredAt: at },
+    { id: HEAD, subject: 'Ask once', author: 'Lena', authoredAt: at }
+  ],
   remarks: [
     remark({ text: 'Thanks' }),
     remark({
@@ -163,6 +169,12 @@ const files: PullRequestFiles = {
     }
   ],
   isCut: false
+}
+
+const commit: CommitOnGitHub = {
+  message: `Ask once\n\nIt was slow. ${HOSTILE}`,
+  isMerge: false,
+  changes: { ...files, base: BASE, files: files.files.slice(1) }
 }
 
 const column = { id: 'to-do', name: 'To do', meaning: 'to-do' } as const
@@ -225,6 +237,8 @@ let read: PullRequestRead
 
 let review: Review
 
+let viewed: ViewedFile[]
+
 let linked: LinkedPullRequest[]
 
 let start: PullRequestStart
@@ -248,6 +262,7 @@ beforeEach(() => {
   }
   read = one
   review = { revision: 0, summary: '', comments: [] }
+  viewed = []
   linked = []
   start = ready
   branch = 'pay-4-faster'
@@ -255,7 +270,7 @@ beforeEach(() => {
   asked = []
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown }
-    if (/pull_request|github|gh_page|review|send_answer/.test(command)) {
+    if (/pull_request|github|gh_page|review|send_answer|viewed/.test(command)) {
       asked.push([command, args])
     }
     if (failing[command]) {
@@ -352,6 +367,15 @@ beforeEach(() => {
         return (args as FileStatesOfPullRequest).pathBefore
           ? { before: 'ask();\nask();\n', after: 'ask();\n' }
           : { before: null, after: `// ${HOSTILE}\n` }
+      case 'read_pull_request_commit':
+        return commit
+      case 'list_viewed_files':
+        return viewed
+      case 'mark_file_viewed': {
+        const { path, isViewed } = args as ViewedMark
+        viewed = [...viewed.filter((file) => file.path !== path), ...(isViewed ? [{ path, isChanged: false }] : [])]
+        return null
+      }
       case 'read_review':
         return review
       case 'add_review_comment': {
@@ -568,7 +592,7 @@ describe('the pull requests of a codebase', () => {
     expect((await axe.run(container)).violations).toEqual([])
 
     await user.click(page.getByRole('radio', { name: /^Commits/ }))
-    within(page.getByRole('list', { name: 'Commits' })).getByText('9e8d7c6')
+    within(page.getByRole('listbox', { name: 'Commits' })).getByText('9e8d7c6')
   })
 
   it('should show the changes of a file since the branch parted', async () => {
@@ -576,17 +600,91 @@ describe('the pull requests of a codebase', () => {
 
     await user.click(await button('Show pay.ts in Files'))
 
-    const list = await screen.findByRole('listbox', {
-      name: 'Files of the pull request'
-    })
-    const rows = within(list).getAllByRole('option')
-    expect(rows.map((row) => row.getAttribute('aria-selected'))).toEqual(['false', 'true'])
+    const list = await screen.findByRole('treegrid', { name: 'Files of the pull request' })
+    const rows = within(list).getAllByRole('row')
+    expect(rows.map((row) => row.getAttribute('aria-selected'))).toEqual([null, 'false', 'true'])
     await screen.findByText('main, src/old.ts')
     const file = asked.find(([command]) => command === 'read_pull_request_file')![1] as FileStatesOfPullRequest
     expect([file.base, file.head, file.path, file.pathBefore]).toEqual([PARTED, HEAD, 'src/pay.ts', 'src/old.ts'])
-    await user.click(rows[0])
+    await user.click(rows[1])
     await waitFor(() => expect(document.querySelector('article')!.textContent).toContain(HOSTILE))
     expect(document.querySelector('article [onerror]')).toBeNull()
+  })
+
+  it('should close and open a folder of the changed files, and keep the file on screen', async () => {
+    await openOne()
+    await user.click(await button('Show pay.ts in Files'))
+    const list = within(await screen.findByRole('treegrid', { name: 'Files of the pull request' }))
+
+    await user.click(list.getByText('src'))
+    expect(list.getAllByRole('row')).toHaveLength(1)
+    screen.getByText('main, src/old.ts')
+
+    await user.click(list.getByText('src'))
+    expect(list.getAllByRole('row')).toHaveLength(3)
+  })
+
+  it('should mark a file as viewed on GitHub only when the person ticks it, and take that back', async () => {
+    viewed = [{ path: 'src/cart.ts', isChanged: true }]
+    const { container } = await openOne()
+    await user.click(screen.getByRole('radio', { name: /^Files/ }))
+
+    await screen.findByText('Changed since you viewed it')
+    screen.getByText('0 of 2 files viewed')
+    expect(commands()).not.toContain('mark_file_viewed')
+    await user.click(screen.getByRole('checkbox', { name: 'Viewed' }))
+    await screen.findByText('1 of 2 files viewed')
+    expect(screen.queryByText('Changed since you viewed it')).toBeNull()
+
+    // The space bar does it for the row with the focus.
+    await user.click(screen.getByRole('row', { name: /pay.ts/ }))
+    await user.keyboard(' ')
+    await screen.findByText('2 of 2 files viewed')
+    await user.click(screen.getByRole('checkbox', { name: 'Viewed src/pay.ts' }))
+    await screen.findByText('1 of 2 files viewed')
+    await waitFor(() => {
+      const marks = asked.filter(([command]) => command === 'mark_file_viewed').map(([, args]) => args as ViewedMark)
+      expect(marks.map(({ number, path, isViewed }) => [number, path, isViewed])).toEqual([
+        [128, 'src/cart.ts', true],
+        [128, 'src/pay.ts', true],
+        [128, 'src/pay.ts', false]
+      ])
+    })
+    expect((await axe.run(container)).violations).toEqual([])
+  })
+
+  it('should take a mark away that GitHub refused, say why, and not send it again', async () => {
+    failing = { mark_file_viewed: 'github.unreachable' }
+    await openOne()
+    await user.click(screen.getByRole('radio', { name: /^Files/ }))
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Viewed' }))
+
+    await screen.findByText(/The files that you viewed are not up to date. GitHub cannot be reached/)
+    await screen.findByText('0 of 2 files viewed')
+    expect(commands().filter((command) => command === 'mark_file_viewed')).toHaveLength(1)
+  })
+
+  it('should show what one commit says and changes, as text, and lead to the one beside it', async () => {
+    const { container } = await openOne()
+    await user.click(screen.getByRole('radio', { name: /^Commits/ }))
+    await user.click(await screen.findByRole('option', { name: /^Ask once.*Lena/ }))
+
+    const open = within(await screen.findByRole('region', { name: 'Commit 9e8d7c6' }))
+    await open.findByText(/It was slow/)
+    expect(document.querySelector('article [onerror]')).toBeNull()
+    await open.findByRole('row', { name: /pay.ts/ })
+    await open.findByText('Before, src/old.ts')
+    const file = asked.find(([command]) => command === 'read_pull_request_file')![1] as FileStatesOfPullRequest
+    expect([file.base, file.head]).toEqual([BASE, HEAD])
+    expect(open.queryByRole('checkbox')).toBeNull()
+    expect(open.getByRole('button', { name: 'Next commit' })).toHaveProperty('disabled', true)
+    expect((await axe.run(container)).violations).toEqual([])
+
+    await user.click(open.getByRole('button', { name: 'Previous commit' }))
+    await screen.findByText('1 of 2')
+    await user.click(await button('All commits'))
+    expect(screen.getAllByRole('option', { name: /^(Test it.*Mo|Ask once.*Lena)/ })).toHaveLength(2)
   })
 })
 

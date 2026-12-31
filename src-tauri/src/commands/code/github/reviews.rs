@@ -1,8 +1,9 @@
-//! The review of a pull request, which stays here until the person sends it, and their answers to comments.
+//! The review of a pull request, which stays here until the person sends it, their answers to comments, and the files that
+//! they viewed.
 
 use serde::Deserialize;
-use strander_core::code::github::{self, GitHub, Verdict};
-use strander_core::foundation::values::{CommitId, Id, Text};
+use strander_core::code::github::{self, GitHub, Verdict, ViewedFile};
+use strander_core::foundation::values::{CommitId, Id, Text, Way};
 use strander_core::records::{CommentText, Records, Review, ReviewSpot};
 use tauri::State;
 use ts_rs::TS;
@@ -84,6 +85,18 @@ pub struct AnswerToSend {
     comment: u64,
     #[ts(type = "string")]
     text: CommentText,
+}
+
+/// A file of a pull request that the person is done with, or not any more.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct ViewedMark {
+    codebase: CodebaseOfProject,
+    number: u32,
+    #[ts(type = "string")]
+    path: Way,
+    is_viewed: bool,
 }
 
 /// What the person wants to say of a pull request and did not send yet.
@@ -171,4 +184,35 @@ pub async fn send_answer(
     let Checked(args) = args;
     let repository = args.codebase.on_github(&records).await?;
     Ok(github::answer(&github, &repository, args.number, args.comment, &args.text).await?)
+}
+
+/// The files of a pull request that the person marked as viewed, as GitHub keeps them.
+#[tauri::command]
+pub async fn list_viewed_files(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<PullRequestOfCodebase>,
+) -> Result<Vec<ViewedFile>, CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    Ok(github.viewed_files(&repository, args.number).await?)
+}
+
+/// Marks a file as viewed on GitHub, or takes the mark away, because the person ticked its box.
+#[tauri::command]
+pub async fn mark_file_viewed(
+    records: State<'_, Records>,
+    github: State<'_, GitHub>,
+    args: Checked<ViewedMark>,
+) -> Result<(), CommandError> {
+    let Checked(args) = args;
+    let repository = args.codebase.on_github(&records).await?;
+    Ok(github::mark_viewed(
+        &github,
+        &repository,
+        args.number,
+        &args.path,
+        args.is_viewed,
+    )
+    .await?)
 }

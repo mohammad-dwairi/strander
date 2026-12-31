@@ -8,7 +8,7 @@ use strander_core::code::files::CodeError;
 use strander_core::code::git::BranchName;
 use strander_core::code::github::{
     AnswerError, CreateError, GitHub, GitHubError, NewPullRequest, SendError, Verdict, answer,
-    create, send as send_review, start,
+    create, mark_viewed, send as send_review, start,
 };
 use strander_core::foundation::values::{CommitId, GitHubRepository, Id, Line, Way};
 use strander_core::records::{
@@ -1252,4 +1252,114 @@ async fn should_ask_the_servers_of_github_alone_for_an_image() {
         "Accept: application/vnd.github.raw\nrepos/acme/shop/contents/logo.png?ref=main\n";
     assert!(asked.ends_with(expected), "{asked}");
     assert_eq!(fake.read("count").trim(), "4", "gh was asked for another");
+}
+
+#[tokio::test]
+async fn should_read_what_a_commit_says_and_changes_since_the_one_before() {
+    let fake = Fake::new();
+    let file = |name: &str| json!({"filename": name, "status": "modified", "previous_filename": null, "additions": 1, "deletions": 1, "hunks": []});
+    let page = |parents: Value, files: &[Value]| json!({"message": "Ask once\n\nIt was slow.", "parents": parents, "files": files});
+    let many: Vec<_> = (0..100)
+        .map(|number| file(&format!("src/{number}.ts")))
+        .collect();
+    fake.answers(0, &page(json!([PARTED, BASE]), &many));
+    fake.answers(1, &page(json!([PARTED, BASE]), &[file("last.ts")]));
+
+    let read = fake.gh().commit(&shop(), &commit(HEAD)).await.unwrap();
+
+    let read = to_value(read).unwrap();
+    assert_eq!(read["message"], "Ask once\n\nIt was slow.");
+    assert_eq!(read["isMerge"], true);
+    assert_eq!(read["changes"]["base"], PARTED);
+    assert_eq!(read["changes"]["files"].as_array().unwrap().len(), 101);
+    assert_eq!(read["changes"]["isCut"], false);
+    let asked = fake.read("args1");
+    assert!(asked.starts_with("api\n--hostname\ngithub.com\n--method\nGET\n"));
+    assert!(asked.ends_with(&format!(
+        "\nrepos/acme/shop/commits/{HEAD}?per_page=100&page=2\n"
+    )));
+
+    fake.answers(2, &page(json!([]), &[file("first.ts")]));
+    let first = fake.gh().commit(&shop(), &commit(HEAD)).await.unwrap();
+    assert_ne!(first.changes.base, commit(HEAD));
+    assert!(!first.is_merge);
+}
+
+#[tokio::test]
+async fn should_read_which_files_the_person_viewed_also_those_of_the_next_page() {
+    let fake = Fake::new();
+    let page = |next: Option<&str>, files: Value| {
+        json!({"data": {"repository": {"pullRequest": {"files": {
+            "pageInfo": {"hasNextPage": next.is_some(), "endCursor": next}, "nodes": files}}}}})
+    };
+    let file = |path: &str, state: &str| json!({"path": path, "viewerViewedState": state});
+    let first = json!([
+        file("src/pay.ts", "VIEWED"),
+        file("src/cart.ts", "UNVIEWED")
+    ]);
+    fake.answers(0, &page(Some("abc"), first));
+    fake.answers(1, &page(None, json!([file("src/old.ts", "DISMISSED")])));
+
+    let viewed = fake.gh().viewed_files(&shop(), 7).await.unwrap();
+
+    assert_eq!(
+        to_value(viewed).unwrap(),
+        json!([{"path": "src/pay.ts", "isChanged": false}, {"path": "src/old.ts", "isChanged": true}])
+    );
+    assert_eq!(fake.read("count"), "2\n");
+    for (number, after) in [(0, Value::Null), (1, json!("abc"))] {
+        let asked: Value = serde_json::from_str(&fake.read(&format!("input{number}"))).unwrap();
+        assert!(asked["query"].as_str().unwrap().starts_with("query "));
+        assert_eq!(
+            asked["variables"],
+            json!({"owner": "acme", "name": "shop", "number": 7, "after": after})
+        );
+    }
+}
+
+#[tokio::test]
+async fn should_mark_one_file_as_viewed_and_nothing_else_and_never_try_again() {
+    let fake = Fake::new();
+    let gh = fake.gh();
+    let repository = shop();
+    let path = Way::parse("src/pay.ts").unwrap();
+    let found = json!({"data": {"repository": {"pullRequest": {"id": "PR_7"}}}});
+    let done = json!({"data": {"done": {"pullRequest": {"id": "PR_7"}}}});
+    for (first, is_viewed, name) in [
+        (0, true, " markFileAsViewed("),
+        (2, false, " unmarkFileAsViewed("),
+    ] {
+        fake.answers(first, &found);
+        fake.answers(first + 1, &done);
+
+        mark_viewed(&gh, &repository, 7, &path, is_viewed)
+            .await
+            .unwrap();
+
+        let looked: Value = serde_json::from_str(&fake.read(&format!("input{first}"))).unwrap();
+        assert!(!looked["query"].as_str().unwrap().contains("mutation"));
+        assert_eq!(
+            looked["variables"],
+            json!({"owner": "acme", "name": "shop", "number": 7})
+        );
+        let sent = fake.read(&format!("input{}", first + 1));
+        let sent: Value = serde_json::from_str(&sent).unwrap();
+        let query = sent["query"].as_str().unwrap();
+        assert!(query.contains(name), "{query}");
+        assert_eq!(query.matches("input:").count(), 1);
+        assert_eq!(
+            sent["variables"],
+            json!({"pullRequest": "PR_7", "path": "src/pay.ts"})
+        );
+    }
+
+    fake.answers(4, &found);
+    fake.answers(
+        5,
+        &json!({"data": {"done": null}, "errors": [{"type": "UNPROCESSABLE", "message": "No"}]}),
+    );
+    fake.fails(5, 1, "gh: No");
+    let refused = mark_viewed(&gh, &repository, 7, &path, true).await;
+    assert!(refused.is_err());
+    assert_eq!(fake.read("count"), "6\n", "nothing was sent again");
 }
