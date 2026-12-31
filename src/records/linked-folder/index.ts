@@ -7,18 +7,25 @@ export {
   folderTabAt,
   folderTabId,
   isGoneWith,
+  isImage,
   linkedEntryType,
   linkedName,
   movedEntry,
   treePathOf
 } from './places'
 export {
+  type MadeSize,
   useCopyEntries,
+  useImageSize,
   useLinkChosen,
   useLinkedEntries,
+  useLinkedFile,
   useLinkedFolders,
+  useLinkedImage,
   useLinkFolder,
   useMoveEntries,
+  useNoteImageSize,
+  useOpenLinkedFile,
   useUnlinkFolder,
   type Went
 } from './queries'

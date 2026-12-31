@@ -1,6 +1,7 @@
 //! The ordinary folders that are linked to a project. The page names one by its id, and what is in it by its way within it. The
 //! commands of [`codebase::files`](super::codebase::files) read and change the files of both.
 
+pub(in crate::commands) mod files;
 pub(in crate::commands) mod moving;
 
 use serde::{Deserialize, Serialize};

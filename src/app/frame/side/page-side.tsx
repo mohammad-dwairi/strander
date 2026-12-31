@@ -37,7 +37,11 @@ export const PageSide: FC<PageSideProps> = ({ side }) => {
     >
       {!isOwnHome && <SideHeader side={side} />}
       {file && itemId && <FilePath codebase={codebaseName(state.code.codebaseOf(itemId)!)} path={file.path} />}
-      {linked.path && <FilePath codebase={linked.path.of} path={linked.path.path} />}
+      {linked.path && (
+        <FilePath codebase={linked.path.of} path={linked.path.path}>
+          {linked.facts}
+        </FilePath>
+      )}
       <SideContent side={side} />
     </div>
   )

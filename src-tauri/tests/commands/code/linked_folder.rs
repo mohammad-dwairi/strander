@@ -116,3 +116,49 @@ fn should_ask_what_a_folder_with_git_is_linked_as_and_link_it_once() {
         assert_eq!(run(&window, command, place(FOLDER)), not_chosen);
     }
 }
+
+#[test]
+fn should_show_an_image_and_open_a_file_in_an_app_that_cannot_run_it() {
+    let disk = tempfile::tempdir().unwrap();
+    let chosen = disk.path().canonicalize().unwrap().join("Research");
+    fs::create_dir(&chosen).unwrap();
+    let mut image = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+    image.extend([0, 0, 0, 2, 0, 0, 0, 1]);
+    fs::write(chosen.join("basket.png"), &image).unwrap();
+    fs::write(chosen.join("Plan.pdf"), "%PDF").unwrap();
+    let data = tempfile::tempdir().unwrap();
+    let (_app, window) = chooses(data.path(), &chosen);
+    run(&window, "link_folder", place(FOLDER)).unwrap();
+    let file = |path: &str| json!({"folder": place(FOLDER), "path": path});
+
+    let shown = run(&window, "read_linked_image", file("basket.png"));
+    assert_eq!(shown, Ok(json!(image)));
+    let refused = run(&window, "read_linked_image", file("Plan.pdf"));
+    assert_eq!(refused, Err(json!("code.no-image")));
+    let facts = run(&window, "look_at_linked_file", file("Plan.pdf"));
+    let preview = json!({"id": "com.apple.Preview", "name": "Preview"});
+    assert_eq!(
+        facts,
+        Ok(json!({"size": 4, "app": preview, "apps": [preview]}))
+    );
+
+    let open_in = |app: &str| {
+        let mut args = file("Plan.pdf");
+        args["app"] = json!(app);
+        run(&window, "open_linked_file", args)
+    };
+    assert_eq!(open_in("com.apple.Terminal"), Err(json!("code.no-app")));
+    assert_eq!(open_in("com.apple.Preview"), Ok(Value::Null));
+    let opened = fs::read_to_string(data.path().join("opened-in-app")).unwrap();
+    let place = chosen.join("Plan.pdf");
+    assert_eq!(opened, format!("com.apple.Preview {}:1", place.display()));
+
+    for command in ["read_linked_image", "look_at_linked_file"] {
+        for way in ["../secret.png", "/etc/passwd", ".git/a.png"] {
+            assert_eq!(
+                run(&window, command, file(way)),
+                Err(json!("arguments.invalid"))
+            );
+        }
+    }
+}

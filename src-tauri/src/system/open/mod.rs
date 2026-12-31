@@ -9,7 +9,7 @@ use std::ffi::OsStr;
 use std::io;
 use std::process::{Command, Stdio};
 
-pub use app::{Apps, InstalledApp};
+pub use app::{Apps, AppsOfFile, InstalledApp};
 pub use browser::Browser;
 pub use file::FileOpener;
 

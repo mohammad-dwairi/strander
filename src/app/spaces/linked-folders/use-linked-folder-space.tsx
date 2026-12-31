@@ -2,20 +2,13 @@ import { useState } from 'react'
 
 import { StripeSwitch } from '@app/shell'
 import type { Tab } from '@app/tabs'
-import { FileMenu, FileState } from '@features/code'
-import { FolderPanel, LinkedFilePage } from '@features/linked-folders'
+import { FolderPanel } from '@features/linked-folders'
 import { type CodeFiles, codeTitle, FileIcon, nameOf } from '@records/codebase'
-import {
-  entryAt,
-  fileIdOf,
-  folderTabAt,
-  folderTabId,
-  linkedName,
-  treePathOf,
-  useLinkedFolders
-} from '@records/linked-folder'
+import { entryAt, folderTabAt, folderTabId, linkedName, treePathOf, useLinkedFolders } from '@records/linked-folder'
 import { type Asked, FolderDialogs } from './folder-dialogs'
 import { type EntriesOptions, useEntries } from './use-entries'
+import { useOpening } from './use-opening'
+import { type FileView, viewOfFile } from './view-of-file'
 
 export interface LinkedFolderSpaceProps extends Pick<EntriesOptions, 'onGone' | 'onMoved'> {
   readonly workspaceId: string
@@ -53,6 +46,7 @@ export const useLinkedFolderSpace = ({
   const linked = folders.data ?? []
   const place = projectId ? { workspaceId, projectId } : undefined
   const entries = useEntries({ place, linked, files, onGone, onMoved })
+  const opening = useOpening(place)
   const [asked, setAsked] = useState<Asked>()
 
   /** The file of a tab, with its folder, once that is known. */
@@ -76,8 +70,11 @@ export const useLinkedFolderSpace = ({
           linked={folders.data}
           error={folders.error}
           onRetry={() => void folders.refetch()}
-          problem={entries.problem}
-          onDismiss={entries.dismiss}
+          problem={entries.problem ?? opening.problemIn('panel')}
+          onDismiss={() => {
+            entries.dismiss()
+            opening.dismiss()
+          }}
           openPath={open && treePathOf(open)}
           onOpen={(path) => onOpen(folderTabId(entryAt(path)))}
           newEntry={entries.newEntry}
@@ -86,6 +83,7 @@ export const useLinkedFolderSpace = ({
           onOpenFolders={entries.changeFolders}
           onLink={() => setAsked({ for: 'link' })}
           on={{
+            onOpenIn: (path, app) => opening.open(entryAt(path), app, 'panel'),
             onCreate: (at) => setAsked({ for: 'new', at }),
             onRename: (target) => setAsked({ for: 'name', target }),
             onDelete: (targets) => setAsked({ for: 'delete', targets }),
@@ -145,31 +143,11 @@ export const useLinkedFolderSpace = ({
     },
 
     /** What the window shows of the tab with that id. Nothing of it is there for a tab of anything else. */
-    viewOf: (id?: string) => {
+    viewOf: (id?: string): FileView => {
       const file = fileOf(id)
-      if (!file || !place) {
-        return { isOpen: false }
-      }
-      const { folder, path } = file
-      const fileId = fileIdOf(file)
-      const openIn = (app: string) => onOpenIn(fileId, app)
-      return {
-        isOpen: true,
-        /** The id that it has among the files that are open. */
-        fileId,
-        /** Where it is, from its linked folder. */
-        path: { of: linkedName(folder), path },
-        way: [linkedName(folder), ...path.split('/')],
-        page: (
-          <LinkedFilePage key={id} folder={{ ...place, id: folder.id }} path={path} files={files} onOpenIn={openIn} />
-        ),
-        actions: (
-          <>
-            <FileState id={fileId} files={files} />
-            <FileMenu onOpenIn={openIn} />
-          </>
-        )
-      }
+      return file && place && id
+        ? viewOfFile({ id, file, place, files, opening, onOpenIn, onMoved })
+        : { isOpen: false }
     }
   }
 }

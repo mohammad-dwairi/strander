@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { $, browser, expect } from '@wdio/globals'
 import { v7 as newId } from 'uuid'
 
@@ -80,6 +80,25 @@ describe('linked folders in the built app', () => {
     await expect(row('strander-e2e-codebase')).toBeDisplayed()
     await expect(row('Contracts')).toBeDisplayed()
     await expect(row('notes.txt')).toBeDisplayed()
+  })
+
+  it('should draw an image without an exception in the content policy, and open another file in its app', async () => {
+    copyFileSync('src-tauri/icons/128x128.png', `${FOLDER}/logo.png`)
+    writeFileSync(`${FOLDER}/contract.pdf`, Buffer.from([0x25, 0x50, 0x44, 0x46, 0, 0xff]))
+    await row('logo.png').click()
+    const image = $("main canvas[aria-label='logo.png']")
+    await image.waitForDisplayed()
+    // The mark in the middle of the icon is there, so it was really read.
+    const isDrawn = (canvas: HTMLElement) =>
+      (canvas as HTMLCanvasElement).getContext('2d')!.getImageData(64, 64, 1, 1).data[3] > 0
+    await browser.waitUntil(async () => browser.execute(isDrawn, (await image.getElement()) as unknown as HTMLElement))
+    await expect($("[aria-label='Path of the file']")).toHaveText(expect.stringContaining('128 × 128'))
+
+    await row('contract.pdf').click()
+    await $('main article').$('button*=Open in Example Editor').click()
+    await expect($('main').$('.//*[contains(text(), "did not open")]')).not.toBeExisting()
+    rmSync(`${FOLDER}/logo.png`)
+    rmSync(`${FOLDER}/contract.pdf`)
   })
 
   it('should open a text file and save what is written in it', async () => {

@@ -13,11 +13,11 @@ use strander_core::records::Records;
 use strander_core::terminals::Terminals;
 use strander_lib::notifications::{Drawn, NotificationStanding, Notifications};
 use strander_lib::system::dialogs::{Files, FolderChoice};
-use strander_lib::system::open::{Apps, Browser, FileOpener, InstalledApp};
+use strander_lib::system::open::{Apps, AppsOfFile, Browser, FileOpener, InstalledApp};
 use strander_lib::system::trash::Trash;
 use strander_lib::updates::{Release, Updates};
 use strander_lib::window;
-use tauri::ipc::{CallbackFn, InvokeBody};
+use tauri::ipc::{CallbackFn, InvokeBody, InvokeResponseBody};
 use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
 use tauri::webview::InvokeRequest;
 use tauri::{App, Manager, WebviewWindow};
@@ -103,6 +103,10 @@ fn apps_in(folder: &Path) -> Apps {
                 app("com.apple.Terminal", "Terminal"),
                 app("dev.zed.Zed", "Zed"),
             ]
+        },
+        move |_| AppsOfFile {
+            own: Some(app("com.apple.Preview", "Preview")),
+            all: vec![app("com.apple.Terminal", "Terminal")],
         },
         move |id, file, line| {
             fs::write(&opened, format!("{id} {}:{line}", file.display())).map(|()| true)
@@ -200,7 +204,10 @@ pub fn call(
         headers: Default::default(),
         invoke_key: INVOKE_KEY.into(),
     };
-    get_ipc_response(window, request).map(|reply| reply.deserialize().expect("the reply is JSON"))
+    get_ipc_response(window, request).map(|reply| match reply {
+        InvokeResponseBody::Raw(bytes) => bytes.into(),
+        reply => reply.deserialize().expect("the reply is JSON"),
+    })
 }
 
 /// Whether Tauri refused the call because no capability of the window grants it.

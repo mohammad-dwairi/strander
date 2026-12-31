@@ -10,7 +10,7 @@ use wry::WebViewBuilder;
 
 use crate::notifications::{Drawn, NotificationStanding, Notifications};
 use crate::system::dialogs::{Files, FolderChoice, Wanted};
-use crate::system::open::{Apps, Browser, FileOpener, InstalledApp};
+use crate::system::open::{Apps, AppsOfFile, Browser, FileOpener, InstalledApp};
 use crate::system::trash::Trash;
 use crate::updates::Updates;
 
@@ -74,7 +74,14 @@ fn apps() -> Apps {
         name: "Example Editor".to_owned(),
     };
     Apps::new(
-        move || vec![editor.clone()],
+        {
+            let editor = editor.clone();
+            move || vec![editor.clone()]
+        },
+        move |_| AppsOfFile {
+            own: Some(editor.clone()),
+            all: Vec::new(),
+        },
         |_, file, _| Ok(file.is_file()),
     )
 }

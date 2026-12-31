@@ -1,11 +1,11 @@
-//! What a file is, by its own bytes: what GitHub or its name says of it does not count.
+//! What a file is, by its own bytes: what its name says of it, or GitHub, does not count.
 
 /// The most pixels of an image that is shown. A small file can be one of any size, and each pixel takes four bytes once drawn.
 const MOST_PIXELS: u64 = 50_000_000;
 
 /// Whether `bytes` are an image that is shown: a PNG, a JPEG, a GIF or a WebP, of a size that can be drawn. An SVG is
 /// none, because it is a page of its own.
-pub(super) fn is_shown(bytes: &[u8]) -> bool {
+pub(in crate::code) fn is_shown(bytes: &[u8]) -> bool {
     let size = png(bytes)
         .or_else(|| gif(bytes))
         .or_else(|| webp(bytes))
