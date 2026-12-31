@@ -30,12 +30,15 @@ describe('the notifications of the built app', () => {
 
   it('should tell of a reminder at its time, once, and leave it there', async function () {
     // It is told at the start of a minute.
-    this.timeout(180_000)
+    this.timeout(270_000)
+    const soon = () => new Date(Date.now() + 60_000 + 15_000)
+    // A time is one of today, so just before midnight the one that is meant would be over already.
+    await browser.waitUntil(() => soon().getDate() === new Date().getDate(), { timeout: 80_000, interval: 1000 })
     const line = $("input[placeholder='Write something down']")
     await line.setValue(text)
     await $('button=Remind me').click()
     await choose('Set a time…')
-    const inTwo = new Date(Date.now() + 60_000 + 15_000)
+    const inTwo = soon()
     const time = [inTwo.getHours(), inTwo.getMinutes()].map((part) => String(part).padStart(2, '0')).join(':')
     await $('[role=dialog] input').setValue(time)
     await picture('reminder-time')
