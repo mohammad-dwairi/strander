@@ -8,7 +8,7 @@ beforeEach(() => localStorage.clear())
 
 const layout = (id: string, isHome = false) => renderHook(() => usePageLayout(id, isHome)).result.current
 
-const HOME = [['reminders', 'workspaces'], ['continue'], ['activity', 'pins'], ['projects']]
+const HOME = [['begin'], ['reminders', 'workspaces'], ['continue'], ['activity', 'pins'], ['projects']]
 
 const WORKSPACE = [['projects'], ['needs', 'continue'], ['finished', 'sprints'], ['activity', 'pins']]
 
@@ -25,7 +25,7 @@ it('should keep the rows and what is off for each workspace alone', () => {
     rows: [['pins', 'projects'], ['continue'], ['finished', 'sprints'], ['activity']],
     off: ['needs']
   })
-  expect(layout('home', true)).toEqual({ rows: HOME.slice(0, 3), off: ['projects'] })
+  expect(layout('home', true)).toEqual({ rows: HOME.slice(0, 4), off: ['projects'] })
   expect(layout('other')).toEqual({ rows: WORKSPACE, off: [] })
 })
 
@@ -45,7 +45,7 @@ it('should keep what always stays on Home, and what no row has at the end', () =
   localStorage.setItem('page-rows', '{"home":[["activity","activity","gone",3],["pins"],"projects",["activity"]]}')
 
   expect(layout('home', true)).toEqual({
-    rows: [['activity'], ['reminders', 'workspaces'], ['continue'], ['projects']],
+    rows: [['activity'], ['begin'], ['reminders', 'workspaces'], ['continue'], ['projects']],
     off: ['pins']
   })
 })

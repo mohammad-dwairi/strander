@@ -1,5 +1,6 @@
 /** Everything that a person can arrange on the page of a workspace, and what it is called there. */
 export const partNames = {
+  begin: 'Begin with',
   reminders: 'Reminders',
   workspaces: 'Workspaces',
   projects: 'Projects',
@@ -15,6 +16,7 @@ export type PartId = keyof typeof partNames
 
 /** What comes to each of them, for who has nothing of it yet. */
 export const partWords: Readonly<Record<PartId, string>> = {
+  begin: 'What to do first, one press each.',
   reminders: 'What you have to think of today, and later.',
   workspaces: 'Your workspaces, and what waits in each.',
   projects: 'Your projects, and how far each of them is.',
@@ -43,7 +45,13 @@ export const MOST_IN_ROW = 3
 /** What Home is for. It can be moved there and not taken away. */
 export const alwaysStays = (id: PartId): boolean => id === 'reminders' || id === 'workspaces'
 
-const ofHome: readonly Row[] = [['reminders', 'workspaces'], ['continue'], ['activity', 'pins'], ['projects']]
+const ofHome: readonly Row[] = [
+  ['begin'],
+  ['reminders', 'workspaces'],
+  ['continue'],
+  ['activity', 'pins'],
+  ['projects']
+]
 
 const ofWorkspace: readonly Row[] = [['projects'], ['needs', 'continue'], ['finished', 'sprints'], ['activity', 'pins']]
 

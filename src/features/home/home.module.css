@@ -39,11 +39,6 @@
   line-height: 20px;
 }
 
-.begin {
-  margin-bottom: 32px;
-}
-
-.begin > h2,
 .later > h2 {
   margin-bottom: 9px;
   color: var(--text-strong);

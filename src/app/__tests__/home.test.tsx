@@ -380,7 +380,7 @@ describe('Home', () => {
     await show()
 
     expect(main().getByRole('heading', { level: 1 }).textContent).toBe('Wednesday, 13 January')
-    expect(main().getByText(/Only you see Home/)).toBeTruthy()
+    expect(await main().findByText(/Only you see Home/)).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Tabs' })).toBeNull()
     expect(within(activity()!).getByText('Nothing was changed yet')).toBeTruthy()
     await expectAccessible()
