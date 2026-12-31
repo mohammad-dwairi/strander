@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.8.0](https://github.com/mohammad-dwairi/strander/compare/v0.7.0...v0.8.0) (2026-12-31)
+
+
+### Features
+
+* link the normal folders of a Mac to a project ([#194](https://github.com/mohammad-dwairi/strander/issues/194)) ([8161007](https://github.com/mohammad-dwairi/strander/commit/816100736b890e535da80d32e106bc9480107015))
+* link to the files of linked folders in documents and show their images ([#208](https://github.com/mohammad-dwairi/strander/issues/208)) ([ab76206](https://github.com/mohammad-dwairi/strander/commit/ab76206f517a66ac1a03e0b9c81266a1e3dde2dd))
+* show the images of linked folders and open any file in its app ([#195](https://github.com/mohammad-dwairi/strander/issues/195)) ([081a220](https://github.com/mohammad-dwairi/strander/commit/081a220bce5eecc668464ceef14fb33cbc75b26a))
+
+
+### Bug Fixes
+
+* close the tab of a deleted item on both sides of a split page ([#204](https://github.com/mohammad-dwairi/strander/issues/204)) ([3dcd711](https://github.com/mohammad-dwairi/strander/commit/3dcd711f068d13041a1a39c61906e634594627e9))
+* close the tab of what was deleted elsewhere ([#210](https://github.com/mohammad-dwairi/strander/issues/210)) ([3d116b0](https://github.com/mohammad-dwairi/strander/commit/3d116b017d2ac84ccf99c7c6dc50cba3ee7ee518))
+* keep diagrams, charts and long lines from holding the window ([#196](https://github.com/mohammad-dwairi/strander/issues/196)) ([17ba695](https://github.com/mohammad-dwairi/strander/commit/17ba69568a66b4564ba9d91ad0bb0aa584a9f8bf))
+* keep the formats, the numbers and the blank lines of a document ([#202](https://github.com/mohammad-dwairi/strander/issues/202)) ([657a86e](https://github.com/mohammad-dwairi/strander/commit/657a86e6b8517802107fc6dab8c41aa7560a252f))
+* keep what an app changed on a canvas while the person drags ([#201](https://github.com/mohammad-dwairi/strander/issues/201)) ([c66cec7](https://github.com/mohammad-dwairi/strander/commit/c66cec7186197c9f0e40fa96a83a3ee9a99d80f6))
+* lose no comment and no change from elsewhere in trackers ([#203](https://github.com/mohammad-dwairi/strander/issues/203)) ([1fcdc97](https://github.com/mohammad-dwairi/strander/commit/1fcdc976740f13ff399defd613b2d48ff64d8a8b))
+* lose nothing that is written while a review is sent or a sprint ends ([#198](https://github.com/mohammad-dwairi/strander/issues/198)) ([98d3fc8](https://github.com/mohammad-dwairi/strander/commit/98d3fc8c4300aaee5bfa89790022bd4de3bb1acf))
+* move files only between the linked folders of one project ([#206](https://github.com/mohammad-dwairi/strander/issues/206)) ([40d8812](https://github.com/mohammad-dwairi/strander/commit/40d8812d72ae1b728ec10a33ed08b4d95b85798f))
+* refuse a repository that points Git at another folder ([#207](https://github.com/mohammad-dwairi/strander/issues/207)) ([57a775e](https://github.com/mohammad-dwairi/strander/commit/57a775e20e8a31c66785c3e9717c92958704f150))
+* save nothing when an AI app is told that its change failed ([#199](https://github.com/mohammad-dwairi/strander/issues/199)) ([2e741bb](https://github.com/mohammad-dwairi/strander/commit/2e741bb29340cc1db1f8820ec8ed9814f70405e0))
+* start no filter of a repository while Git only reads ([#197](https://github.com/mohammad-dwairi/strander/issues/197)) ([6b187dd](https://github.com/mohammad-dwairi/strander/commit/6b187dd214758989f9e1adb49f1f9199386d36f0))
+* start no page of HTML that was stopped, and tell windows only what changed ([#200](https://github.com/mohammad-dwairi/strander/issues/200)) ([cd1bab7](https://github.com/mohammad-dwairi/strander/commit/cd1bab7e8b165e7975dcb75510250c705aa953ad))
+* turn to the new day at midnight, and not up to a minute later ([#192](https://github.com/mohammad-dwairi/strander/issues/192)) ([0c17745](https://github.com/mohammad-dwairi/strander/commit/0c177456ae4eb3c996834ee31ba4554d50ac7617))
+
+
+### Code Refactoring
+
+* draw panels, tree rows, tabs and find fields in one place each ([#205](https://github.com/mohammad-dwairi/strander/issues/205)) ([867513c](https://github.com/mohammad-dwairi/strander/commit/867513cfd7ee8a07d64a03b71c727622d875a38f))
+* remove the code for Windows ([#209](https://github.com/mohammad-dwairi/strander/issues/209)) ([6626ead](https://github.com/mohammad-dwairi/strander/commit/6626ead4f67077f31c727a549b5df2bec8ac1f43))
+
+
+### Documentation
+
+* update README to remove version check details ([#191](https://github.com/mohammad-dwairi/strander/issues/191)) ([d7a1de8](https://github.com/mohammad-dwairi/strander/commit/d7a1de82915f7f708c1f9a00ff1c7763264cb317))
+
 ## [0.7.0](https://github.com/mohammad-dwairi/strander/compare/v0.6.0...v0.7.0) (2026-12-30)
 
 
