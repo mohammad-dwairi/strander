@@ -1,9 +1,9 @@
-import { type FC, type KeyboardEvent, useState } from 'react'
+import { type FC, useState } from 'react'
 import { type Key, ListLayout, Tree, Virtualizer } from 'react-aria-components'
 
-import { ROW_HEIGHT, rowOf, treeStyles } from '@components/lists'
+import { ROW_HEIGHT, treeStyles } from '@components/lists'
 import styles from './files.module.css'
-import { filesIn, foldersIn, type TreeRow } from './tree'
+import { foldersIn, type TreeRow } from './tree'
 import { TreeRowView } from './tree-row-view'
 import type { ViewedFiles } from './viewed-files'
 
@@ -23,18 +23,8 @@ export const FileTree: FC<FileTreeProps> = ({ label, rows, path, onPath, viewed 
   const isFolder = (key: Key) => String(key).endsWith('/')
   const toggle = (id: string) =>
     setClosed((closed) => (closed.has(id) ? without(closed, id) : new Set([...closed, id])))
-  const onKey = (event: KeyboardEvent) => {
-    const row = event.key === ' ' && (event.target as HTMLElement).role === 'row' ? rowOf(event.target) : undefined
-    const file = row && filesIn(rows).find(({ path }) => path === row.id)
-    if (file && viewed) {
-      viewed.onMark(file, viewed.of(file.path) !== 'viewed')
-      event.preventDefault()
-      event.stopPropagation()
-    }
-  }
   return (
-    // The space bar marks the file of a row, as it chooses one for a commit.
-    <div className={styles.rows} onKeyDownCapture={onKey}>
+    <div className={styles.rows}>
       <Virtualizer layout={ListLayout} layoutOptions={{ rowSize: ROW_HEIGHT }}>
         <Tree
           aria-label={label}

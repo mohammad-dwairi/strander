@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import { TreeItem, TreeItemContent } from 'react-aria-components'
 
-import { Check } from '@components/controls'
+import { Icon } from '@components/controls'
 import { Chevron, treeStyles } from '@components/lists'
 import { gitStyles } from '@features/git'
 import { FileIcon, nameOf } from '@records/codebase'
@@ -54,11 +54,14 @@ export const TreeRowView: FC<TreeRowViewProps> = ({ row: { id, title, file, rows
           {/* Most are only modified, and the colour of the name says it too. */}
           {file.kind !== 'modified' && <span className={gitStyles.kind}>{changeWords[file.kind]}</span>}
           {viewed && (
-            <Check
-              label={`Viewed ${id}`}
-              isSelected={mark === 'viewed'}
-              onChange={(isViewed) => viewed.onMark(file, isViewed)}
-            />
+            <span
+              role="img"
+              aria-label={mark === 'viewed' ? 'Viewed' : 'Not viewed'}
+              data-viewed={mark === 'viewed' || undefined}
+              className={styles.state}
+            >
+              <Icon name={mark === 'viewed' ? 'check' : 'circle'} />
+            </span>
           )}
         </span>
       </TreeItemContent>

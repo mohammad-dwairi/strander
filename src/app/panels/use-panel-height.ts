@@ -1,4 +1,4 @@
-import { useKeptSize } from './panel-widths'
+import { useKeptSize } from '@components/controls'
 
 /** The same for the height of a panel at the bottom. */
 const LOWEST = 120

@@ -1,4 +1,4 @@
-import { useKeptSize } from './panel-widths'
+import { useKeptSize } from '@components/controls'
 
 export const HALF = 0.5
 

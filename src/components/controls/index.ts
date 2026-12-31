@@ -11,7 +11,7 @@ export { Hint, PointedWords } from './hint'
 export { Icon, type IconName, LargeIcon, type LargeIconName } from './icon'
 export { ContextMenu, Menu, MenuItem, MenuLine, MenuSection, MoreMenu, Submenu } from './menu'
 export { default as menuStyles } from './menu/menu.module.css'
-export { ResizeHandle, type ResizeHandleProps } from './resize-handle'
+export { ResizeHandle, type ResizeHandleProps, useKeptSize } from './resize-handle'
 export { default as resizeStyles } from './resize-handle/resize-handle.module.css'
 export { Switch } from './switch'
 export {
