@@ -1,6 +1,7 @@
 export { Banner, type BannerProps } from './banner'
 export { Button, Buttons, dropRepeatedClick, IconButton } from './button'
 export { Choices, type ChoicesProps } from './choices'
+export { CopyButton } from './copy-button'
 export { DayCalendar, DayMenu } from './day-menu'
 export { afterFocusReturns, Dialog, type DialogProps } from './dialog'
 export { default as dialogStyles } from './dialog/dialog.module.css'

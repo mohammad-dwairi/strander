@@ -1,7 +1,6 @@
-import { type FC, useRef, useState } from 'react'
+import { type FC, useRef } from 'react'
 
-import { copyText } from '@components/clipboard'
-import { IconButton } from '@components/controls'
+import { CopyButton } from '@components/controls'
 import styles from './panel.module.css'
 
 interface CopyBoxProps {
@@ -15,7 +14,6 @@ interface CopyBoxProps {
 /** Words to paste somewhere else. */
 export const CopyBox: FC<CopyBoxProps> = ({ label, text, isCode = false, onCopied }) => {
   const shown = useRef<HTMLElement>(null)
-  const [isCopied, setCopied] = useState(false)
   return (
     <div data-code={isCode || undefined} className={styles.box}>
       {isCode ? (
@@ -27,16 +25,7 @@ export const CopyBox: FC<CopyBoxProps> = ({ label, text, isCode = false, onCopie
           {text}
         </span>
       )}
-      <IconButton
-        icon={isCopied ? 'check' : 'copy'}
-        label={isCopied ? 'Copied' : label}
-        onPress={() => {
-          if (copyText(text, shown.current!)) {
-            setCopied(true)
-            onCopied?.()
-          }
-        }}
-      />
+      <CopyButton label={label} text={text} shown={shown} onCopied={onCopied} />
     </div>
   )
 }

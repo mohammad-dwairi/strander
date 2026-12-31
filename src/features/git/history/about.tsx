@@ -1,7 +1,6 @@
-import { type FC, useRef, useState } from 'react'
+import { type FC, useRef } from 'react'
 
-import { copyText } from '@components/clipboard'
-import { IconButton } from '@components/controls'
+import { CopyButton } from '@components/controls'
 import type { CommitRead } from '@ipc/types/commit-read'
 import { shortHash } from '@records/git'
 import { exactMoment, sentenceMoment } from '@records/words'
@@ -14,7 +13,6 @@ interface AboutProps {
 
 export const About: FC<AboutProps> = ({ read: { commit, message }, now }) => {
   const hash = useRef<HTMLElement>(null)
-  const [isCopied, setCopied] = useState(false)
   const end = message.indexOf('\n')
   const subject = end < 0 ? message : message.slice(0, end)
   const rest = end < 0 ? '' : message.slice(end).trim()
@@ -33,11 +31,7 @@ export const About: FC<AboutProps> = ({ read: { commit, message }, now }) => {
           ,
         </span>
         <code ref={hash}>{shortHash(commit.id)}</code>
-        <IconButton
-          icon={isCopied ? 'check' : 'copy'}
-          label={isCopied ? 'Copied' : 'Copy hash'}
-          onPress={() => setCopied(copyText(commit.id, hash.current!))}
-        />
+        <CopyButton label="Copy hash" text={commit.id} shown={hash} />
       </p>
     </div>
   )
