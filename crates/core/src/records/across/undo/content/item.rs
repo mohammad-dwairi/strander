@@ -6,7 +6,7 @@ use crate::records::across::undo::Undoing;
 use crate::records::across::undo::check::check_creation;
 use crate::records::across::undo::parts::{changed_parts, item_details, parts_of_item};
 use crate::records::content::{folder, item, order};
-use crate::records::database::changes::{Action, Record, read};
+use crate::records::database::changes::{Action, Record, read, value};
 
 pub(in crate::records::across::undo) fn undo(undoing: &Undoing<'_>) -> Result<(), RecordError> {
     let at = undoing.at;
@@ -22,7 +22,7 @@ pub(in crate::records::across::undo) fn undo(undoing: &Undoing<'_>) -> Result<()
         (Action::Move, ..) => undo_move(undoing),
         (Action::Change, Some(before), Some(after)) => {
             let item = item::find(transaction, at, id)?.ok_or(RecordError::ItemNotFound)?;
-            let mut said = item::kept(&item)?;
+            let mut said = value(&item)?;
             let (now, was) = (parts_of_item(&said), parts_of_item(before));
             let after = parts_of_item(after);
             for part in changed_parts(&was, &after) {

@@ -88,26 +88,13 @@ impl<'t> Operation<'t> {
         before: &impl Serialize,
         after: &impl Serialize,
     ) -> Result<(), RecordError> {
-        let last = self
-            .transaction
-            .prepare_cached(
-                "SELECT operations.id, began_at, before FROM changes
-                 JOIN operations ON operations.id = operation_id
-                 WHERE changes.number =
-                   (SELECT max(number) FROM changes WHERE record_id = ?1 AND record = ?2)
-                 AND action = ?3 AND actor = ?4 AND undoes IS NULL
-                 AND NOT EXISTS (SELECT 1 FROM changes other
-                   WHERE other.operation_id = operations.id AND other.number <> changes.number)",
-            )?
-            .query_row(
-                params![id, Word(record), Word(Action::Change), Actor::Person],
-                |row| Ok((row.get::<_, i64>(0)?, row.get(1)?, row.get(2)?)),
-            )
-            .optional()?;
+        let last = match self.joins {
+            true => self.last_save(record, id)?,
+            false => None,
+        };
         let mut before = value(before)?;
         // A clock that was set back makes a change of its own.
-        if self.joins
-            && let Some((last, Moment(began_at), Json(first))) = last
+        if let Some((last, Moment(began_at), Json(first))) = last
             && (Duration::ZERO..ONE_CHANGE).contains(&(self.at - began_at))
         {
             before = first;
@@ -125,6 +112,30 @@ impl<'t> Operation<'t> {
             Some(before),
             Some(value(after)?),
         )
+    }
+
+    /// The operation of the person that changed the record last, when it did nothing else, with the moment that it began at
+    /// and what was before it.
+    fn last_save(
+        &self,
+        record: Record,
+        id: Id,
+    ) -> rusqlite::Result<Option<(i64, Moment, Json<Value>)>> {
+        self.transaction
+            .prepare_cached(
+                "SELECT operations.id, began_at, before FROM changes
+                 JOIN operations ON operations.id = operation_id
+                 WHERE changes.number =
+                   (SELECT max(number) FROM changes WHERE record_id = ?1 AND record = ?2)
+                 AND action = ?3 AND actor = ?4 AND undoes IS NULL
+                 AND NOT EXISTS (SELECT 1 FROM changes other
+                   WHERE other.operation_id = operations.id AND other.number <> changes.number)",
+            )?
+            .query_row(
+                params![id, Word(record), Word(Action::Change), Actor::Person],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()
     }
 
     pub(in crate::records) fn moved(

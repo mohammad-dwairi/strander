@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 
 use rusqlite::{OptionalExtension, Row, Transaction, params};
-use serde_json::Value;
 use time::OffsetDateTime;
 
 use super::{Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecentItem};
@@ -150,7 +149,7 @@ impl Store {
             };
             insert(transaction, workspace, &item)?;
             at.begin(transaction, now)?
-                .created(Record::Item, id, &kept(&item)?)?;
+                .created(Record::Item, id, &item)?;
             Ok(item)
         })
     }
@@ -258,7 +257,7 @@ pub(in crate::records) fn save(
             Moment(after.updated_at)
         ],
     )?;
-    operation.changed(Record::Item, after.id, &kept(&before)?, &kept(&after)?)?;
+    operation.changed(Record::Item, after.id, &before, &after)?;
     Ok(after)
 }
 
@@ -280,16 +279,6 @@ pub(in crate::records) fn ids_of(
         .prepare_cached("SELECT id FROM items WHERE project_id = ?1")?
         .query_map([project], |row| row.get(0))?
         .collect()
-}
-
-/// What the record of changes says of an item. Its format is told by its content.
-pub(in crate::records) fn kept(item: &Item) -> Result<Value, RecordError> {
-    let mut item =
-        serde_json::to_value(item).map_err(|error| RecordError::Storage(error.to_string()))?;
-    if let Some(fields) = item.as_object_mut() {
-        fields.remove("format");
-    }
-    Ok(item)
 }
 
 pub(in crate::records) fn find(

@@ -15,7 +15,7 @@ pub use formats::{
     ItemNode, LineEnd, LineStyle, Look, Page, PageNode, Paper, Scratch, Screens, Shape, ShapeNode,
     Side, TextNode, Width,
 };
-pub(in crate::records) use store::{find, ids_of, item_at, kept, kind_of, put_item, remove, save};
+pub(in crate::records) use store::{find, ids_of, item_at, kind_of, put_item, remove, save};
 
 /// The most items a project has, and a workspace of its own, so that its contents stay quick to read and to draw.
 pub const MOST_ITEMS: usize = 500;
