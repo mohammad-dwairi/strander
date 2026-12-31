@@ -17,6 +17,9 @@ export const MOST = 500
 
 export const codebasesKey = (workspaceId: string, projectId: string) => ['codebases', workspaceId, projectId]
 
+/** Of the files in the folders of a codebase that were read, whichever these are. */
+export const foldersKey = (codebaseId: string) => ['code-folders', codebaseId]
+
 /** Puts what the core says of a codebase now in the place of what was read of it. */
 export const noteCodebase = (cache: QueryClient, { workspaceId, projectId }: CodebaseOfProject, changed: Codebase) =>
   cache.setQueryData<Codebase[]>(codebasesKey(workspaceId, projectId), (all) =>
