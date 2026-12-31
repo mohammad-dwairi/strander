@@ -241,26 +241,6 @@ pub(in crate::records) fn of_sprint(
         .collect()
 }
 
-pub(in crate::records::tracker) fn count_open(
-    transaction: &Transaction<'_>,
-    tracker: Id,
-) -> rusqlite::Result<u32> {
-    transaction
-        .prepare_cached(
-            "SELECT count(*) FROM tickets JOIN tracker_columns ON tracker_columns.id = column_id
-             WHERE tickets.tracker_id = ?1 AND meaning <> ?2 AND kind NOT IN (?3, ?4)",
-        )?
-        .query_row(
-            params![
-                tracker,
-                Word(ColumnMeaning::Done),
-                Word(TicketKind::Epic),
-                Word(TicketKind::Subtask)
-            ],
-            |row| row.get(0),
-        )
-}
-
 /// How many tickets there are, how many somebody works on and how many are done: of a sprint, or of the whole tracker.
 pub(in crate::records::tracker) fn count(
     transaction: &Transaction<'_>,

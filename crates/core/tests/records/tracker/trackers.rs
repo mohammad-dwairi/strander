@@ -462,8 +462,21 @@ async fn should_lose_nothing_when_sprints_are_turned_off_and_on() {
     turn(2, true).await.unwrap();
 
     let is = board(&records).await;
-    assert_eq!((is.sprints, is.tickets), (was.sprints, was.tickets));
+    assert_eq!((&is.sprints, &is.tickets), (&was.sprints, &was.tickets));
     assert_eq!(turn(2, false).await, Err(RecordError::TrackerChanged));
+
+    let sprint = start(&records, &is.sprints[0]).await.unwrap();
+    create(&records, 2, "task", json!([])).await;
+    let running = async || {
+        let all = records.list_trackers(id(WORKSPACE), id(PROJECT)).await;
+        let one = all.unwrap().remove(0);
+        (one.running, one.open, one.progress.tickets)
+    };
+    assert_eq!(running().await, (Some(sprint.clone()), 2, 1));
+    turn(3, false).await.unwrap();
+    assert_eq!(running().await, (None, 2, 2), "nobody sees the sprint now");
+    turn(4, true).await.unwrap();
+    assert_eq!(running().await, (Some(sprint), 2, 1));
 }
 
 #[tokio::test]

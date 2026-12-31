@@ -12,6 +12,6 @@ export type TrackerSummary = { tracker: Tracker,
  */
 open: number, 
 /**
- * The sprint that runs in it.
+ * The sprint that runs in it, or nothing while it uses no sprints.
  */
 running: Sprint | null, progress: TrackerProgress, };
