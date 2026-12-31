@@ -10,6 +10,7 @@ import {
   linesAt,
   type Live,
   noteOf,
+  noteOfAddress,
   noteOfRecord,
   noteOfWeb,
   recordAt,
@@ -107,7 +108,7 @@ const toldOf = ({ href, words }: LinkInText, files?: FileLinks, live?: Live) => 
       opens: { 'data-web': address, title: openWords(`${address} in your browser`) }
     }
   }
-  return { text: address && address !== words && address !== `${words}/` ? ` (${address})` : '' }
+  return { text: address ? noteOfAddress(words, address) : '' }
 }
 
 const addressOf = (text: string) => {
@@ -193,10 +194,9 @@ export const links = new Plugin<Links>({
   props: {
     decorations: (state) => linksKey.getState(state)?.shown,
     handleClick: (view, _, event) => {
-      const isPlain = event.button === 0 && !event.shiftKey
       const { file, line, record, web } =
         (event.target as Element).closest<HTMLElement>('[data-file], [data-record], [data-web]')?.dataset ?? {}
-      if (!isPlain || !(file || record || web)) {
+      if (event.button !== 0 || event.shiftKey || !(file || record || web)) {
         return false
       }
       if (file) {

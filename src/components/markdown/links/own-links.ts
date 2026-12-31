@@ -2,8 +2,8 @@ import type { ElementContent, Root } from 'hast'
 
 import { isOwn, type LivePart } from '@components/links'
 import { topsOf } from '../tops'
+import { wordsOf } from '../words-of'
 import { linkAlone } from './link-alone'
-import { wordsOf } from './words-of'
 
 /** A link of Strander in a text, with where it is written there. */
 export interface PlacedLink extends LivePart {
