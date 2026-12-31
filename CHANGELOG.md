@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.9.0](https://github.com/mohammad-dwairi/strander/compare/v0.8.1...v0.9.0) (2026-12-31)
+
+
+### Features
+
+* add tours of code that AI apps write and a person reads step by step ([#215](https://github.com/mohammad-dwairi/strander/issues/215)) ([ea22b9e](https://github.com/mohammad-dwairi/strander/commit/ea22b9ea6529bf33f5aa0cde793d026c447b1666))
+* keep what to begin with on Home until the person hides it ([#224](https://github.com/mohammad-dwairi/strander/issues/224)) ([cce1faa](https://github.com/mohammad-dwairi/strander/commit/cce1faacd284d8d82821dd59d68c4e593c2ed864))
+* lead through a pull request with a tour that an AI app writes ([#218](https://github.com/mohammad-dwairi/strander/issues/218)) ([4636e6d](https://github.com/mohammad-dwairi/strander/commit/4636e6de2e20914e949c21e781f93d7df51e66da))
+* open the links in a pull request's text in the browser, by a press ([#222](https://github.com/mohammad-dwairi/strander/issues/222)) ([e8ccdc2](https://github.com/mohammad-dwairi/strander/commit/e8ccdc246ffe23ec95402a0b362df7e69a0fbb5b))
+* open workspaces in the same window, and draw each kind on its card ([#220](https://github.com/mohammad-dwairi/strander/issues/220)) ([782744b](https://github.com/mohammad-dwairi/strander/commit/782744be6798e4d530eed958ed37cdecf00e4dab))
+* resize the changed files of a pull request, and show what is viewed by an icon ([#221](https://github.com/mohammad-dwairi/strander/issues/221)) ([69851ad](https://github.com/mohammad-dwairi/strander/commit/69851adbed404a6101968ddef93eba890ac06d8f))
+* show the files of a pull request in folders, mark them as viewed, and open its commits ([#217](https://github.com/mohammad-dwairi/strander/issues/217)) ([1985e5f](https://github.com/mohammad-dwairi/strander/commit/1985e5f201ff71b56bbcbe24a3930e4e608036be))
+* write a tour of code by hand ([#225](https://github.com/mohammad-dwairi/strander/issues/225)) ([9ee5111](https://github.com/mohammad-dwairi/strander/commit/9ee51112bb291b65c022a1d319afb0e703979318))
+
+
+### Bug Fixes
+
+* give a tour the keys once it is opened ([#223](https://github.com/mohammad-dwairi/strander/issues/223)) ([13810c1](https://github.com/mohammad-dwairi/strander/commit/13810c19c6d38e1f890dccdc60963983d586fefb))
+* tell AI apps nothing of a window that is closed ([#219](https://github.com/mohammad-dwairi/strander/issues/219)) ([90a9c16](https://github.com/mohammad-dwairi/strander/commit/90a9c16b2048923fcc75b014d63edbc54a6778c3))
+
 ## [0.8.1](https://github.com/mohammad-dwairi/strander/compare/v0.8.0...v0.8.1) (2026-12-31)
 
 
