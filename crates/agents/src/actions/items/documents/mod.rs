@@ -87,7 +87,7 @@ pub(in crate::actions) async fn create(
     takes: CreateDocument,
 ) -> Result<Done, Refusal> {
     let content = Content::Document(Document {
-        text: text("text", Some(&takes.text))?,
+        text: text("text", &takes.text)?,
         screens: takes.screens.map_or_else(Screens::default, Screens::from),
         look: Look::default(),
     });
@@ -112,7 +112,7 @@ pub(in crate::actions) async fn create_scratch(
     takes: CreateScratch,
 ) -> Result<Done, Refusal> {
     let place = places::personal(records).await?;
-    let text = text("text", Some(&takes.text))?;
+    let text = text("text", &takes.text)?;
     let title = match takes.title {
         Some(title) => title,
         None => {

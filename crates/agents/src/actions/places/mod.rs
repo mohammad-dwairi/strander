@@ -63,30 +63,44 @@ pub(super) async fn place(
     workspace: Option<&str>,
 ) -> Result<Place, Refusal> {
     match (project, workspace) {
-        (Some(text), None) => match records.whereabouts(id("project", text)?).await? {
-            Some(Whereabouts::Project { workspace, id }) => Ok(Place {
+        (Some(text), None) => {
+            let (workspace, id) = self::project(records, "project", text).await?;
+            Ok(Place {
                 workspace,
                 project: Some(id),
-            }),
-            _ => Err(Refusal::new(
-                "There is no project with this id that you may use. list_projects has them all. The id of a workspace goes into `workspace`.",
-            )),
-        },
-        (None, Some(text)) => {
-            let id = id("workspace", text)?;
-            let workspaces = records.list_workspaces().await?;
-            match workspaces.iter().any(|workspace| workspace.id == id) {
-                true => Ok(Place {
-                    workspace: id,
-                    project: None,
-                }),
-                false => Err(Refusal::new(
-                    "There is no workspace with this id that you may use. list_projects has them all. The id of a project goes into `project`.",
-                )),
-            }
+            })
         }
+        (None, Some(text)) => Ok(Place {
+            workspace: self::workspace(records, text).await?,
+            project: None,
+        }),
         _ => Err(Refusal::new(
             "Give either `project`, or `workspace` for what is in no project of it.",
+        )),
+    }
+}
+
+/// The project of the id in `field`, behind its workspace.
+pub(super) async fn project(
+    records: &Records,
+    field: &str,
+    text: &str,
+) -> Result<(Id, Id), Refusal> {
+    match records.whereabouts(id(field, text)?).await? {
+        Some(Whereabouts::Project { workspace, id }) => Ok((workspace, id)),
+        _ => Err(Refusal::new(
+            "There is no project with this id that you may use. list_projects has them all. The id of a workspace goes into `workspace`.",
+        )),
+    }
+}
+
+pub(super) async fn workspace(records: &Records, text: &str) -> Result<Id, Refusal> {
+    let id = id("workspace", text)?;
+    let workspaces = records.list_workspaces().await?;
+    match workspaces.iter().any(|workspace| workspace.id == id) {
+        true => Ok(id),
+        false => Err(Refusal::new(
+            "There is no workspace with this id that you may use. list_projects has them all. The id of a project goes into `project`.",
         )),
     }
 }

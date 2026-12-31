@@ -17,6 +17,24 @@ use crate::records::database::columns::{Moment, Word};
 use crate::records::tracker::ticket::TicketText;
 use crate::records::tracker::{board, sprint};
 
+/// Which changes are told: the first one of each operation about one record alone. Of the person it is what they wrote and not
+/// each choice.
+const TOLD: &str = "undoes IS NULL
+    AND (record IN ('item', 'ticket') AND action IN ('create', 'change') OR actor <> 'person')
+    AND NOT EXISTS (SELECT 1 FROM changes other WHERE other.operation_id = operations.id
+      AND other.number <> changes.number
+      AND (other.number < changes.number OR other.record_id IS NOT changes.record_id)
+      -- A tracker that begins with sprints has a first one, and a sprint that ends moves what is not done.
+      AND NOT (changes.record = 'tracker' AND other.record = 'sprint')
+      AND NOT (changes.record = 'sprint' AND other.record = 'ticket'))
+    -- What an app takes back is told by the change itself, but for what it had created, which is gone. Of several things
+    -- that it created at once, as a tracker with its first sprint, the first tells of all.
+    OR changes.action = 'delete' AND changes.record NOT IN ('link', 'reference', 'pullrequest', 'pin')
+    AND actor <> 'person' AND EXISTS (SELECT 1 FROM changes made
+      WHERE made.operation_id = undoes AND made.record = changes.record
+      AND made.record_id = changes.record_id AND made.action = 'create'
+      AND made.number = (SELECT min(number) FROM changes WHERE operation_id = undoes))";
+
 impl Store {
     pub(super) fn list_activity(
         &self,
@@ -26,27 +44,14 @@ impl Store {
         most: usize,
     ) -> Result<Vec<Activity>, RecordError> {
         self.read_place(workspace, project, |transaction, _| {
-            // The first change of each operation about one record alone. Of the person it is what they wrote and not each choice.
             let mut kept = transaction.prepare_cached(&format!(
                 "{SELECT} WHERE workspace_id = ?1 AND (?2 IS NULL OR project_id = ?2)
-                 AND (?3 IS NULL OR at >= ?3 AND at < ?4) AND (undoes IS NULL
-                 AND (record IN ('item', 'ticket') AND action IN ('create', 'change') OR actor <> 'person')
-                 AND NOT EXISTS (SELECT 1 FROM changes other WHERE other.operation_id = operations.id
-                   AND other.number <> changes.number
-                   AND (other.number < changes.number OR other.record_id IS NOT changes.record_id)
-                   -- A tracker that begins with sprints has a first one, and a sprint that ends moves what is not done.
-                   AND NOT (changes.record = 'tracker' AND other.record = 'sprint')
-                   AND NOT (changes.record = 'sprint' AND other.record = 'ticket'))
-                 -- What an app takes back is told by the change itself, but for what it had created, which is gone. Of several
-                 -- things that it created at once, as a tracker with its first sprint, the first tells of all.
-                 OR changes.action = 'delete' AND changes.record NOT IN ('link', 'reference', 'pullrequest', 'pin')
-                 AND actor <> 'person' AND EXISTS (SELECT 1 FROM changes made
-                   WHERE made.operation_id = undoes AND made.record = changes.record
-                   AND made.record_id = changes.record_id AND made.action = 'create'
-                   AND made.number = (SELECT min(number) FROM changes WHERE operation_id = undoes)))
+                 AND (?3 IS NULL OR at >= ?3 AND at < ?4) AND ({TOLD})
                  ORDER BY operation_id DESC"
             ))?;
-            let (from, until) = during.map(|Range { start, end }| (Moment(start), Moment(end))).unzip();
+            let (from, until) = during
+                .map(|Range { start, end }| (Moment(start), Moment(end)))
+                .unzip();
             let mut done = Vec::new();
             for kept in kept.query_map(params![workspace, project, from, until], kept_of)? {
                 if let Some(activity) = activity_of(transaction, kept?)? {
@@ -57,6 +62,24 @@ impl Store {
                 }
             }
             Ok(done)
+        })
+    }
+
+    pub(super) fn find_activity(&self, id: u32) -> Result<Option<(Id, Activity)>, RecordError> {
+        self.read(|transaction| {
+            let hidden = self.hidden(transaction)?;
+            let found = transaction
+                .prepare_cached(&format!(
+                    "{SELECT} WHERE operation_id = ?1 AND workspace_id IS NOT ?2 AND ({TOLD})"
+                ))?
+                .query_row(params![id, hidden], |row| {
+                    Ok((row.get("workspace_id")?, kept_of(row)?))
+                })
+                .optional()?;
+            let Some((workspace, kept)) = found else {
+                return Ok(None);
+            };
+            Ok(activity_of(transaction, kept)?.map(|activity| (workspace, activity)))
         })
     }
 

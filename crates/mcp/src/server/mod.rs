@@ -82,10 +82,7 @@ impl ServerHandler for Server {
         context: RequestContext<RoleServer>,
     ) -> Result<InitializeResult, ErrorData> {
         let mut result = self.negotiate_initialize(&request)?;
-        let app = App::new(
-            &request.client_info.name,
-            request.client_info.title.as_deref(),
-        );
+        let app = App::new(&request.client_info);
         context.peer.set_peer_info(request);
         result.instructions = Some(self.instructions(app).await);
         Ok(result)
@@ -96,10 +93,9 @@ impl ServerHandler for Server {
         &self,
         context: RequestContext<RoleServer>,
     ) -> Result<DiscoverResult, ErrorData> {
-        let app = (context.client_info()).map(|app| App::new(&app.name, app.title.as_deref()));
         let mut info = self.get_info();
-        if let Some(app) = app {
-            info.instructions = Some(self.instructions(app).await);
+        if let Some(app) = context.client_info() {
+            info.instructions = Some(self.instructions(App::new(&app)).await);
         }
         let versions = self.supported_protocol_versions().into_owned();
         Ok(DiscoverResult::from_server_info(versions, info))
@@ -131,9 +127,7 @@ impl ServerHandler for Server {
         request: CallToolRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
-        let app = context
-            .client_info()
-            .map(|app| App::new(&app.name, app.title.as_deref()));
+        let app = context.client_info().map(|app| App::new(&app));
         let arguments = request.arguments.unwrap_or_default();
         if request.name == skills::READ_GUIDE {
             return Ok(result_of(skills::guide(&arguments)).into());

@@ -2,13 +2,16 @@
 
 mod describing;
 
+use std::collections::HashSet;
+
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 use strander_board::{
     BoardBackground, BoardError, CanvasChanges, LineChange, NewLine, NewPart, PartChange,
 };
-use strander_core::records::{Canvas, CanvasNode, Content, Item, Records};
+use strander_core::foundation::values::Id;
+use strander_core::records::{Canvas, CanvasNode, Content, Item, RecordError, Records};
 use tokio::task;
 
 use super::saving;
@@ -148,7 +151,7 @@ async fn change_on(
     let item = records.read_item(at.workspace, at.project, at.id).await?;
     // The ids that are named are those of the revision that was read, so say that first.
     if item.revision != revision {
-        return Err(strander_core::records::RecordError::ItemChanged.into());
+        return Err(RecordError::ItemChanged.into());
     }
     let Item { mut details, .. } = item;
     let Content::Canvas(canvas) = details.content else {
@@ -172,9 +175,9 @@ async fn change_on(
     if let Some(title) = title {
         details.title = line("title", title)?;
     }
-    let before = canvas.clone();
+    let known = canvas.nodes.as_slice().iter().map(CanvasNode::id).collect();
     let canvas = changed(canvas, changes).await?;
-    let new = new_parts(&before, &canvas);
+    let new = new_parts(&known, &canvas);
     details.content = Content::Canvas(canvas);
     let mut done = saving::save(records, at, revision, details).await?;
     // With their ids, an app can go on without reading all of it again.
@@ -197,12 +200,10 @@ async fn changed(canvas: Canvas, changes: CanvasChanges) -> Result<Canvas, Refus
     }
 }
 
-fn new_parts(before: &Canvas, after: &Canvas) -> Value {
-    let is_new = |node: &&CanvasNode| {
-        let nodes = before.nodes.as_slice();
-        !nodes.iter().any(|old| old.id() == node.id())
-    };
-    let new = (after.nodes.as_slice().iter()).filter(is_new).map(|node| {
+fn new_parts(known: &HashSet<Id>, canvas: &Canvas) -> Value {
+    let nodes = canvas.nodes.as_slice().iter();
+    let new = nodes.filter(|node| !known.contains(&node.id()));
+    let new = new.map(|node| {
         let mut says = part(node);
         // What it says is known to whoever wrote it, and these are enough to tell one from another.
         says.retain(|field, _| ["id", "kind", "text"].contains(&field.as_str()));

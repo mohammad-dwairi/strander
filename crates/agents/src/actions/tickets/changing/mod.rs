@@ -2,18 +2,18 @@
 
 use schemars::JsonSchema;
 use serde::Deserialize;
-use strander_core::foundation::values::{Day, Id, Line, Whole};
+use strander_core::foundation::values::{Id, Line, List, Whole};
 use strander_core::records::{
-    Board, Priority, Records, TicketKind, TicketProperty, TicketSpot, TicketStart, TicketSummary,
-    TicketText,
+    Board, MOST_CRITERIA, Priority, RecordError, Records, TicketKind, TicketProperty, TicketSpot,
+    TicketStart, TicketSummary, TicketText,
 };
 
 use crate::actions::done::Done;
-use crate::actions::given::{line, text};
+use crate::actions::given::{day, line, text};
 use crate::actions::places::name_of;
 use crate::actions::refusal::Refusal;
 use crate::actions::trackers::column;
-use crate::actions::{given, places, tickets};
+use crate::actions::{places, tickets};
 use crate::open::OpenNow;
 
 /// What a ticket is.
@@ -179,11 +179,14 @@ pub(in crate::actions) async fn create(
     }
     // All of it is checked before anything is made.
     let title: Line<200> = line("title", &takes.title)?;
-    let description = text("description", takes.description.as_deref())?;
+    let description = text("description", &takes.description.unwrap_or_default())?;
     let criteria = takes.criteria.unwrap_or_default();
     let criteria: Vec<Line<500>> = (criteria.iter())
         .map(|one| line("criteria", one))
         .collect::<Result<_, _>>()?;
+    if criteria.len() > MOST_CRITERIA {
+        return Err(RecordError::TooManyCriteria.into());
+    }
     let properties = Given {
         kind: None,
         column: takes.column,
@@ -258,24 +261,32 @@ pub(in crate::actions) async fn change(
         ));
     }
 
-    if takes.title.is_some() || takes.description.is_some() {
+    let text = if takes.title.is_some() || takes.description.is_some() {
         let revision = takes.revision.ok_or_else(|| {
             Refusal::new("A new title or description needs the `revision` that you read last.")
         })?;
+        if ticket.summary.revision != revision {
+            return Err(RecordError::TicketChanged.into());
+        }
         let title = match &takes.title {
             Some(title) => line("title", title)?,
             None => ticket.summary.title.clone(),
         };
         let description = match &takes.description {
-            Some(description) => text("description", Some(description))?,
+            Some(description) => text("description", description)?,
             None => ticket.description.clone(),
         };
-        let text = TicketText { title, description };
-        ticket = records.change_ticket(at, id, revision, text).await?;
-    }
+        Some((revision, TicketText { title, description }))
+    } else {
+        None
+    };
     if !properties.is_empty() || before.is_some() || to_end {
         let spot = (before.is_some() || to_end).then_some(TicketSpot { before_id: before });
         ticket = records.arrange_ticket(at, id, properties, spot).await?;
+    }
+    // The text goes last, because the core can still refuse what goes before it, and nothing is to be saved then.
+    if let Some((revision, text)) = text {
+        ticket = records.change_ticket(at, id, revision, text).await?;
     }
     Ok(tickets::saved(at, &board.tracker, &ticket))
 }
@@ -317,16 +328,15 @@ impl Given {
         }
         if let Some(labels) = &self.labels {
             let labels = labels.iter().map(|label| line("labels", label));
-            let labels = given::list("labels", labels.collect::<Result<_, _>>()?)?;
-            all.push(TicketProperty::Labels(labels));
+            let labels = List::try_from(labels.collect::<Result<Vec<_>, _>>()?);
+            all.push(TicketProperty::Labels(Refusal::of("labels", labels)?));
         }
         if let Some(points) = self.points {
             let points = Refusal::of("points", Whole::new(points))?;
             all.push(TicketProperty::Points(Some(points)));
         }
         if let Some(due) = &self.due {
-            let day = Day::parse(due).ok_or("it is no day such as 2027-01-11");
-            all.push(TicketProperty::Due(Some(Refusal::of("due", day)?)));
+            all.push(TicketProperty::Due(Some(day("due", due)?)));
         }
         Ok(all)
     }

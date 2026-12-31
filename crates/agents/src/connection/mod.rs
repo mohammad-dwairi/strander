@@ -214,11 +214,11 @@ impl Connection {
         }
     }
 
-    fn with_session(&self, caller: &Caller, change: impl FnOnce(&mut Session)) {
+    /// What `does` gives, or nothing when the session is gone.
+    fn with_session<T>(&self, caller: &Caller, does: impl FnOnce(&mut Session) -> T) -> Option<T> {
         let mut state = self.apps.state();
-        if let Some(session) = (state.sessions.iter_mut()).find(|one| one.agent.id == caller.id) {
-            change(session);
-        }
+        let mut sessions = state.sessions.iter_mut();
+        sessions.find(|one| one.agent.id == caller.id).map(does)
     }
 }
 

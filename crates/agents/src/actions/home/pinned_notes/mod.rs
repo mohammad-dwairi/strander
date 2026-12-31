@@ -59,7 +59,7 @@ pub(in crate::actions) async fn post(records: &Records, takes: PinNote) -> Resul
     .await?;
     let details = PinnedNoteDetails {
         title: line("title", &takes.title)?,
-        text: text("text", takes.text.as_deref())?,
+        text: text("text", &takes.text.unwrap_or_default())?,
     };
     let note = records
         .create_pinned_note(at.workspace, at.project, Id::new(), details)
@@ -87,7 +87,7 @@ pub(in crate::actions) async fn change(
         details.title = line("title", title)?;
     }
     if let Some(given) = &takes.text {
-        details.text = text("text", Some(given))?;
+        details.text = text("text", given)?;
     }
     let note = records
         .change_pinned_note(at.workspace, at.project, id, takes.revision, details)

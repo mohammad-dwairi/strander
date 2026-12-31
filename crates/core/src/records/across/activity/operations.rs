@@ -40,6 +40,16 @@ impl Records {
             .await
     }
 
+    /// The one with this id as the list has it, and the workspace it was done in. Of Personal nothing is told to whoever may not
+    /// use it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the records cannot be read.
+    pub async fn find_activity(&self, id: u32) -> Result<Option<(Id, Activity)>, RecordError> {
+        self.on_disk(move |store| store.find_activity(id)).await
+    }
+
     /// What was written before and after the change `id`, or nothing when it changed no text.
     ///
     /// # Errors

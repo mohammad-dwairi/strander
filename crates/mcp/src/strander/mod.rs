@@ -87,15 +87,18 @@ impl Strander {
         app: &App,
         says: impl FnOnce(u64) -> FromHelper,
     ) -> Result<line::Asked, String> {
-        let mut line = self.line.lock().await;
+        let mut kept = self.line.lock().await;
         // One that Strander ended is only noticed once something is asked of it.
-        if line.as_ref().is_none_or(line::Line::is_over) {
-            let new = line::Line::open(&self.socket, app).await;
-            *line = Some(new.map_err(|_| NOT_OPEN.to_owned())?);
+        if kept.as_ref().is_some_and(line::Line::is_over) {
+            *kept = None;
         }
-        match line.as_ref() {
-            Some(line) => Ok(line.ask(says)),
-            None => Err(NOT_OPEN.to_owned()),
-        }
+        let line = match &mut *kept {
+            Some(line) => line,
+            None => {
+                let new = line::Line::open(&self.socket, app).await;
+                kept.insert(new.map_err(|_| NOT_OPEN.to_owned())?)
+            }
+        };
+        Ok(line.ask(says))
     }
 }

@@ -10,6 +10,8 @@ use strander_core::foundation::values::Id;
 use strander_core::records::AppName;
 use ts_rs::TS;
 
+use crate::access::is_of;
+
 /// A ticket that an agent has.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -21,6 +23,9 @@ pub struct Claim {
     #[ts(type = "string")]
     pub app: AppName,
 }
+
+/// Who has which ticket.
+pub(crate) type Holders = HashMap<Id, AppName>;
 
 /// Who has what, by the id of the ticket.
 #[derive(Debug, Default)]
@@ -63,6 +68,11 @@ impl Claims {
         self.0.retain(|_, held| held.connection != connection);
     }
 
+    /// Ends what an app and its agents had when the person does not let it use Strander any more.
+    pub(crate) fn end_all_by(&mut self, app: &AppName) {
+        self.0.retain(|_, held| !is_of(&held.app, app));
+    }
+
     pub(crate) fn end_all(&mut self) {
         self.0.clear();
     }
@@ -79,7 +89,7 @@ impl Claims {
     }
 
     /// The same for the actions that say who has a ticket.
-    pub(crate) fn by_ticket(&self) -> HashMap<Id, AppName> {
+    pub(crate) fn by_ticket(&self) -> Holders {
         (self.0.iter())
             .map(|(ticket, held)| (*ticket, held.app.clone()))
             .collect()

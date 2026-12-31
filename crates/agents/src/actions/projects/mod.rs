@@ -10,7 +10,7 @@ use strander_core::records::{
 
 use super::done::Done;
 use super::given::{line, text};
-use super::places::{self, KEPT_BACK, Place, WorkPlace};
+use super::places::{self, KEPT_BACK, WorkPlace};
 use super::refusal::Refusal;
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -76,10 +76,10 @@ impl From<GivenColor> for Colour {
 }
 
 pub(super) async fn create(records: &Records, takes: CreateProject) -> Result<Done, Refusal> {
-    let Place { workspace, .. } = places::place(records, None, Some(&takes.workspace)).await?;
+    let workspace = places::workspace(records, &takes.workspace).await?;
     let details = ProjectDetails {
         name: line("name", &takes.name)?,
-        description: text("description", takes.description.as_deref())?,
+        description: text("description", &takes.description.unwrap_or_default())?,
     };
     let id = Id::new();
     let colour = takes.color.map_or(Colour::FIRST, Colour::from);
@@ -90,8 +90,7 @@ pub(super) async fn create(records: &Records, takes: CreateProject) -> Result<Do
 }
 
 pub(super) async fn change(records: &Records, takes: ChangeProject) -> Result<Done, Refusal> {
-    let Place { workspace, .. } = places::place(records, Some(&takes.id), None).await?;
-    let id = places::id("id", &takes.id)?;
+    let (workspace, id) = places::project(records, "id", &takes.id).await?;
     let project = (records.list_projects(workspace).await?.into_iter())
         .find(|project| project.id == id)
         .ok_or(RecordError::ProjectNotFound)?;
@@ -100,7 +99,7 @@ pub(super) async fn change(records: &Records, takes: ChangeProject) -> Result<Do
         details.name = line("name", name)?;
     }
     if let Some(description) = &takes.description {
-        details.description = text("description", Some(description))?;
+        details.description = text("description", description)?;
     }
     let colour = takes.color.map_or(project.colour, Colour::from);
     let project = records

@@ -9,7 +9,7 @@ use strander_core::records::{Records, Whereabouts};
 
 use super::around::Around;
 use super::done::Done;
-use super::places::KEPT_BACK;
+use super::places::{KEPT_BACK, name_of};
 use super::projects::describe_workspace;
 use super::refusal::Refusal;
 use crate::open::OpenNow;
@@ -100,8 +100,8 @@ async fn on_screen(records: &Records, id: Id) -> Result<Value, Refusal> {
         }
         Some(Whereabouts::Ticket { at, id }) => {
             let ticket = records.read_ticket(at, id).await?.summary;
-            let key = records.read_board(at).await?.tracker.key;
-            json!({ "ticket": format!("{}-{}", key.as_str(), ticket.ticket_number), "kind": ticket.kind,
+            let tracker = records.read_board(at).await?.tracker;
+            json!({ "ticket": name_of(&tracker, &ticket), "kind": ticket.kind,
                 "title": ticket.title, "revision": ticket.revision })
         }
         Some(Whereabouts::Project { .. }) | None => Value::Null,

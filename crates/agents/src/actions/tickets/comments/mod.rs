@@ -3,14 +3,13 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 use strander_core::foundation::values::Id;
-use strander_core::records::{AppName, CommentText, Records};
+use strander_core::records::{AppName, Records};
 
 use super::done;
 use crate::access::is_of;
 use crate::actions::done::Done;
-use crate::actions::given::text;
-use crate::actions::places;
 use crate::actions::refusal::Refusal;
+use crate::actions::{given, places};
 use crate::open::OpenNow;
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -41,11 +40,8 @@ pub(in crate::actions) async fn add(
     takes: CommentOnTicket,
 ) -> Result<Done, Refusal> {
     let (at, id) = places::ticket(records, open, &takes.ticket).await?;
-    let comment = Refusal::of(
-        "text",
-        CommentText::try_from(text("text", Some(&takes.text))?),
-    )?;
-    let ticket = records.add_comment(at, id, Id::new(), comment).await?;
+    let said = given::comment(&takes.text)?;
+    let ticket = records.add_comment(at, id, Id::new(), said).await?;
     done(records, at, &ticket).await
 }
 
@@ -66,8 +62,7 @@ pub(in crate::actions) async fn change(
             "This comment is not yours. Write one of your own with comment_on_ticket.",
         ));
     }
-    let said = text("text", Some(&takes.text))?;
-    let said = Refusal::of("text", CommentText::try_from(said))?;
+    let said = given::comment(&takes.text)?;
     let change = records.change_comment(at, id, comment, takes.revision, said);
     done(records, at, &change.await?).await
 }

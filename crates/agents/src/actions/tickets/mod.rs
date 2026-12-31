@@ -6,12 +6,9 @@ pub(super) mod comments;
 pub(super) mod criteria;
 mod reading;
 
-use std::collections::HashMap;
-
 use serde_json::json;
-use strander_core::foundation::values::Id;
 use strander_core::records::{
-    AppName, Board, Column, ColumnMeaning, Records, Ticket, TicketSummary, Tracker, TrackerAt,
+    Board, Column, ColumnMeaning, Records, Ticket, TicketSummary, Tracker, TrackerAt,
 };
 
 use super::done::Done;
@@ -20,8 +17,6 @@ use super::refusal::Refusal;
 pub(super) use changing::{ChangeTicket, CreateTicket, change, create};
 pub(crate) use claiming::{ClaimTicket, ReleaseTicket, claim, is_done, release};
 pub(super) use reading::{ReadTicket, ReadTracker, read, read_tracker};
-
-type Holders = HashMap<Id, AppName>;
 
 pub(super) fn meaning(board: &Board, ticket: &TicketSummary) -> Option<ColumnMeaning> {
     column_of(&board.tracker, ticket).map(|column| column.meaning)

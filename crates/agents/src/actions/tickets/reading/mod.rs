@@ -12,11 +12,12 @@ use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
 use super::changing::other;
-use super::{Holders, column_of, meaning};
+use super::{column_of, meaning};
 use crate::actions::done::{Done, moment};
 use crate::actions::places::name_of;
 use crate::actions::refusal::Refusal;
 use crate::actions::{places, pull_requests, trackers};
+use crate::claims::Holders;
 use crate::open::OpenNow;
 
 /// The most tickets of an answer, and how long their details get before it stops, in bytes. Claude Code puts an answer of more

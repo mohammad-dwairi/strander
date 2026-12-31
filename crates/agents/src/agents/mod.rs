@@ -224,6 +224,7 @@ impl Agents {
             state
                 .refused
                 .extend(decided.into_iter().map(|(connection, _)| connection));
+            state.claims.end_all_by(&app);
         }
         drop(state);
         self.0.apps.changed();
@@ -263,11 +264,14 @@ impl Agents {
         self.start().await;
         let _changing = self.0.changing.lock().await;
         self.0.apps.keep(|access| access.forget(app)).await?;
-        for session in &mut self.0.apps.state().sessions {
+        let mut state = self.0.apps.state();
+        for session in &mut state.sessions {
             if is_of(&session.agent.app, app) {
                 session.is_shown = false;
             }
         }
+        state.claims.end_all_by(app);
+        drop(state);
         self.0.apps.changed();
         Ok(self.snapshot())
     }
