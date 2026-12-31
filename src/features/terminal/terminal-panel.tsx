@@ -34,12 +34,12 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
   // Its shell can end while the person is asked.
   const toClose = list.find(({ id }) => id === asked?.id)
   const renamed = list.find(({ id }) => id === renamedId)
-  const close = async (one: OpenTerminal) => {
-    const [running] = await programsIn([one.id])
+  const close = async (id: string) => {
+    const [running] = await programsIn([id])
     if (running) {
       setAsked(running)
     } else {
-      terminals.close(one.id)
+      terminals.close(id)
     }
   }
   /** What had the focus before a menu or a dialog of a tab. */
@@ -68,7 +68,7 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
         icon={<Icon name="close" />}
         name="Close"
         keysOf={id === currentId ? 'closeTab' : undefined}
-        onAction={() => void close(list.find((one) => one.id === id)!)}
+        onAction={() => void close(id)}
       />
     ),
     onKey: (event, id) => {
@@ -122,7 +122,7 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
           terminals.open()
         } else if (current) {
           keepFocus()
-          void close(current)
+          void close(current.id)
         }
       }}
     >
@@ -143,7 +143,7 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({ terminals }) => {
                 onOpen={() => terminals.select(one.id)}
                 onClose={() => {
                   keepFocus()
-                  void close(one)
+                  void close(one.id)
                 }}
               />
             </span>
