@@ -71,12 +71,7 @@ describe('an AI app that uses the built app', () => {
 
   it('should be told of each window as long as it is open', async () => {
     const isTold = (says: (context: Record<string, unknown>) => boolean) =>
-      browser.waitUntil(async () => {
-        const context = await app.do('get_context', {})
-        const { on_screen, other_windows } = context
-        console.log('TOLD', JSON.stringify({ on_screen, other_windows }))
-        return says(context)
-      })
+      browser.waitUntil(async () => says(await app.do('get_context', {})))
     await browser.keys(['Shift', 'F4'])
     await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 2)
     await isTold(({ other_windows }) => Array.isArray(other_windows) && other_windows.length === 1)
