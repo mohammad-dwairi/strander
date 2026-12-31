@@ -29,10 +29,16 @@ export interface PresentationProps {
  */
 export const Presentation: FC<PresentationProps> = ({ title, text, screens, hasTexture = false, onEnd }) => {
   const tree = useTree(text)
-  const all = useMemo(
+  const read = useMemo(
     () => (typeof tree === 'string' ? undefined : screensOf(tree, title, screens)),
     [tree, title, screens]
   )
+  /** What was read last, which stays while a long text that changed is read beside the page. */
+  const [last, setLast] = useState(read)
+  if (read && read !== last) {
+    setLast(read)
+  }
+  const all = tree === 'waiting' ? last : read
   const count = all?.length ?? 1
   const [tool, setTool] = useState<Tool>()
   const toggle = (other: Tool) => setTool((tool) => (tool === other ? undefined : other))
