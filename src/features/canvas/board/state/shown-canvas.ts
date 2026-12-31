@@ -9,7 +9,7 @@ import { inSight } from './view'
 export const shownCanvas = (
   canvas: Canvas,
   chosen: Ids,
-  items: readonly ItemSummary[],
+  items: ReadonlyMap<string, ItemSummary>,
   { view, size }: Pick<BoardView, 'view' | 'size'>
 ) => {
   const { nodes, edges } = canvas
@@ -31,7 +31,7 @@ export const shownCanvas = (
     selected,
     selectedNodes: nodes.filter(({ id }) => selected.has(id)),
     /** The item that a card shows. */
-    itemOf: (node?: CanvasNode) => (node?.type === 'item' ? items.find(({ id }) => id === node.itemId) : undefined),
+    itemOf: (node?: CanvasNode) => (node?.type === 'item' ? items.get(node.itemId) : undefined),
     /** The part of the board that is on screen. */
     seen,
     /** Whether something is on screen or near to it. */

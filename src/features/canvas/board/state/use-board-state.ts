@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { boundsOf, type Ids, type Point } from '@records/canvas'
 import type { Tool } from '../../controls'
@@ -55,7 +55,8 @@ export const useBoardState = (props: BoardProps) => {
     latest.current = { saved, history }
   })
   const boardView = useView(place.id, board, boundsOf(saved.nodes), isSpace)
-  const shown = shownCanvas(live.canvas ?? saved, chosen, items, boardView)
+  const itemsById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items])
+  const shown = shownCanvas(live.canvas ?? saved, chosen, itemsById, boardView)
   const isThere = (id: string) => shown.byId.has(id) || shown.edges.some((edge) => edge.id === id)
   return {
     ...props,
