@@ -6,7 +6,7 @@ import { Button } from 'react-aria-components'
 import { Icon, type IconName } from '@components/controls'
 import { turnInto } from '../commands'
 import { chooseLink } from '../links'
-import { nodes } from '../schema'
+import { isEmptyText } from '../schema'
 import styles from './start.module.css'
 import { startWith, templates } from './templates'
 
@@ -20,8 +20,7 @@ export interface StartProps {
 
 /** What a text can start with, for as long as nothing is written in it. */
 export const Start: FC<StartProps> = ({ view, state: { doc }, hasLive, run }) => {
-  const isEmpty = doc.childCount === 1 && doc.firstChild!.type === nodes.paragraph && doc.firstChild!.content.size === 0
-  if (!isEmpty) {
+  if (!isEmptyText(doc)) {
     return null
   }
   const others: readonly Other[] = [

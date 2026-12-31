@@ -184,3 +184,19 @@ export const gapsFor = (doc: Node, dragged: Unit): readonly Gap[] => {
 }
 
 export const isTextLine = (type: NodeType) => type === nodes.paragraph || type === nodes.heading
+
+/** Whether a block is a paragraph that nobody has written in. */
+export const isEmptyLine = (node?: Node | null) => node?.type === nodes.paragraph && node.content.size === 0
+
+/** Whether a text is nothing but such a line. */
+export const isEmptyText = (doc: Node) => doc.childCount === 1 && isEmptyLine(doc.firstChild)
+
+/** Where a new block goes: in the place of an empty line, or after the block at the top that the cursor is in. */
+export const placeForNew = ({ selection: { $from } }: EditorState) => {
+  if ($from.depth === 0) {
+    return undefined
+  }
+  const { type, content } = $from.node(1)
+  const end = $from.after(1)
+  return { start: isTextLine(type) && content.size === 0 ? $from.before(1) : end, end }
+}

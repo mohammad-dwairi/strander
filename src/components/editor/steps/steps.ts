@@ -1,7 +1,7 @@
 import { Fragment, type Node, type ResolvedPos } from 'prosemirror-model'
 import { type Command, type EditorState, Selection, TextSelection } from 'prosemirror-state'
 
-import { isTextLine, nodes, schema } from '../schema'
+import { isEmptyLine, isTextLine, nodes, schema } from '../schema'
 
 /** The step that a place is in, with the walkthrough around it. Neither is ever in another block. */
 export const stepAt = ($at: ResolvedPos) => {
@@ -23,8 +23,7 @@ export const stepAt = ($at: ResolvedPos) => {
 export const freeDepth = ($at: ResolvedPos) => (stepAt($at) && $at.depth > 2 ? 3 : 1)
 
 /** Whether a place is in a line without words that stands by itself. */
-export const isOnEmptyLine = ($at: ResolvedPos) =>
-  $at.depth === freeDepth($at) && $at.parent.type === nodes.paragraph && $at.parent.content.size === 0
+export const isOnEmptyLine = ($at: ResolvedPos) => $at.depth === freeDepth($at) && isEmptyLine($at.parent)
 
 /** Words for a title, which is bold as a whole and one line. */
 const titleOf = (words: Fragment = Fragment.empty) =>

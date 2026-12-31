@@ -1,6 +1,6 @@
 import type { EditorState, Transaction } from 'prosemirror-state'
 
-import { nodes } from '../schema'
+import { isEmptyLine } from '../schema'
 import { cell, cellAt, change, putIn, rowsOf, tableOf } from './cells'
 
 /** The rows of a text that a spreadsheet or a table gives to the clipboard, with a tab between two cells. */
@@ -23,7 +23,7 @@ export const pasteGrid = (state: EditorState, grid: readonly (readonly string[])
   const { $head } = state.selection
   const place = cellAt($head)
   if (!place) {
-    const isFree = $head.depth === 1 && $head.parent.type === nodes.paragraph && $head.parent.content.size === 0
+    const isFree = $head.depth === 1 && isEmptyLine($head.parent)
     if (!isFree || grid.length < 2) {
       return undefined
     }
