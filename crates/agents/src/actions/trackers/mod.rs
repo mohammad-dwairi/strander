@@ -80,8 +80,7 @@ pub(super) fn column(tracker: &Tracker, name: &str) -> Result<Id, Refusal> {
 }
 
 pub(super) async fn create(records: &Records, takes: CreateTracker) -> Result<Done, Refusal> {
-    let place = places::place(records, Some(&takes.project), None).await?;
-    let project_id = (place.project).ok_or_else(|| Refusal::new("A tracker is in a project."))?;
+    let (workspace_id, project_id) = places::project(records, "project", &takes.project).await?;
     let key = TrackerKey::parse(takes.key.trim()).ok_or(
         "it is two to six capital letters and digits, of which the first is a letter, such as PAY",
     );
@@ -91,7 +90,7 @@ pub(super) async fn create(records: &Records, takes: CreateTracker) -> Result<Do
         uses_sprints: takes.uses_sprints,
     };
     let at = TrackerAt {
-        workspace_id: place.workspace,
+        workspace_id,
         project_id,
         id: Id::new(),
     };
