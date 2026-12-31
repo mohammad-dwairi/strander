@@ -260,17 +260,11 @@ fn is_runnable(file: &Path) -> bool {
     }
 }
 
-#[cfg(unix)]
 fn may_be_run(file: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
     // One that cannot be looked at is taken for a program.
     file.metadata()
         .map_or(true, |about| about.permissions().mode() & 0o111 != 0)
-}
-
-#[cfg(not(unix))]
-fn may_be_run(_: &Path) -> bool {
-    true
 }
 
 #[cfg(target_os = "macos")]

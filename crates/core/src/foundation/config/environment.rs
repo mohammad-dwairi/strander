@@ -201,7 +201,6 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
     #[test]
     fn should_refuse_a_profile_that_is_not_unicode() {
         use std::os::unix::ffi::OsStringExt;

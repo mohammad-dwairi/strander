@@ -10,10 +10,8 @@
 mod access;
 pub mod actions;
 mod agents;
-#[cfg_attr(not(unix), expect(dead_code, reason = "no app connects there"))]
 mod apps;
 mod claims;
-#[cfg_attr(not(unix), expect(dead_code, reason = "no app connects there"))]
 mod connection;
 mod door;
 mod open;

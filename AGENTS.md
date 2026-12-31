@@ -50,7 +50,7 @@ e2e/              the tests that drive the built app, each file alone and in any
 
 - The `mod.rs` of each Rust folder says at its top what the folder is for. Read that first.
 - `README.md` stays short. `docs/your-data.md` tells a person where their files are and how to copy or restore them: a change to that goes there too.
-- `pnpm tauri icon` makes every size of the icon of `src-tauri/icons/icon.svg`, but the sizes 16 and 24 in `icon.icns` and `icon.ico` are made of `icon-small.svg`.
+- `pnpm tauri icon` makes every size of the icon of `src-tauri/icons/icon.svg`, but the sizes 16 and 24 in `icon.icns` are made of `icon-small.svg`. Of what it makes, only the files that are there now are kept.
 
 ---
 

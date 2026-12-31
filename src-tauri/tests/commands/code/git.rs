@@ -160,7 +160,6 @@ fn should_read_a_worktree_only_while_the_person_allows_it() {
     }
 }
 
-#[cfg(unix)]
 #[test]
 fn should_give_what_a_hook_says_to_the_person_and_not_to_the_log() {
     let disk = tempfile::tempdir().unwrap();

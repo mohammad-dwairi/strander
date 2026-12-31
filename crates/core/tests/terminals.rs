@@ -1,5 +1,4 @@
 //! Terminals with a real shell, the one of the account that runs the tests.
-#![cfg(unix)]
 
 use std::path::Path;
 use std::sync::Arc;

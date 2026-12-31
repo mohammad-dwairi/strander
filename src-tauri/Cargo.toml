@@ -7,8 +7,7 @@ edition.workspace = true
 default-run = "strander"
 
 [lib]
-# A name of its own, because on Windows a library and a binary of one name collide:
-# https://github.com/rust-lang/cargo/issues/8519
+# Not the name of the program, which is in this package too.
 name = "strander_lib"
 
 [[test]]

@@ -12,6 +12,7 @@ self_named_module_files = "deny"
 strander-board = { path = "../board" }
 strander-core = { path = "../core" }
 log = "0.4"
+nix = { version = "0.32", features = ["user"] }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -21,9 +22,6 @@ tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "sync", "
 ts-rs = { version = "12", features = ["no-serde-warnings"] }
 # Packs the extension for apps that take no command. Its two small files need no compression.
 zip = { version = "9", default-features = false }
-
-[target.'cfg(unix)'.dependencies]
-nix = { version = "0.32", features = ["user"] }
 
 [dev-dependencies]
 strander-structure = { path = "../structure" }

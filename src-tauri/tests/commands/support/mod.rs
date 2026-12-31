@@ -220,7 +220,6 @@ pub fn personal(window: &WebviewWindow<MockRuntime>) -> Value {
 
 /// Puts a program at `path`. Another process writes it there: were it this one, a program that another test starts at the same
 /// moment could hold the file open for writing, and Linux starts no such file ("Text file busy").
-#[cfg(unix)]
 pub fn put_program(path: &Path, script: &str) {
     let draft = tempfile::NamedTempFile::new().unwrap();
     fs::write(draft.path(), script).unwrap();

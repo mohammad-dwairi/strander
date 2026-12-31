@@ -1,5 +1,4 @@
 //! An AI app, its helper and the open Strander, all with the real protocol and the real socket between them.
-#![cfg(unix)]
 
 mod access;
 mod beginning;

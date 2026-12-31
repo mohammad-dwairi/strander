@@ -246,7 +246,6 @@ async fn should_rename_a_file_or_a_folder_and_never_over_another_one() {
     assert_eq!(fs::read(at("src/Main.rs")).unwrap(), b"main");
 }
 
-#[cfg(unix)]
 #[tokio::test]
 async fn should_never_follow_a_link_out_of_the_codebase_or_into_git() {
     use std::os::unix::fs::symlink;
@@ -311,7 +310,6 @@ async fn should_never_follow_a_link_out_of_the_codebase_or_into_git() {
     assert_eq!(fs::read_to_string(at("real.txt")).unwrap(), "new");
 }
 
-#[cfg(unix)]
 #[tokio::test]
 async fn should_refuse_a_codebase_whose_folder_is_gone_or_became_a_link() {
     let (disk, code) = code();
@@ -326,7 +324,6 @@ async fn should_refuse_a_codebase_whose_folder_is_gone_or_became_a_link() {
     fs::remove_file(path).unwrap();
 }
 
-#[cfg(unix)]
 #[tokio::test]
 async fn should_keep_the_rights_of_a_file_and_write_none_that_is_locked() {
     use std::os::unix::fs::PermissionsExt;

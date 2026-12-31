@@ -14,7 +14,6 @@ use ts_rs::TS;
 
 pub use extension::Extension;
 pub use helper::{AppCommands, Helper, KnownApp};
-#[cfg(unix)]
 pub(crate) use names::app_name;
 pub(crate) use names::{agent_name, is_of};
 

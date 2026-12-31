@@ -183,14 +183,8 @@ fn copy_entry(
     Ok(folders)
 }
 
-#[cfg(unix)]
 fn link(leads_to: &Path, at: &Path) -> io::Result<()> {
     std::os::unix::fs::symlink(leads_to, at)
-}
-
-#[cfg(not(unix))]
-fn link(_: &Path, _: &Path) -> io::Result<()> {
-    Err(io::ErrorKind::Unsupported.into())
 }
 
 /// The name of a copy: the same first, then "Plan copy.pdf", "Plan copy 2.pdf" and so on. A copy of a copy goes on counting.
