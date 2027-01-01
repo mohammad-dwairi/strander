@@ -13,7 +13,8 @@ it, leave Strander alone unless you are asked. list_contents then says what your
 
 pub(super) const RULES: &str = "\
 - get_context says what the person has on screen, and what they mean by \"this\". It can be another project, or unrelated to what they ask.\n\
-- Strander does not edit code: work on it with your own tools.\n\
+- Strander does not edit code: work on it with your own tools. First read the CLAUDE.md or AGENTS.md at \
+the top of that codebase, and follow it there.\n\
 - Go by what is decided. When something is open and hard to change later, add it with add_question instead of guessing.\n\
 - Before a kind of work that is new to you there, read its guide, as a skill or with read_guide.\n\
 - Say with report_status what you work on, and when you finished.\n\

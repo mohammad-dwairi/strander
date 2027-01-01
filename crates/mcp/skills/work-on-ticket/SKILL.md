@@ -13,7 +13,7 @@ description: Take a ticket of a Strander tracker, such as PAY-12, from the board
 4. Take it with `claim_ticket`, which moves it to the column that means doing. When somebody else has it, tell whoever gave it to
    you and leave it alone.
 5. Find the code: `list_projects` names the folders of the codebases of each project. Work in the one of the project that the
-   ticket is in, with your own tools and by the rules of that repository.
+   ticket is in, with your own tools and by the rules of that repository: read the CLAUDE.md or AGENTS.md at its top first.
 6. Tick a criterion with `change_criterion` once you checked that it is met, and not before. Leave one that is not met, and say
    why in a comment.
 7. Write what the next person needs to know with `comment_on_ticket`: what changed, what you checked and what is left. Do not
