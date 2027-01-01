@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.10.0](https://github.com/mohammad-dwairi/strander/compare/v0.9.0...v0.10.0) (2027-01-01)
+
+
+### Features
+
+* keep the open questions of a project and what was decided ([#226](https://github.com/mohammad-dwairi/strander/issues/226)) ([67ac5e1](https://github.com/mohammad-dwairi/strander/commit/67ac5e144c52258263327d02c193df889b1da1f3))
+
+
+### Bug Fixes
+
+* keep what an AI app is told at its start within its limit ([#228](https://github.com/mohammad-dwairi/strander/issues/228)) ([dee0047](https://github.com/mohammad-dwairi/strander/commit/dee004785d6a7900f2582e6ccfa8d39926938268))
+
+
+### Performance Improvements
+
+* **agents:** say nothing in the schemas of actions that tells an AI nothing ([#230](https://github.com/mohammad-dwairi/strander/issues/230)) ([7942792](https://github.com/mohammad-dwairi/strander/commit/7942792ca1cac06d3239a1dea1fce0fc6761d8a9))
+* ask for the apps of a file, the tickets of questions and one question only when needed ([#229](https://github.com/mohammad-dwairi/strander/issues/229)) ([472ac09](https://github.com/mohammad-dwairi/strander/commit/472ac099378a0efb515b4a239c28727669412ddc))
+
+
+### Code Refactoring
+
+* read several files for a view in one way, and make the zoom level one control ([#231](https://github.com/mohammad-dwairi/strander/issues/231)) ([fa5ee4b](https://github.com/mohammad-dwairi/strander/commit/fa5ee4bcc428c93a32fbfc3e46a3d8905b9cd5b2))
+
 ## [0.9.0](https://github.com/mohammad-dwairi/strander/compare/v0.8.1...v0.9.0) (2026-12-31)
 
 
