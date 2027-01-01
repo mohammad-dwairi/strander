@@ -160,11 +160,10 @@ fn should_show_an_image_and_open_a_file_in_an_app_that_cannot_run_it() {
     assert_eq!(refused, Err(json!("code.no-image")));
     let mut facts = run(&window, "look_at_linked_file", file("Plan.pdf")).unwrap();
     assert!(facts["changedAt"].take().is_string());
+    assert_eq!(facts, json!({"size": 4, "changedAt": null}));
+    let apps = run(&window, "list_apps_of_linked_file", file("Plan.pdf"));
     let preview = json!({"id": "com.apple.Preview", "name": "Preview"});
-    assert_eq!(
-        facts,
-        json!({"size": 4, "changedAt": null, "app": preview, "apps": [preview]})
-    );
+    assert_eq!(apps, Ok(json!({"app": preview, "apps": [preview]})));
 
     let open_in = |app: &str| {
         let mut args = file("Plan.pdf");
@@ -177,7 +176,11 @@ fn should_show_an_image_and_open_a_file_in_an_app_that_cannot_run_it() {
     let place = chosen.join("Plan.pdf");
     assert_eq!(opened, format!("com.apple.Preview {}", place.display()));
 
-    for command in ["read_linked_image", "look_at_linked_file"] {
+    for command in [
+        "read_linked_image",
+        "look_at_linked_file",
+        "list_apps_of_linked_file",
+    ] {
         for way in ["../secret.png", "/etc/passwd", ".git/a.png"] {
             assert_eq!(
                 run(&window, command, file(way)),

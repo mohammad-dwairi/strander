@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+
 import type { TicketOfQuestion } from '@features/questions'
 import type { ProjectQuestion } from '@ipc/types/project-question'
 import type { TrackerSummary } from '@ipc/types/tracker-summary'
@@ -24,13 +26,17 @@ export const useTicketsOfQuestions = ({
   const { works } = useWork(
     useTrackersAt(workspaceId, projectId, isNeeded ? trackers.map(({ tracker }) => tracker.id) : [])
   )
-  return new Map(
-    [...works.values()].flatMap((work) =>
-      work.tickets.map((ticket) => {
-        const { id, title, kind } = ticket
-        const named = { key: work.keyOf(ticket), title, kind }
-        return [id, { id, trackerId: work.tracker.id, ...named, isDone: work.isDone(ticket) }] as const
-      })
-    )
+  return useMemo(
+    () =>
+      new Map(
+        [...works.values()].flatMap((work) =>
+          work.tickets.map((ticket) => {
+            const { id, title, kind } = ticket
+            const named = { key: work.keyOf(ticket), title, kind }
+            return [id, { id, trackerId: work.tracker.id, ...named, isDone: work.isDone(ticket) }] as const
+          })
+        )
+      ),
+    [works]
   )
 }

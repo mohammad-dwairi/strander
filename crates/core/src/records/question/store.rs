@@ -33,6 +33,17 @@ impl Store {
         })
     }
 
+    pub(super) fn read_question(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+    ) -> Result<ProjectQuestion, RecordError> {
+        self.read_place(workspace, Some(project), |transaction, at| {
+            find(transaction, at, id)
+        })
+    }
+
     pub(super) fn ask_question(
         &self,
         workspace: Id,

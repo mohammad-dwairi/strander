@@ -47,27 +47,41 @@ pub struct LinkedFileFacts {
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     changed_at: OffsetDateTime,
+}
+
+/// The apps of this Mac that open a file.
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct AppsOfLinkedFile {
     /// The app that the Finder opens it in, unless that one could run it.
     app: Option<InstalledApp>,
     /// Every app that opens it, that one too.
     apps: Vec<InstalledApp>,
 }
 
-/// How large a file of a linked folder is, and the apps that it can be opened in.
+/// How large a file of a linked folder is, and when it was changed.
 #[tauri::command]
 pub async fn look_at_linked_file(
     records: State<'_, Records>,
-    apps: State<'_, Apps>,
     args: Checked<LinkedFilePlace>,
 ) -> Result<LinkedFileFacts, CommandError> {
     let Checked(LinkedFilePlace { folder, path }) = args;
-    let code = folder.code(&records).await?;
-    let (size, changed_at) = code.facts_of(path.clone()).await?;
-    let found = apps.of_file(code.place_of(path).await?).await;
+    let (size, changed_at) = folder.code(&records).await?.facts_of(path).await?;
+    Ok(LinkedFileFacts { size, changed_at })
+}
+
+/// The apps that a file of a linked folder can be opened in.
+#[tauri::command]
+pub async fn list_apps_of_linked_file(
+    records: State<'_, Records>,
+    apps: State<'_, Apps>,
+    args: Checked<LinkedFilePlace>,
+) -> Result<AppsOfLinkedFile, CommandError> {
+    let Checked(LinkedFilePlace { folder, path }) = args;
+    let file = folder.code(&records).await?.place_of(path).await?;
+    let found = apps.of_file(file).await;
     let AppsOfFile { own, all } = found.map_err(CommandError::internal)?;
-    Ok(LinkedFileFacts {
-        size,
-        changed_at,
+    Ok(AppsOfLinkedFile {
         app: own,
         apps: all,
     })

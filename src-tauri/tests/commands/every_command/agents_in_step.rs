@@ -155,6 +155,7 @@ const HAS: &[(&str, Has)] = &[
     ("link_chosen_folder", Nothing(ReachesTheMac)),
     ("link_folder", Nothing(ReachesTheMac)),
     ("list_linked_folders", Nothing(ReachesTheMac)),
+    ("list_apps_of_linked_file", Nothing(ReachesTheMac)),
     ("look_at_linked_file", Nothing(ReachesTheMac)),
     ("move_linked_entry", Nothing(ReachesTheMac)),
     ("open_linked_file", Nothing(ReachesTheMac)),

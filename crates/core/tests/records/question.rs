@@ -124,10 +124,15 @@ async fn should_let_an_app_ask_and_suggest_and_never_decide() {
 async fn should_keep_the_questions_of_a_project_from_every_other_and_delete_them_with_it() {
     let (_folder, records) = records().await;
     let (workspace, other) = (id(WORKSPACE), id(OTHER_PROJECT));
-    ask(&records, 1, None).await;
+    let question = ask(&records, 1, None).await;
+    ask(&records, 2, None).await;
 
+    let read = records.read_question(workspace, id(PROJECT), id(1)).await;
+    assert_eq!(read, Ok(question));
     assert_eq!(records.list_questions(workspace, other).await, Ok(vec![]));
     let refused = Err(RecordError::QuestionNotFound);
+    let read = records.read_question(workspace, other, id(1)).await;
+    assert_eq!(read, refused);
     let details = asks("Another?", &[]);
     let asked = records.ask_question(workspace, other, id(1), details.clone(), None);
     assert_eq!(asked.await, refused);

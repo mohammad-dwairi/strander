@@ -2,7 +2,7 @@ import type { FC } from 'react'
 
 import { Icon, MenuItem, Submenu } from '@components/controls'
 import type { LinkedFilePlace } from '@ipc/types/linked-file-place'
-import { useLinkedFile } from '@records/linked-folder'
+import { useAppsOfLinkedFile } from '@records/linked-folder'
 import { AppItems } from './app-items'
 
 interface OpenItemsProps extends LinkedFilePlace {
@@ -14,7 +14,7 @@ interface OpenItemsProps extends LinkedFilePlace {
 
 /** What opens a file in another app, first in its own. */
 export const OpenItems: FC<OpenItemsProps> = ({ folder, path, onOpen, isBeside }) => {
-  const { app, apps = [] } = useLinkedFile({ folder, path }).data ?? {}
+  const { app, apps = [] } = useAppsOfLinkedFile({ folder, path }).data ?? {}
   return (
     <>
       {app && !isBeside && (

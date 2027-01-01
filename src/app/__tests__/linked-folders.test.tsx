@@ -5,6 +5,7 @@ import axe from 'axe-core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start/app'
+import type { AppsOfLinkedFile } from '@ipc/types/apps-of-linked-file'
 import type { ChosenFolder } from '@ipc/types/chosen-folder'
 import type { CodeEntry } from '@ipc/types/code-entry'
 import type { CodeEntryName } from '@ipc/types/code-entry-name'
@@ -75,6 +76,9 @@ let ejected: string | undefined
 /** Whether nothing can be known of a file for now. */
 let isLost: boolean
 
+/** The files of which the apps were asked for. */
+let appsAsked: string[]
+
 /** When every file was changed, as the disk says it. */
 let changedAt: string
 
@@ -137,6 +141,7 @@ beforeEach(() => {
   isTaken = true
   ejected = undefined
   isLost = false
+  appsAsked = []
   changedAt = dates.createdAt
   mockIPC((command, payload) => {
     const { args } = payload as { args: unknown }
@@ -278,15 +283,16 @@ beforeEach(() => {
         if (isLost) {
           refuse('code.not-found')
         }
+        return { size: 1_200_000, changedAt } satisfies LinkedFileFacts
+      case 'list_apps_of_linked_file':
+        appsAsked.push((args as LinkedFilePlace).path)
         return {
-          size: 1_200_000,
-          changedAt,
           app: { id: 'com.apple.Preview', name: 'Preview' },
           apps: [
             { id: 'com.apple.Preview', name: 'Preview' },
             { id: 'com.adobe.Reader', name: 'Reader' }
           ]
-        } satisfies LinkedFileFacts
+        } satisfies AppsOfLinkedFile
       case 'open_linked_file': {
         const { folder, path, app } = args as LinkedFileForApp
         opened.push(`${path} in ${app}`)
@@ -741,6 +747,7 @@ describe('a document that leads to a linked folder', () => {
     await room.findByRole('img', { name: 'room 1.png' }, { timeout: 7000 })
 
     await waitFor(() => expect(draws.mock.calls.length).toBeGreaterThan(before))
+    expect(appsAsked).toEqual([])
   }, 20_000)
 
   it('should find the files of linked folders for a link, also when another one is not there', async () => {

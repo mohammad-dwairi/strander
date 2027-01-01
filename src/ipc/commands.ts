@@ -11,6 +11,7 @@ import type { AgentsSince } from './types/agents-since'
 import type { AgentsState } from './types/agents-state'
 import type { Answer } from './types/answer'
 import type { AnswerToSend } from './types/answer-to-send'
+import type { AppsOfLinkedFile } from './types/apps-of-linked-file'
 import type { AttachedFiles } from './types/attached-files'
 import type { Blame } from './types/blame'
 import type { Board } from './types/board'
@@ -280,6 +281,7 @@ export interface Commands {
   move_linked_entry: { args: LinkedEntryTo; result: string }
   copy_linked_entry: { args: LinkedEntryTo; result: string }
   look_at_linked_file: { args: LinkedFilePlace; result: LinkedFileFacts }
+  list_apps_of_linked_file: { args: LinkedFilePlace; result: AppsOfLinkedFile }
   open_linked_file: { args: LinkedFileForApp; result: null }
   read_linked_image: { args: LinkedFilePlace; result: ArrayBuffer | number[] }
   link_items: { args: ItemLink; result: null }
@@ -516,6 +518,7 @@ export const changesRecords: Record<CommandName, boolean> = {
   move_linked_entry: false,
   copy_linked_entry: false,
   look_at_linked_file: false,
+  list_apps_of_linked_file: false,
   open_linked_file: false,
   read_linked_image: false,
   link_items: true,

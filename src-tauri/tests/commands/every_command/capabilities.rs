@@ -106,6 +106,7 @@ const CAPABILITIES: &[(&str, &[&str])] = &[(
         "allow-list-linked-folders",
         "allow-list-pinned-notes",
         "allow-list-apps",
+        "allow-list-apps-of-linked-file",
         "allow-list-branches",
         "allow-list-code-folders",
         "allow-list-codebases",
