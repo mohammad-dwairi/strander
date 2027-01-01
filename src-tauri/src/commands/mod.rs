@@ -103,6 +103,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         code::github::reviews::send_answer,
         code::github::reviews::send_review,
         code::github::reviews::write_review_summary,
+        code::linked_folder::files::list_apps_of_linked_file,
         code::linked_folder::files::look_at_linked_file,
         code::linked_folder::files::open_linked_file,
         code::linked_folder::files::read_linked_image,

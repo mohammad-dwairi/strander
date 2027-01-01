@@ -15,6 +15,7 @@ export {
 } from './places'
 export {
   type MadeSize,
+  useAppsOfLinkedFile,
   useCopyEntries,
   useImageSize,
   useLinkChosen,

@@ -86,6 +86,7 @@ const COMMANDS: &[&str] = &[
     "read_pulse",
     "list_pinned_notes",
     "list_apps",
+    "list_apps_of_linked_file",
     "list_branches",
     "list_code_folders",
     "list_codebases",

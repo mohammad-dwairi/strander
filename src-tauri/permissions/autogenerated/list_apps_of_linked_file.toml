@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-apps-of-linked-file"
+description = "Enables the list_apps_of_linked_file command without any pre-configured scope."
+commands.allow = ["list_apps_of_linked_file"]
+
+[[permission]]
+identifier = "deny-list-apps-of-linked-file"
+description = "Denies the list_apps_of_linked_file command without any pre-configured scope."
+commands.deny = ["list_apps_of_linked_file"]
