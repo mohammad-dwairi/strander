@@ -19,7 +19,7 @@ paths:
 - **Icons have the sizes of IntelliJ**: in the bars around the panels `LargeIcon`, of 20 in buttons of 30, and within a panel `Icon`, of 16 in buttons of 28.
 - **An icon at the left changes the panel beside it, and nothing else.** To open something leaves the panel as it is.
 - **Always in sight is what a person uses often.** What is done seldom to an item is in the `MoreMenu` of its page. What is about the open project is in the menu of the gear, and
-  nowhere else: most people of an organization will only read one.
+  nowhere else, but its instructions for AI: most people of an organization will only read one.
 - **Every list can be long**: a workspace can be a whole organization, with hundreds of projects. So a page or a menu shows the few that the person needs now and leads to a
   page with all, which is searched by typing. The projects are never listed in the contents. Show and count only what the core gave.
 - **The order of tabs is the person's own**, at the next launch too. A new row of tabs takes `components/controls/tab-order/`.

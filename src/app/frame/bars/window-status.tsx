@@ -10,7 +10,8 @@ import { useFrameModel } from '../model'
 /** The bar at the bottom: the way to what is on screen, and whether it is saved. */
 export const WindowStatus: FC = () => {
   const { state, onScreen } = useFrameModel()
-  const { workspace, places, records, code, now, writings, codeFiles, ticketWritings, terminals } = state
+  const { workspace, places, records, code, now, writings, codeFiles, ticketWritings, instructionWritings, terminals } =
+    state
   const { list, own, ofProject, folderList } = records
   const { item, listed, file, tracker, question, pull, linked } = onScreen.sides.used
   return (
@@ -33,6 +34,7 @@ export const WindowStatus: FC = () => {
       writings={writings}
       codeFiles={codeFiles}
       ticketWritings={ticketWritings}
+      instructionWritings={instructionWritings}
       running={<RunningPrograms terminals={terminals} />}
       now={now}
     />

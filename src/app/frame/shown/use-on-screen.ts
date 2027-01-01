@@ -187,6 +187,7 @@ export const useOnScreen = (
     /** The tab with that id, as far as it is known by now. */
     tabOf: (id: string) => tabOf(id, { tabs: places.tabs, records, code, trackers, questions, pulls, folders, agents }),
     areDetailsShown: detailed !== undefined && atRight === 'details',
+    areInstructionsShown: atRight === 'instructions',
     /** What nobody can create now. */
     blocked: blockedBy(records)
   }

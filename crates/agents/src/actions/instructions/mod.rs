@@ -34,6 +34,20 @@ pub(crate) fn words(project: &Project) -> String {
     )
 }
 
+/// The line that an AI gets with what it changed in projects of which it has the instructions already.
+pub(crate) fn reminder(projects: &[Project]) -> Option<String> {
+    let names: Vec<_> = (projects.iter())
+        .filter(|project| !project.details.instructions.as_str().is_empty())
+        .map(|project| name_of(project).to_string())
+        .collect();
+    (!names.is_empty()).then(|| {
+        format!(
+            "Keep to the instructions for AI that the person wrote for {}.",
+            names.join(" and ")
+        )
+    })
+}
+
 /// What an AI is told that was given instructions which are not there any more.
 pub(crate) fn words_without(project: &Project) -> String {
     format!(

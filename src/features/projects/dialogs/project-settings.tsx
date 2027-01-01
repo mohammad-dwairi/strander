@@ -6,7 +6,6 @@ import { useChangeProject } from '@records/project'
 import { ColourChoice } from './colour-choice'
 import { DeleteProject } from './delete-project'
 import { Form } from './form'
-import { InstructionsField } from './instructions-field'
 import styles from './project-settings.module.css'
 
 export interface ProjectSettingsProps {
@@ -16,7 +15,7 @@ export interface ProjectSettingsProps {
   readonly onClose: () => void
 }
 
-/** What is changed about a project itself, which is seldom: its name, its description, what AI is told, its colour, and that
+/** What is changed about a project itself, which is seldom: its name, its description, its colour, and that
  * it is there at all. */
 export const ProjectSettings: FC<ProjectSettingsProps> = ({ project, onDeleted, onClose }) => {
   const change = useChangeProject()
@@ -30,7 +29,6 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ project, onDeleted, 
         action="Save"
         colour={colour}
         details={project.details}
-        instructions={(value, onChange) => <InstructionsField value={value} onChange={onChange} />}
         isPending={change.isPending}
         error={change.error}
         onSubmit={(details) => change.mutate({ workspaceId, id, revision, details, colour }, { onSuccess: onClose })}

@@ -42,6 +42,7 @@ export const StatusBar: FC<StatusBarProps> = ({
   writings,
   codeFiles,
   ticketWritings,
+  instructionWritings,
   running,
   now
 }) => {
@@ -65,6 +66,7 @@ export const StatusBar: FC<StatusBarProps> = ({
       <Unsaved writings={writings} />
       <UnsavedFiles files={codeFiles} />
       <Unsaved writings={ticketWritings} />
+      <Unsaved writings={instructionWritings} />
       <span className={styles.end}>
         {running}
         {saved.length > 0 && (

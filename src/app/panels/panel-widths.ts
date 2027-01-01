@@ -15,6 +15,7 @@ export type Panel =
   | 'work'
   | 'questions'
   | 'versions'
+  | 'instructions'
   | 'apps'
 
 export const keepPanelShown = (panel: Panel, isShown: boolean) =>

@@ -7,7 +7,7 @@ mod instructing;
 
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Map, Value};
 use strander_core::foundation::values::Id;
@@ -84,7 +84,7 @@ impl Connection {
         match actions::begin(&self.records(&self.app), &claims, folder).await {
             Ok((beginning, instructed)) => {
                 if let Some(project) = instructed {
-                    self.given().note(self.id, &project);
+                    self.given().note(self.id, &project, Instant::now());
                 }
                 Some(beginning)
             }
@@ -131,7 +131,7 @@ impl Connection {
         } else {
             caller.id
         };
-        let ToGive { words, is_new } = self.given().give(to, &projects);
+        let ToGive { words, is_new } = self.given().give(to, &projects, Instant::now());
         // Nothing is changed by an AI that does not know yet how the person wants it.
         if is_new && !action.is_reading() {
             *instructions = words;
@@ -142,6 +142,10 @@ impl Connection {
         }
         let done = self.act(&caller, &records, &here, action).await;
         match &done {
+            // At a change the AI is reminded of them, which costs little and is when they count.
+            Ok(done) if done.is_change => {
+                *instructions = words.or_else(|| actions::reminder(&projects));
+            }
             Ok(_) => *instructions = words,
             Err(_) if words.is_some() => self.given().forget(to, &projects),
             Err(_) => {}

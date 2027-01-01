@@ -49,9 +49,11 @@ export class AiApp {
   /** Does an action and gives what it says. */
   async do(name: string, takes: object): Promise<Record<string, unknown>> {
     const { result } = await this.ask('tools/call', { name, arguments: takes })
-    const text = result?.content?.[0].text ?? ''
+    // The instructions of the person for AI come before what it says.
+    const texts = result?.content?.map(({ text }) => text) ?? []
+    const text = texts.at(-1)
     if (result?.isError || !text) {
-      throw new Error(`${name}: ${text}`)
+      throw new Error(`${name}: ${texts.join('\n')}`)
     }
     return JSON.parse(text) as Record<string, unknown>
   }

@@ -9,6 +9,9 @@ use super::support::*;
 
 const RULE: &str = "Start the title of a ticket with a verb.\nAsk before you close one.";
 
+/// What stands with each change, once the AI has them.
+const REMINDER: &str = "Keep to the instructions for AI that the person wrote for \"Payments\".";
+
 /// An app that is allowed, and that no folder leads to the project.
 async fn elsewhere(mac: &Mac) -> Running {
     mac.agents.turn(true).await.unwrap();
@@ -35,7 +38,7 @@ async fn should_come_at_the_start_in_the_folder_of_the_code_and_not_again() {
     assert!(!overview.to_string().contains("verb"));
     let document = json!({ "project": mac.project, "title": "Plan", "text": "" });
     let (is_done, _, given) = call_with_instructions(&app, "create_document", document).await;
-    assert_eq!((is_done, given), (true, None));
+    assert_eq!((is_done, given.as_deref()), (true, Some(REMINDER)));
 
     // Another agent of it was not told.
     let takes = json!({ "project": mac.project, "agent": "Tester" });
@@ -100,7 +103,11 @@ async fn should_hold_a_change_back_until_the_ai_has_them() {
         );
         assert!(held.2.unwrap().contains(RULE), "{name}");
         let (is_done, _, given) = call_with_instructions(&app, name, takes).await;
-        assert_eq!((is_done, given), (true, None), "{name}");
+        assert_eq!(
+            (is_done, given.as_deref()),
+            (true, Some(REMINDER)),
+            "{name}"
+        );
     }
     let board = done(&app, "read_tracker", json!({ "id": tracker })).await;
     assert_eq!(board["tickets"].as_array().unwrap().len(), 2, "{board}");

@@ -1,7 +1,0 @@
-.instructions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 14px;
-  color: var(--text-muted);
-}

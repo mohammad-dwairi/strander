@@ -41,6 +41,7 @@ export const Middle: FC = () => {
     '--width-activity': `${sizes.activity.size}px`,
     '--width-questions': `${sizes.questions.size}px`,
     '--width-versions': `${sizes.versions.size}px`,
+    '--width-instructions': `${sizes.instructions.size}px`,
     '--width-apps': `${sizes.apps.size}px`
   } as CSSProperties
   return (

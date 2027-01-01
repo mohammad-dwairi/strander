@@ -925,19 +925,29 @@ describe('a project', () => {
     await (await mainAgain()).findByText('Raft, by hand.')
   })
 
-  it('should have instructions for AI in its settings, and say on its page that there are some', async () => {
+  it('should have instructions for AI in a panel of its own, which save themselves', async () => {
     await show('Teach consensus')
-    expect(screen.queryByText('AI apps get your instructions for this project.')).toBeNull()
-    await pickSetting('Project settings…')
-    const instructions = () => field('Instructions for AI (optional)')
-    await user.type(instructions(), 'Ask first.{Enter}Be brief.')
-    expect(screen.getByText(/ 20 of 1,000 characters\.$/)).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    await (await mainAgain()).findByText('AI apps get your instructions for this project.')
+    await user.click(screen.getByRole('button', { name: 'Instructions for AI' }))
+    const panel = within(screen.getByRole('region', { name: 'Instructions for AI' }))
+    const text = () => panel.getByRole('textbox')
     await expectAccessible()
-    await user.click(screen.getByRole('button', { name: 'Show instructions' }))
-    expect(instructions()).toHaveProperty('value', 'Ask first.\nBe brief.')
+
+    await user.click(panel.getByRole('button', { name: 'Start with this example' }))
+    expect(panel.queryByText('For example')).toBeNull()
+    await user.clear(text())
+    await user.type(text(), 'Ask first.{Enter}Be brief.')
+    expect(panel.getByText('20 of 1,000 characters')).toBeTruthy()
+
+    const teaching = () => kept.find(({ id }) => id === teach.id)!.details
+    await waitFor(() => expect(teaching().instructions).toBe('Ask first.\nBe brief.'))
+    await user.click(panel.getByRole('button', { name: 'Hide instructions for AI' }))
+    expect(screen.queryByRole('region', { name: 'Instructions for AI' })).toBeNull()
+
+    await pickSetting('Project settings…')
+    await user.type(field('Name'), ' soon')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(teaching().name).toBe('Teach consensus soon'))
+    expect(teaching().instructions).toBe('Ask first.\nBe brief.')
   })
 
   it('should get another colour in its settings, and keep the one it has on Cancel', async () => {

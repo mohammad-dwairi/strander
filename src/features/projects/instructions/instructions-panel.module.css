@@ -1,0 +1,64 @@
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 0;
+  padding: 6px 14px 16px;
+  overflow: auto;
+  line-height: 20px;
+}
+
+.writing {
+  display: flex;
+  flex: 1 0 auto;
+}
+
+/* The example follows right below what the field says. */
+.writing:not(:last-child) {
+  flex: none;
+}
+
+.example {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 14px;
+  border: 1px dashed var(--line-field);
+  border-radius: 9px;
+  color: var(--text-muted);
+}
+
+.title {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.footer {
+  flex: none;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.footer p {
+  margin: 0;
+}
+
+.footer p + p {
+  margin-top: 4px;
+}

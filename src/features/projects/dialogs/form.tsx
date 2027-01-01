@@ -16,8 +16,6 @@ interface FormProps {
   /** What is typed so far, drawn beside it. */
   readonly picture?: (details: ProjectDetails) => ReactNode
   readonly details?: ProjectDetails
-  /** What AI apps are told, when that is asked too. */
-  readonly instructions?: (value: string, onChange: (value: string) => void) => ReactNode
   readonly isPending: boolean
   readonly error: CommandError | null
   /** What else is asked, after the description. */
@@ -27,11 +25,10 @@ interface FormProps {
   readonly onClose: () => void
 }
 
-export const Form: FC<FormProps> = ({ details, error, instructions: field, more, picture, onSubmit, ...dialog }) => {
+export const Form: FC<FormProps> = ({ details, error, more, picture, onSubmit, ...dialog }) => {
   const [name, setName] = useState(details?.name ?? '')
   const [description, setDescription] = useState(details?.description ?? '')
-  const [instructions, setInstructions] = useState(details?.instructions ?? '')
-  const typed = { name: name.trim(), description: description.trim(), instructions: instructions.trim() }
+  const typed = { name: name.trim(), description: description.trim(), instructions: details?.instructions ?? '' }
   return (
     <Dialog {...dialog} picture={picture?.(typed)} problem={errorWords(error)} onSubmit={() => onSubmit(typed)}>
       <TextField
@@ -51,7 +48,6 @@ export const Form: FC<FormProps> = ({ details, error, instructions: field, more,
         onChange={setDescription}
         maxLength={2000}
       />
-      {field?.(instructions, setInstructions)}
       {more}
     </Dialog>
   )
