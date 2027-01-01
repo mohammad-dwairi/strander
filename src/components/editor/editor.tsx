@@ -1,5 +1,6 @@
 import type { FC } from 'react'
 
+import type { TextComments } from './comments'
 import { EditorError } from './editor-error'
 import type { Level } from './kinds'
 import { Opened } from './opened'
@@ -38,6 +39,8 @@ export interface EditorProps {
   readonly autoFocus?: boolean
   /** The sentences that are marked, and whose they are. */
   readonly marked?: Marked
+  /** What is said about words of it. Without them nobody can comment on it. */
+  readonly comments?: TextComments
 }
 
 /**

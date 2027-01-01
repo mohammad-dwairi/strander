@@ -113,6 +113,7 @@ const summaryOf = ({ id, folderId, place, revision, details, updatedAt }: Item):
   kind: details.content.kind,
   title: details.title,
   hasNewVersion: false,
+  hasNewAnswer: false,
   linked: links.filter((link) => link.includes(id)).map(([one, other]) => (one === id ? other : one))
 })
 

@@ -509,6 +509,18 @@
   background: color-mix(in srgb, var(--accent) 17%, transparent);
 }
 
+/* Words that a comment is about. */
+.commented {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: 0 1px 0 var(--accent);
+  cursor: pointer;
+}
+
+.commented[data-chosen] {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
 .format[data-hovered] {
   background: color-mix(in srgb, var(--text-strong) 9%, transparent);
 }

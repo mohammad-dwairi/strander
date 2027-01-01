@@ -24,7 +24,7 @@ const VERSION: u64 = 4;
 /// What an approval covers: all that apps can do in this Strander. With one more, every app is asked about once more, so an
 /// action that does more than the person was told gets a new number, a new list in the test below, and its words in
 /// `approval.tsx`.
-pub(crate) const COVERS: u32 = 10;
+pub(crate) const COVERS: u32 = 11;
 
 /// Whether apps can connect, and which ones may.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -208,6 +208,7 @@ mod tests {
                 "add_question",
                 "change_question",
             ],
+            &["read_comments", "answer_comment"],
         ];
         let mut covered = covered.concat();
         let mut all: Vec<_> = (crate::actions::all().iter())

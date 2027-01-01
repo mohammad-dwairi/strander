@@ -2,14 +2,13 @@ import { type FC, useState } from 'react'
 
 import { Banner, Button, TextField } from '@components/controls'
 import { Nothing } from '@components/nothing'
-import { Panel } from '@components/panel'
 import type { CommandError } from '@ipc/types/command-error'
 import type { Versions } from '@ipc/types/versions'
 import { errorWords } from '@records/words'
+import styles from './panel.module.css'
 import { VersionRow } from './version-row'
-import styles from './versions-panel.module.css'
 
-export interface VersionsPanelProps {
+export interface VersionListProps {
   /** Nothing until they are read. */
   readonly list?: Versions
   /** Why they could not be read, or why what was pressed failed. */
@@ -22,11 +21,10 @@ export interface VersionsPanelProps {
   /** Saves what the document says as a version, and says whether it did. */
   readonly onSave: (name: string, done: () => void) => void
   readonly onOpen: (number: number) => void
-  readonly onHide: () => void
 }
 
 /** The versions of the document on screen, and the way to make what it says now another one. */
-export const VersionsPanel: FC<VersionsPanelProps> = ({
+export const VersionList: FC<VersionListProps> = ({
   list,
   error,
   onRetry,
@@ -34,13 +32,12 @@ export const VersionsPanel: FC<VersionsPanelProps> = ({
   openNumber,
   isBusy,
   onSave,
-  onOpen,
-  onHide
+  onOpen
 }) => {
   const [name, setName] = useState('')
   const last = list?.versions.at(0)
   return (
-    <Panel label="Versions" side="right" property="--width-versions" hide={{ label: 'Hide versions', onPress: onHide }}>
+    <>
       <div className={styles.content}>
         {error && <Banner onRetry={onRetry}>{errorWords(error)}</Banner>}
         {list && !last && (
@@ -84,6 +81,6 @@ export const VersionsPanel: FC<VersionsPanelProps> = ({
         )}
       </div>
       <footer className={styles.footer}>Versions stay as long as the document does.</footer>
-    </Panel>
+    </>
   )
 }

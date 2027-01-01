@@ -39,6 +39,7 @@ const item = (title: string, folderId: string | null, kind: ItemKind = 'document
   revision: 1,
   linked: [],
   hasNewVersion: false,
+  hasNewAnswer: false,
   updatedAt: at
 })
 

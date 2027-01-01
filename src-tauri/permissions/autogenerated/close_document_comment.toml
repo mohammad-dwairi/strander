@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-close-document-comment"
+description = "Enables the close_document_comment command without any pre-configured scope."
+commands.allow = ["close_document_comment"]
+
+[[permission]]
+identifier = "deny-close-document-comment"
+description = "Denies the close_document_comment command without any pre-configured scope."
+commands.deny = ["close_document_comment"]

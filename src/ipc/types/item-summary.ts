@@ -20,4 +20,8 @@ linked: Array<string>,
 /**
  * Whether an app wrote a version of it that the person did not look at yet.
  */
-hasNewVersion: boolean, updatedAt: string, };
+hasNewVersion: boolean, 
+/**
+ * Whether an app answered a comment of it and the person did not look yet.
+ */
+hasNewAnswer: boolean, updatedAt: string, };

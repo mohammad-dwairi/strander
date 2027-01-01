@@ -9,14 +9,14 @@ use strander_core::records::{
 
 use crate::support::id;
 
-const WORKSPACE: usize = 0xa1;
-const AT: fn() -> DocumentAt = || DocumentAt {
+pub(super) const WORKSPACE: usize = 0xa1;
+pub(super) const AT: fn() -> DocumentAt = || DocumentAt {
     workspace: id(WORKSPACE),
     project: None,
     id: id(1),
 };
 
-const ITSELF: fn() -> PlaceToOpen = || PlaceToOpen {
+pub(super) const ITSELF: fn() -> PlaceToOpen = || PlaceToOpen {
     workspace_id: id(WORKSPACE),
     project_id: None,
 };
@@ -29,7 +29,7 @@ fn says(text: &str) -> ItemDetails {
 }
 
 /// A document of the person in a folder of its own, and the records as Claude has them.
-async fn document(text: &str) -> (tempfile::TempDir, Records, Records) {
+pub(super) async fn document(text: &str) -> (tempfile::TempDir, Records, Records) {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     let name = Line::parse("Acme").unwrap();
@@ -43,7 +43,7 @@ async fn document(text: &str) -> (tempfile::TempDir, Records, Records) {
     (folder, records, claude)
 }
 
-fn app(records: &Records, name: &str) -> Records {
+pub(super) fn app(records: &Records, name: &str) -> Records {
     records.for_app(AppName::parse(name).unwrap())
 }
 
@@ -51,7 +51,7 @@ async fn read(records: &Records) -> Item {
     (records.read_item(id(WORKSPACE), None, id(1)).await).unwrap()
 }
 
-async fn write(records: &Records, text: &str) {
+pub(super) async fn write(records: &Records, text: &str) {
     let revision = read(records).await.revision;
     (records
         .change_item(id(WORKSPACE), None, id(1), revision, says(text))

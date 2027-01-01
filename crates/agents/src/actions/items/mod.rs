@@ -1,5 +1,6 @@
 //! What is written in Strander, one folder for each kind, and what is done with all of them.
 
+pub(super) mod answering;
 pub(super) mod canvases;
 pub(super) mod documents;
 pub(super) mod linking;

@@ -26,6 +26,7 @@ export const writeItem = async (cache: QueryClient, workspaceId: string, item: I
       revision: item.revision,
       linked: before?.linked ?? [],
       hasNewVersion: before?.hasNewVersion ?? false,
+      hasNewAnswer: before?.hasNewAnswer ?? false,
       updatedAt: item.updatedAt
     }
     return before ? items!.map((other) => (other === before ? summary : other)) : items && [...items, summary]

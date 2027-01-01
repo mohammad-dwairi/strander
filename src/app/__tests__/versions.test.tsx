@@ -63,7 +63,7 @@ const answer = (command: string, args: never): unknown => {
       const { id, folderId, place, revision, updatedAt, details } = item
       const hasNewVersion = versions.some(({ isNew }) => isNew)
       const summary = { id, folderId, place, revision, updatedAt, title: details.title, kind: 'document' }
-      return of<'list_items'>().projectId ? [{ ...summary, linked: [], hasNewVersion }] : []
+      return of<'list_items'>().projectId ? [{ ...summary, linked: [], hasNewVersion, hasNewAnswer: false }] : []
     }
     case 'read_item':
       return item
@@ -144,8 +144,10 @@ const openDocument = async () => {
 
 const showVersions = async () => {
   const user = await openDocument()
-  await user.click(screen.getByRole('button', { name: /^Versions/ }))
-  return { user, panel: within(await screen.findByRole('region', { name: 'Versions' })) }
+  await user.click(screen.getByRole('button', { name: /^Comments and versions/ }))
+  const panel = within(await screen.findByRole('region', { name: 'Comments and versions' }))
+  await user.click(panel.getByRole('radio', { name: /^Versions/ }))
+  return { user, panel }
 }
 
 const marks = (kind: 'ins' | 'del') => [...document.querySelectorAll(kind)].map(({ textContent }) => textContent)

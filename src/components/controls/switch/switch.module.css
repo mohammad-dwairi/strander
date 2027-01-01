@@ -36,6 +36,13 @@
   font-weight: 400;
 }
 
+.news {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--running);
+}
+
 .choice[data-focus-visible] {
   outline-offset: 0;
 }

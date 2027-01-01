@@ -35,6 +35,7 @@ import type { CodebaseOfProject } from './types/codebase-of-project'
 import type { ColumnName } from './types/column-name'
 import type { CommandError } from './types/command-error'
 import type { CommentChange } from './types/comment-change'
+import type { CommentClosing } from './types/comment-closing'
 import type { CommentDeletion } from './types/comment-deletion'
 import type { CommitOfCodebase } from './types/commit-of-codebase'
 import type { CommitOnGitHub } from './types/commit-on-github'
@@ -46,6 +47,7 @@ import type { CommittedFile } from './types/committed-file'
 import type { CopyToSave } from './types/copy-to-save'
 import type { CriterionChange } from './types/criterion-change'
 import type { CriterionDeletion } from './types/criterion-deletion'
+import type { DocumentComment } from './types/document-comment'
 import type { FileOfCommit } from './types/file-of-commit'
 import type { FileOfWorktree } from './types/file-of-worktree'
 import type { FileStates } from './types/file-states'
@@ -85,8 +87,10 @@ import type { NewAttachments } from './types/new-attachments'
 import type { NewBranch } from './types/new-branch'
 import type { NewCodeEntry } from './types/new-code-entry'
 import type { NewComment } from './types/new-comment'
+import type { NewCommentAnswer } from './types/new-comment-answer'
 import type { NewCommit } from './types/new-commit'
 import type { NewCriterion } from './types/new-criterion'
+import type { NewDocumentComment } from './types/new-document-comment'
 import type { NewFolder } from './types/new-folder'
 import type { NewItem } from './types/new-item'
 import type { NewPinnedNote } from './types/new-pinned-note'
@@ -107,6 +111,7 @@ import type { NotificationsState } from './types/notifications-state'
 import type { NumbersOfPullRequests } from './types/numbers-of-pull-requests'
 import type { OneAttachment } from './types/one-attachment'
 import type { OneDocument } from './types/one-document'
+import type { OneDocumentComment } from './types/one-document-comment'
 import type { OnePlace } from './types/one-place'
 import type { OneProject } from './types/one-project'
 import type { OneQuestion } from './types/one-question'
@@ -376,6 +381,12 @@ export interface Commands {
   save_version: { args: VersionToSave; result: Versions }
   go_back_to_version: { args: WayBack; result: Item }
   note_versions_seen: { args: OneVersion; result: null }
+  list_document_comments: { args: OneDocument; result: DocumentComment[] }
+  comment_on_document: { args: NewDocumentComment; result: null }
+  answer_document_comment: { args: NewCommentAnswer; result: null }
+  close_document_comment: { args: CommentClosing; result: null }
+  delete_document_comment: { args: OneDocumentComment; result: null }
+  note_answers_seen: { args: OneDocument; result: null }
   write_code_file: { args: CodeFileChange; result: string }
   write_log: { args: PageLine; result: null }
   write_terminal: { args: TerminalInput; result: null }
@@ -589,6 +600,12 @@ export const changesRecords: Record<CommandName, boolean> = {
   save_version: true,
   go_back_to_version: true,
   note_versions_seen: true,
+  list_document_comments: false,
+  comment_on_document: true,
+  answer_document_comment: true,
+  close_document_comment: true,
+  delete_document_comment: true,
+  note_answers_seen: true,
   write_code_file: false,
   write_log: false,
   write_terminal: false,

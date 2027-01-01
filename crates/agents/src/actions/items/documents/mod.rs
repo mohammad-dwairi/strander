@@ -5,8 +5,9 @@ use serde::Deserialize;
 use serde_json::json;
 use strander_core::records::{Content, Document, Look, Records, Scratch, Screens};
 
+use super::answering::Answer;
 use super::replacing::{Replacement, rewrite};
-use super::{saving, versions};
+use super::{answering, saving, versions};
 use crate::actions::done::Done;
 use crate::actions::given::{line, text};
 use crate::actions::places;
@@ -62,6 +63,19 @@ pub(crate) struct CreateScratch {
     pub(in crate::actions) title: Option<String>,
 }
 
+/// A part of the text to replace.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct DocumentReplacement {
+    /// The words as they are written now. They have to be there exactly once.
+    find: String,
+    /// What stands there instead.
+    with: String,
+    /// The id of the comment that asked for it, if one did. The person sees apart what none asked for.
+    #[serde(default)]
+    comment: Option<String>,
+}
+
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ChangeDocument {
@@ -74,7 +88,7 @@ pub(crate) struct ChangeDocument {
     pub(in crate::actions) title: Option<String>,
     /// Parts to replace, one after another.
     #[serde(default)]
-    pub(in crate::actions) replace: Option<Vec<Replacement>>,
+    pub(in crate::actions) replace: Option<Vec<DocumentReplacement>>,
     /// Of a document alone: where a new screen starts when it is presented.
     #[serde(default)]
     pub(in crate::actions) screens: Option<GivenScreens>,
@@ -153,6 +167,26 @@ pub(in crate::actions) async fn change(
         .map(|note| line("note", note))
         .transpose()?;
     let is_document = matches!(details.content, Content::Document(_));
+    let mut answers = Vec::new();
+    let mut parts = Vec::new();
+    for DocumentReplacement {
+        find,
+        with,
+        comment,
+    } in takes.replace.iter().flatten()
+    {
+        if let Some(comment) = comment {
+            answers.push(Answer {
+                comment: answering::open(records, at, comment).await?,
+                was: find.clone(),
+                is: with.clone(),
+            });
+        }
+        parts.push(Replacement {
+            find: find.clone(),
+            with: with.clone(),
+        });
+    }
     let written = match &mut details.content {
         Content::Document(document) => {
             if let Some(screens) = takes.screens {
@@ -178,7 +212,7 @@ pub(in crate::actions) async fn change(
     rewrite(
         written,
         ("text", takes.text.as_deref()),
-        takes.replace.as_deref(),
+        takes.replace.is_some().then_some(parts.as_slice()),
         item.revision == takes.revision,
     )?;
     if let Some(title) = &takes.title {
@@ -189,6 +223,7 @@ pub(in crate::actions) async fn change(
         if let Some(note) = note {
             versions::note(records, at, takes.revision + 1, note).await;
         }
+        answering::note(records, at, answers).await;
         done.value["version"] = json!(versions::last(records, at).await?);
     }
     Ok(done)

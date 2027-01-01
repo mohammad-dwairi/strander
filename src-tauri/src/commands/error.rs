@@ -183,6 +183,8 @@ impl From<RecordError> for CommandError {
             RecordError::TooManyTickets => "ticket.too-many",
             RecordError::CriterionNotFound => "criterion.not-found",
             RecordError::TooManyCriteria => "criterion.too-many",
+            RecordError::CommentClosed => "comment.closed",
+            RecordError::TooManyDocumentComments => "comment.too-many-in-document",
             RecordError::CommentNotFound => "comment.not-found",
             RecordError::CommentChanged => "comment.changed",
             RecordError::TooManyComments => "comment.too-many",

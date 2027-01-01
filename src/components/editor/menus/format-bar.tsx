@@ -5,6 +5,7 @@ import { type FC, useEffect, useEffectEvent, useState } from 'react'
 import type { IconName } from '@components/controls'
 import { type ActionId, actionIn } from '@components/keymap'
 import { linkAt, setLink, toggle, turnInto } from '../commands'
+import type { Words } from '../comments'
 import type { Level } from '../kinds'
 import { chooseLink, isAiming, liveIn } from '../links'
 import { hasFocus } from '../plugins'
@@ -13,6 +14,7 @@ import { focusText } from '../view'
 import { Address } from './address'
 import { AimTool } from './aim-tool'
 import { Bar } from './bar'
+import { CommentTool } from './comment-tool'
 import { Tool } from './tool'
 import { TurnMenu } from './turn-menu'
 
@@ -42,6 +44,8 @@ export interface FormatBarProps {
   readonly onLinking: (isLinking: boolean) => void
   /** Whether it stays away but for that address, because the tools are in sight elsewhere. */
   readonly isQuiet?: boolean
+  /** Starts a comment on the words, where the text can have any. */
+  readonly onComment?: (words: Words) => void
 }
 
 /** The link that is selected or has the cursor, and whether words are selected. Neither is there in code. */
@@ -52,7 +56,7 @@ const wordsIn = (state: EditorState) => {
 }
 
 /** What can be done with the words that are selected, above them. The keys of a link open its address at once. */
-export const FormatBar: FC<FormatBarProps> = ({ view, state, level, isLinking, onLinking, isQuiet }) => {
+export const FormatBar: FC<FormatBarProps> = ({ view, state, level, isLinking, onLinking, isQuiet, onComment }) => {
   const isPressed = useSelecting(view, () => onLinking(true))
   const [isTurning, setTurning] = useState(false)
   const { selection } = state
@@ -106,6 +110,7 @@ export const FormatBar: FC<FormatBarProps> = ({ view, state, level, isLinking, o
         onPress={() => (liveIn(state) ? void chooseLink(view) : onLinking(true))}
       />
       <AimTool view={view} link={link?.href} />
+      <CommentTool {...{ view, onComment }} />
       <TurnMenu
         state={state}
         level={level}

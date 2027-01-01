@@ -10,7 +10,10 @@ import { Start } from '../start'
 import type { SurfaceProps } from './surface-props'
 import type { useLinkOptions } from './use-link-options'
 
-interface TextMenusProps extends Pick<SurfaceProps, 'level' | 'hasScreens' | 'hasTemplates' | 'isInCard' | 'isField'> {
+interface TextMenusProps extends Pick<
+  SurfaceProps,
+  'level' | 'hasScreens' | 'hasTemplates' | 'isInCard' | 'isField' | 'comments'
+> {
   readonly view: EditorView
   readonly state: EditorState
   readonly options: ReturnType<typeof useLinkOptions>
@@ -29,6 +32,7 @@ export const TextMenus: FC<TextMenusProps> = ({
   hasTemplates = false,
   isInCard = false,
   isField = false,
+  comments,
   options,
   isLinking,
   onLinking,
@@ -48,6 +52,7 @@ export const TextMenus: FC<TextMenusProps> = ({
         isLinking={isLinking}
         onLinking={onLinking}
         isQuiet={isField}
+        onComment={comments?.onAdd}
       />
       <AimBar view={view} state={state} run={run} />
       {options.asked && (

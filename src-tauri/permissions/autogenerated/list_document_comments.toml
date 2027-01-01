@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-document-comments"
+description = "Enables the list_document_comments command without any pre-configured scope."
+commands.allow = ["list_document_comments"]
+
+[[permission]]
+identifier = "deny-list-document-comments"
+description = "Denies the list_document_comments command without any pre-configured scope."
+commands.deny = ["list_document_comments"]

@@ -1,0 +1,217 @@
+.content {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 8px 16px;
+  overflow: auto;
+}
+
+.content > * + * {
+  margin-top: 8px;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card,
+.apart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.card[data-chosen] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* What a comment is about: the words, as they are quoted. */
+.about {
+  flex: 1;
+  min-width: 0;
+  max-height: 54px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  outline: none;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.about[data-words] {
+  border-radius: 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--accent);
+}
+
+.about[data-focus-visible],
+.fold[data-focus-visible] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.news {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--running);
+}
+
+.small {
+  --text-size: 13px;
+  --heading-size: 1.08em;
+  --subheading-size: 1.08em;
+
+  min-width: 0;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.name {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line-soft);
+  list-style: none;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.who {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.changed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg-field);
+}
+
+.changed > .small,
+.edited {
+  align-self: stretch;
+}
+
+.edited {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.saying {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg-field);
+  box-shadow: inset 0 0 0 1px var(--line-field);
+  line-height: 20px;
+}
+
+.field:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+}
+
+.fold svg {
+  width: 12px;
+  height: 12px;
+}
+
+.tell {
+  flex: none;
+  padding: 11px 14px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.sentence {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 4px 4px 4px 10px;
+  border-radius: 6px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  font-size: 12px;
+  line-height: 18px;
+}

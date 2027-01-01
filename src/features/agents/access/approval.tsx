@@ -21,7 +21,8 @@ const added: Readonly<Record<number, string>> = {
   7: 'Create and change pages of HTML',
   8: 'Put code into these pages, which runs only when you press Run',
   9: 'Create and change tours of your code',
-  10: 'Ask questions and suggest answers, while only you decide'
+  10: 'Ask questions and suggest answers, while only you decide',
+  11: 'Read your comments on documents and answer them, while only you close them'
 }
 
 interface ApprovalProps extends WaitingApp {
