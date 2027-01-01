@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.0](https://github.com/mohammad-dwairi/strander/compare/v0.11.0...v0.12.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* comment on documents and undo one change of an AI app ([#239](https://github.com/mohammad-dwairi/strander/issues/239))
+
+### Features
+
+* comment on documents and undo one change of an AI app ([#239](https://github.com/mohammad-dwairi/strander/issues/239)) ([a48bd7b](https://github.com/mohammad-dwairi/strander/commit/a48bd7bafa3a96542179063beb2c9f890a9acaf4))
+* keep versions of a document and compare them word by word ([#237](https://github.com/mohammad-dwairi/strander/issues/237)) ([91353b9](https://github.com/mohammad-dwairi/strander/commit/91353b9abe21bfa2244a091defbe52fc5fdcc208))
+
 ## [0.11.0](https://github.com/mohammad-dwairi/strander/compare/v0.10.0...v0.11.0) (2027-01-01)
 
 
