@@ -58,6 +58,12 @@ export const ConnectApp: FC<ConnectAppProps> = ({ client: { id, name }, state, a
         )}
         <Step number={2} title="Start a new session, and ask">
           <CopyBox label="Copy question" text="What is in my Strander?" />
+          {id !== 'claude-desktop' && (
+            <p className={styles.small}>
+              Any folder works. We recommend one for the agents of each project, wherever you like, with the scripts,
+              tools and context they need. Documents, tickets and decisions still belong in Strander.
+            </p>
+          )}
         </Step>
         <Step number={3} title="Allow it when it asks here" />
       </ol>
