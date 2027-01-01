@@ -23,26 +23,20 @@ pub(crate) struct AddCriterion {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct TickCriterion {
-    /// The name of the ticket, such as PAY-12, or its id.
-    pub(in crate::actions) ticket: String,
-    /// The id of the criterion, which read_ticket gives.
-    pub(in crate::actions) criterion: String,
-    /// Whether it is met.
-    pub(in crate::actions) is_done: bool,
-}
-
-#[derive(Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
 pub(crate) struct ChangeCriterion {
     /// The name of the ticket, such as PAY-12, or its id.
     pub(in crate::actions) ticket: String,
     /// The id of the criterion, which read_ticket gives.
     pub(in crate::actions) criterion: String,
-    /// What it says now, as you read it.
-    pub(in crate::actions) was: String,
+    /// Whether it is met.
+    #[serde(default)]
+    pub(in crate::actions) is_done: Option<bool>,
     /// What it says from now on, in one line.
-    pub(in crate::actions) text: String,
+    #[serde(default)]
+    pub(in crate::actions) text: Option<String>,
+    /// What it says now, as you read it. A new `text` needs it.
+    #[serde(default)]
+    pub(in crate::actions) was: Option<String>,
 }
 
 pub(in crate::actions) async fn change(
@@ -50,19 +44,30 @@ pub(in crate::actions) async fn change(
     open: Option<&OpenNow>,
     takes: ChangeCriterion,
 ) -> Result<Done, Refusal> {
+    if takes.text.is_none() && takes.is_done.is_none() {
+        return Err(Refusal::new("Give `is_done`, or a new `text`, or both."));
+    }
     let (at, id) = places::ticket(records, open, &takes.ticket).await?;
     let criterion = places::id("criterion", &takes.criterion)?;
-    let said = line("text", &takes.text)?;
     let ticket = records.read_ticket(at, id).await?;
     let known = (ticket.criteria.iter().find(|one| one.id == criterion))
         .ok_or_else(|| Refusal::new("The ticket has no such criterion. read_ticket has them."))?;
-    // A criterion has no revision, so its words say what the change was made on.
-    if known.text.as_str() != takes.was.trim() {
-        return Err(Refusal::new(
-            "The criterion does not say `was` any more. Read the ticket again, and make your change on what it says now.",
-        ));
-    }
-    let change = records.change_criterion(at, id, criterion, said, known.is_done);
+    let said = match &takes.text {
+        Some(text) => {
+            let was = (takes.was.as_deref())
+                .ok_or_else(|| Refusal::new("A new `text` needs `was`: what it says now."))?;
+            // A criterion has no revision, so its words say what the change was made on.
+            if known.text.as_str() != was.trim() {
+                return Err(Refusal::new(
+                    "The criterion does not say `was` any more. Read the ticket again, and make your change on what it says now.",
+                ));
+            }
+            line("text", text)?
+        }
+        None => known.text.clone(),
+    };
+    let is_done = takes.is_done.unwrap_or(known.is_done);
+    let change = records.change_criterion(at, id, criterion, said, is_done);
     done(records, at, &change.await?).await
 }
 
@@ -75,19 +80,4 @@ pub(in crate::actions) async fn add(
     let criterion = line("text", &takes.text)?;
     let ticket = records.add_criterion(at, id, Id::new(), criterion).await?;
     done(records, at, &ticket).await
-}
-
-pub(in crate::actions) async fn tick(
-    records: &Records,
-    open: Option<&OpenNow>,
-    takes: TickCriterion,
-) -> Result<Done, Refusal> {
-    let (at, id) = places::ticket(records, open, &takes.ticket).await?;
-    let criterion = places::id("criterion", &takes.criterion)?;
-    let ticket = records.read_ticket(at, id).await?;
-    let text = (ticket.criteria.iter().find(|one| one.id == criterion))
-        .map(|one| one.text.clone())
-        .ok_or_else(|| Refusal::new("The ticket has no such criterion. read_ticket has them."))?;
-    let change = records.change_criterion(at, id, criterion, text, takes.is_done);
-    done(records, at, &change.await?).await
 }

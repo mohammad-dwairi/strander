@@ -27,15 +27,12 @@ pub(crate) struct ReportStatus {
 #[serde(deny_unknown_fields)]
 pub(crate) struct AskPerson {
     /// The question, in one or two plain sentences that make sense without your conversation.
-    pub(crate) question: String,
+    #[serde(default)]
+    pub(crate) question: Option<String>,
     /// Up to six answers to choose from, each short. The person can always write another one.
     #[serde(default)]
     pub(crate) choices: Option<Vec<String>>,
-}
-
-#[derive(Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct WaitForAnswer {
-    /// The id of the question, which ask_person gave.
-    pub(crate) question: String,
+    /// The id of a question that the person had not answered yet, to go on waiting for it. Give it alone, without `question`.
+    #[serde(default)]
+    pub(crate) waiting_for: Option<String>,
 }

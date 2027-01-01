@@ -33,7 +33,19 @@ impl Connection {
     }
 
     pub(super) async fn ask(&self, caller: &Caller, asks: AskPerson) -> Result<String, Refusal> {
-        let question = actions::text("question", &asks.question)?;
+        let question = match (&asks.question, &asks.waiting_for) {
+            (Some(question), None) => actions::text("question", question)?,
+            (None, Some(id)) if asks.choices.is_none() => {
+                let id = Id::parse(id)
+                    .ok_or_else(|| Refusal::new("`waiting_for` is not the id of a question."))?;
+                return self.wait_for_answer(caller, id).await;
+            }
+            _ => {
+                return Err(Refusal::new(
+                    "Give a `question`, or `waiting_for` alone to go on waiting for one.",
+                ));
+            }
+        };
         if question.as_str().is_empty() {
             return Err(Refusal::new("`question` is empty."));
         }
@@ -52,7 +64,7 @@ impl Connection {
         self.wait_for_answer(caller, id).await
     }
 
-    pub(super) async fn wait_for_answer(&self, caller: &Caller, id: Id) -> Result<String, Refusal> {
+    async fn wait_for_answer(&self, caller: &Caller, id: Id) -> Result<String, Refusal> {
         /// Takes the question back when the app stops to wait, and not when it only waited for as long as it can.
         struct Waiting<'a>(&'a Connection, &'a Caller, Option<Id>);
         impl Drop for Waiting<'_> {
@@ -80,7 +92,7 @@ impl Connection {
             AnswerState::Open => Ok(json!({
                 "question": id,
                 "answer": null,
-                "note": "The person has not answered yet, and still sees the question. Call wait_for_answer with this question.",
+                "note": "The person has not answered yet, and still sees the question. Call ask_person again, with the id in `question` as `waiting_for` and nothing else.",
             })
             .to_string()),
             AnswerState::Gone => Err(Refusal::new("The question is not open any more. Ask it again if you still need the answer.")),

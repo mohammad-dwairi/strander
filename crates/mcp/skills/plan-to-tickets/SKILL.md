@@ -5,7 +5,7 @@ description: Turn a plan or another document in Strander into tickets on a track
 
 # Turn a plan into tickets
 
-1. Read the plan with `read_item`. If the person did not say which one, `get_context` has the one on screen.
+1. Read the plan with `read_items`. If the person did not say which one, `get_context` has the one on screen.
 2. Find the trackers of the project with `list_contents`, and read the right one with `read_tracker`. Learn from its tickets
    how large they are here and how they are worded. If the project has several trackers and none is clearly meant, ask with
    `ask_person`. If it has none, ask whether to create one with

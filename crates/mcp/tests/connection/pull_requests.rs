@@ -237,9 +237,11 @@ async fn should_link_a_ticket_to_a_pull_request_and_ask_github_nothing() {
     off.await.unwrap();
     let (is_done, text) = call(&app, "link_pull_request", to(129)).await;
     assert!(!is_done && text.contains("did not turn this on"), "{text}");
-    let left = done(&app, "unlink_pull_request", to(128)).await;
+    let mut away = to(128);
+    away["is_linked"] = json!(false);
+    let left = done(&app, "link_pull_request", away.clone()).await;
     assert_eq!(left["pull_requests"], json!([]));
-    let (is_done, text) = call(&app, "unlink_pull_request", to(128)).await;
+    let (is_done, text) = call(&app, "link_pull_request", away).await;
     assert!(!is_done && text.contains("not linked"), "{text}");
 
     assert!(!mac.folder.path().join("asked").exists());
@@ -260,7 +262,7 @@ async fn should_make_a_tour_of_a_pull_request_and_ask_github_nothing() {
         done(&app, "create_tour", tour(json!([step(false), step(true)]))),
         allow(&mac.agents, "Claude Code")
     );
-    let read = done(&app, "read_item", json!({ "id": made["id"] })).await;
+    let read = read_item(&app, &made["id"]).await;
     assert_eq!(
         (&read["repository"], &read["pull_request"]),
         (&json!("acme/shop"), &json!(128))
@@ -287,7 +289,7 @@ async fn should_make_a_tour_of_a_pull_request_and_ask_github_nothing() {
     const NEWER: &str = "0123456789abcdef0123456789abcdef01234567";
     let change = json!({ "id": made["id"], "revision": 1, "base": NEWER, "change_steps": [{ "step": 2, "first_line": 20 }] });
     done(&app, "change_tour", change).await;
-    let read = done(&app, "read_item", json!({ "id": made["id"] })).await;
+    let read = read_item(&app, &made["id"]).await;
     let second = &read["steps"][1];
     assert_eq!(
         (&second["commit"], &second["is_before"]),

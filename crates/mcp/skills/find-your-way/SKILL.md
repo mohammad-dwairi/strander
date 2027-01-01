@@ -13,7 +13,7 @@ person sees as Home. It is theirs alone and has their scratches and reminders, a
    one that you work in, or that yours is a part or a worktree of. What `get_context` says is only what the person looks at.
 2. See what is there with `list_contents`. What is pinned there, a note above all, matters most to the person.
 3. See what was decided, and what is open, with `list_questions`. Go by what is decided there, also where an older document or the code says something
-   else. What is open is not yours to decide: add an answer with `suggest_answer` when you know a good one.
+   else. What is open is not yours to decide: add a `suggestion` with `change_question` when you know a good one.
 4. Read what your work depends on, all at once with `read_items`: the plans and decisions first, because they say what was decided and why, then
    the documents that the names point to. Go on with what is in `not_read`. Read the whole project only when the task is about
    all of it.

@@ -17,6 +17,8 @@ enum Has {
 enum Why {
     /// An app deletes nothing. What it created itself it can take back, with `undo_change`.
     Deletes,
+    /// The person alone says what stands on their home pages: pins and pinned notes.
+    HomePage,
     /// Workspaces are the person's own to create and to change.
     Workspace,
     /// An app writes code and uses Git with its own tools, in the folder that `get_context` names.
@@ -44,8 +46,9 @@ enum Why {
 
 use Has::{Actions, Nothing};
 use Why::{
-    ChangesWhoSees, DecidesOnApps, DecidesQuestions, Deletes, HasItsOwnTools, IsInTheText,
-    IsOfThePage, ReachesTheMac, ReplacesStrander, RunsCode, SpeaksForThePerson, Workspace,
+    ChangesWhoSees, DecidesOnApps, DecidesQuestions, Deletes, HasItsOwnTools, HomePage,
+    IsInTheText, IsOfThePage, ReachesTheMac, ReplacesStrander, RunsCode, SpeaksForThePerson,
+    Workspace,
 };
 
 const HAS: &[(&str, Has)] = &[
@@ -59,10 +62,7 @@ const HAS: &[(&str, Has)] = &[
     ("arrange_ticket", Actions(&["change_ticket"])),
     ("attach_files", Nothing(ReachesTheMac)),
     ("ask_question", Actions(&["add_question"])),
-    (
-        "change_question",
-        Actions(&["change_question", "suggest_answer"]),
-    ),
+    ("change_question", Actions(&["change_question"])),
     ("decide_question", Nothing(DecidesQuestions)),
     ("delete_question", Nothing(Deletes)),
     (
@@ -70,12 +70,9 @@ const HAS: &[(&str, Has)] = &[
         Actions(&["list_questions", "read_question"]),
     ),
     ("reopen_question", Nothing(DecidesQuestions)),
-    ("change_pinned_note", Actions(&["change_pinned_note"])),
+    ("change_pinned_note", Nothing(HomePage)),
     ("change_comment", Actions(&["change_comment"])),
-    (
-        "change_criterion",
-        Actions(&["change_criterion", "tick_criterion"]),
-    ),
+    ("change_criterion", Actions(&["change_criterion"])),
     ("change_folder", Actions(&["rename_folder"])),
     (
         "change_item",
@@ -84,7 +81,6 @@ const HAS: &[(&str, Has)] = &[
             "change_canvas",
             "change_page",
             "change_tour",
-            "draw_diagram",
         ]),
     ),
     ("change_project", Actions(&["change_project"])),
@@ -100,7 +96,7 @@ const HAS: &[(&str, Has)] = &[
     ("choose_notifications", Nothing(IsOfThePage)),
     ("close_terminal", Nothing(HasItsOwnTools)),
     ("commit_files", Nothing(HasItsOwnTools)),
-    ("create_pinned_note", Actions(&["pin_note"])),
+    ("create_pinned_note", Nothing(HomePage)),
     ("create_branch", Nothing(HasItsOwnTools)),
     ("create_code_entry", Nothing(HasItsOwnTools)),
     ("delete_code_entry", Nothing(Deletes)),
@@ -163,7 +159,7 @@ const HAS: &[(&str, Has)] = &[
     ("unlink_folder", Nothing(ReachesTheMac)),
     ("link_items", Actions(&["link"])),
     ("link_pull_request", Actions(&["link_pull_request"])),
-    ("link_ticket", Actions(&["link", "unlink"])),
+    ("link_ticket", Actions(&["link"])),
     ("list_activity", Actions(&["list_changes"])),
     ("list_activity_during", Actions(&["list_changes"])),
     ("list_pinned_notes", Actions(&["list_contents"])),
@@ -184,14 +180,14 @@ const HAS: &[(&str, Has)] = &[
     ("list_reminders", Actions(&["list_contents"])),
     ("list_running_programs", Nothing(HasItsOwnTools)),
     ("list_tickets_of_pull_request", Actions(&["read_ticket"])),
-    ("list_tours_of_pull_request", Actions(&["read_item"])),
+    ("list_tours_of_pull_request", Actions(&["read_items"])),
     ("list_trackers", Actions(&["list_contents"])),
     ("list_viewed_files", Nothing(SpeaksForThePerson)),
     ("list_workspaces", Actions(&["list_projects"])),
     ("list_worktrees", Nothing(HasItsOwnTools)),
     (
         "look_up_record",
-        Actions(&["read_item", "read_tracker", "read_ticket"]),
+        Actions(&["read_items", "read_tracker", "read_ticket"]),
     ),
     ("mark_file_viewed", Nothing(SpeaksForThePerson)),
     ("move_elsewhere", Nothing(ChangesWhoSees)),
@@ -220,8 +216,8 @@ const HAS: &[(&str, Has)] = &[
     ("read_commit_file", Nothing(HasItsOwnTools)),
     ("read_committed_file", Nothing(HasItsOwnTools)),
     ("read_git_state", Nothing(HasItsOwnTools)),
-    ("read_item", Actions(&["read_item", "read_items"])),
-    ("read_last_saved", Actions(&["read_item"])),
+    ("read_item", Actions(&["read_items"])),
+    ("read_last_saved", Actions(&["read_items"])),
     ("read_notifications", Nothing(IsOfThePage)),
     ("read_pull_request", Actions(&["read_pull_request"])),
     ("read_pull_request_commit", Nothing(HasItsOwnTools)),
@@ -245,8 +241,8 @@ const HAS: &[(&str, Has)] = &[
     ("save_extension", Nothing(DecidesOnApps)),
     ("send_answer", Nothing(SpeaksForThePerson)),
     ("send_review", Nothing(SpeaksForThePerson)),
-    ("set_pin", Actions(&["pin", "unpin"])),
-    ("sort_folder", Actions(&["sort_folder"])),
+    ("set_pin", Nothing(HomePage)),
+    ("sort_folder", Actions(&["move"])),
     ("start_pull_request", Nothing(SpeaksForThePerson)),
     ("start_sprint", Actions(&["change_sprint"])),
     ("stop_page", Nothing(RunsCode)),
@@ -254,9 +250,9 @@ const HAS: &[(&str, Has)] = &[
     ("tell_windows", Nothing(IsOfThePage)),
     ("turn_agent_access", Nothing(DecidesOnApps)),
     ("undo_change", Actions(&["undo_change"])),
-    ("unlink_pull_request", Actions(&["unlink_pull_request"])),
+    ("unlink_pull_request", Actions(&["link_pull_request"])),
     ("unlink_codebase", Nothing(ReachesTheMac)),
-    ("unlink_items", Actions(&["unlink"])),
+    ("unlink_items", Actions(&["link"])),
     ("watch_agents", Nothing(IsOfThePage)),
     ("watch_window", Nothing(IsOfThePage)),
     ("write_code_file", Nothing(HasItsOwnTools)),
@@ -273,7 +269,6 @@ const OF_THE_APP: &[&str] = &[
     "release_ticket",
     "report_status",
     "search",
-    "wait_for_answer",
 ];
 
 #[test]

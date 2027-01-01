@@ -161,7 +161,6 @@ mod tests {
                 "list_projects",
                 "list_contents",
                 "search",
-                "read_item",
                 "read_items",
                 "read_tracker",
                 "read_ticket",
@@ -172,11 +171,9 @@ mod tests {
                 "change_ticket",
                 "comment_on_ticket",
                 "add_criterion",
-                "tick_criterion",
                 "link",
                 "report_status",
                 "ask_person",
-                "wait_for_answer",
             ],
             &[
                 "list_changes",
@@ -185,13 +182,11 @@ mod tests {
                 "change_project",
                 "create_folder",
                 "rename_folder",
-                "sort_folder",
                 "move",
                 "create_reminder",
                 "change_reminder",
                 "undo_change",
                 "create_canvas",
-                "draw_diagram",
                 "change_canvas",
                 "create_tracker",
                 "change_tracker",
@@ -202,7 +197,6 @@ mod tests {
                 "release_ticket",
                 "change_comment",
                 "change_criterion",
-                "unlink",
             ],
             &[
                 "read_pull_request",
@@ -210,9 +204,10 @@ mod tests {
                 "comment_on_pull_request",
                 "change_review_comment",
             ],
-            &["pin_note", "change_pinned_note"],
-            &["pin", "unpin"],
-            &["link_pull_request", "unlink_pull_request"],
+            // What stands on the home pages, which is the person's alone by now.
+            &[],
+            &[],
+            &["link_pull_request"],
             &["create_page", "change_page"],
             // The same two, since a page can have code in it that the person runs.
             &[],
@@ -222,7 +217,6 @@ mod tests {
                 "read_question",
                 "add_question",
                 "change_question",
-                "suggest_answer",
             ],
         ];
         let mut covered = covered.concat();

@@ -17,14 +17,17 @@ pub(crate) struct LinkRecords {
     pub(in crate::actions) one: String,
     /// The id of a document, a canvas, a page or a tour, or the name of a ticket, such as PAY-12.
     pub(in crate::actions) other: String,
+    /// Whether they are linked from now on. Without it, they are. `false` takes the link away.
+    #[serde(default)]
+    pub(in crate::actions) is_linked: Option<bool>,
 }
 
 pub(in crate::actions) async fn link(
     records: &Records,
     open: Option<&OpenNow>,
     takes: LinkRecords,
-    is_linked: bool,
 ) -> Result<Done, Refusal> {
+    let is_linked = takes.is_linked.unwrap_or(true);
     let one = places::record(records, open, &takes.one).await?;
     let other = places::record(records, open, &takes.other).await?;
     match (one, other) {

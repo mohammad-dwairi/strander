@@ -27,7 +27,7 @@ async fn should_write_under_the_name_of_the_app_and_only_on_what_it_read() {
     let (is_done, text) = call(&app, "change_document", late).await;
     assert!(!is_done && text.contains("Read it again"), "{text}");
 
-    let read = done(&app, "read_item", json!({ "id": written["id"] })).await;
+    let read = read_item(&app, &written["id"]).await;
     assert_eq!(
         read["text"],
         "Under 300 ms
@@ -109,7 +109,7 @@ async fn should_replace_words_of_a_document_only_when_they_are_there_once() {
         "One two.\n\nTwo two."
     );
 
-    let read = done(&app, "read_item", json!({ "id": document["id"] })).await;
+    let read = read_item(&app, &document["id"]).await;
     assert_eq!(read["text"], "One two.\n\nthree.");
 }
 
@@ -138,7 +138,7 @@ async fn should_make_a_page_and_change_a_part_of_it() {
     };
     let part = json!({ "replace": [{ "find": "In May.", "with": "In June." }] });
     done(&app, "change_page", change(part)).await;
-    let read = done(&app, "read_item", json!({ "id": made["id"] })).await;
+    let read = read_item(&app, &made["id"]).await;
     assert_eq!(read["html"], "<h1>Under 400 ms</h1><p>In June.</p>");
     let found = done(&app, "search", json!({ "words": "june 400" })).await;
     assert_eq!(found["found"][0]["id"], made["id"]);
@@ -188,7 +188,7 @@ async fn should_make_a_tour_and_bring_one_step_up_to_date() {
         "change_steps": [{ "step": 2, "text": "It is kept for a day.", "first_line": 12 }] });
     done(&app, "change_tour", change).await;
 
-    let read = done(&app, "read_item", json!({ "id": id })).await;
+    let read = read_item(&app, id).await;
     assert_eq!(read["kind"], "tour");
     let [first, second, third] = read["steps"].as_array().unwrap().as_slice() else {
         panic!("{read}")
@@ -256,7 +256,7 @@ async fn should_draw_on_a_canvas_and_change_what_is_there() {
         )
     );
     let id = &created["id"];
-    let read = done(&app, "read_item", json!({ "id": id })).await;
+    let read = read_item(&app, id).await;
     let part = |read: &Value, text: &str| {
         let parts = read["parts"].as_array().unwrap();
         parts
@@ -281,7 +281,7 @@ async fn should_draw_on_a_canvas_and_change_what_is_there() {
     )
     .await;
     assert_eq!(changed["new_parts"].as_array().unwrap().len(), 2);
-    let read = done(&app, "read_item", json!({ "id": id })).await;
+    let read = read_item(&app, id).await;
     let sent = part(&read, "Send it");
     assert_eq!(sent["group"], part(&read, "After")["id"]);
     assert_eq!(sent["color"], "green");
@@ -289,10 +289,16 @@ async fn should_draw_on_a_canvas_and_change_what_is_there() {
     part(&read, "Full basket");
 
     let old = json!({ "id": id, "revision": created["revision"], "diagram": "erDiagram\n  A ||--|| B : is" });
-    let (is_done, text) = call(&app, "draw_diagram", old).await;
+    let (is_done, text) = call(&app, "change_canvas", old).await;
     assert!(!is_done && text.contains("Read it again"), "{text}");
+    let more =
+        json!({ "id": id, "revision": read["revision"], "diagram": "flowchart TD\n  C[Refund]" });
+    done(&app, "change_canvas", more).await;
+    let read = read_item(&app, id).await;
+    part(&read, "Refund");
+    part(&read, "Full basket");
     let wrong = json!({ "id": id, "revision": read["revision"], "diagram": "flowchart TD\n  A[" });
-    let (is_done, text) = call(&app, "draw_diagram", wrong).await;
+    let (is_done, text) = call(&app, "change_canvas", wrong).await;
     assert!(!is_done && text.contains("Line 2"), "{text}");
     let other = json!({ "id": id, "revision": read["revision"],
         "add_parts": [{ "key": "a", "kind": "item", "item": id }] });

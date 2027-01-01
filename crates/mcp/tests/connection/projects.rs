@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 use strander_core::foundation::values::Id;
+use strander_core::records::PinPage;
 
 use super::support::*;
 
@@ -38,7 +39,7 @@ async fn should_build_a_project_around_the_work() {
             json!({ "project": id, "title": title, "text": title, "screens": "breaks_only" });
         documents.push(done(&app, "create_document", takes).await["id"].clone());
     }
-    let read = done(&app, "read_item", json!({ "id": documents[0] })).await;
+    let read = read_item(&app, &documents[0]).await;
     assert_eq!(read["screens"], "breaks_only");
     for document in &documents {
         let into = json!({ "project": id, "id": document, "into_folder": folder["id"] });
@@ -57,20 +58,18 @@ async fn should_build_a_project_around_the_work() {
             (json!("One"), inside.clone())
         ]
     );
-    let sorted = json!({ "project": id, "folder": inside });
-    done(&app, "sort_folder", sorted).await;
+    let first =
+        json!({ "project": id, "id": documents[1], "into_folder": inside, "before": documents[0] });
+    done(&app, "move", first).await;
     assert_eq!(titles().await[0].0, "One");
 
-    // And back into an order of its own.
-    let first =
-        json!({ "project": id, "id": documents[0], "into_folder": inside, "before": documents[1] });
-    done(&app, "move", first).await;
-    assert_eq!(titles().await[0].0, "Two");
-
-    let link = json!({ "one": documents[0], "other": documents[1] });
+    let mut link = json!({ "one": documents[0], "other": documents[1] });
     done(&app, "link", link.clone()).await;
-    done(&app, "unlink", link).await;
-    let read = done(&app, "read_item", json!({ "id": documents[0] })).await;
+    let read = read_item(&app, &documents[0]).await;
+    assert_eq!(read["linked"][0]["id"], documents[1]);
+    link["is_linked"] = json!(false);
+    done(&app, "link", link).await;
+    let read = read_item(&app, &documents[0]).await;
     assert!(
         read["linked"]
             .as_array()
@@ -140,62 +139,46 @@ async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes
 }
 
 #[tokio::test]
-async fn should_put_pinned_notes_and_pins_on_the_home_pages() {
+async fn should_say_what_the_person_put_on_the_home_pages() {
     let mac = mac().await;
+    let (workspace, records) = (mac.workspace, &mac.records);
+    let says = json!({ "title": "Version 2 is out", "text": "" });
+    let says = serde_json::from_value(says).unwrap();
+    let note = records.create_pinned_note(workspace, Some(mac.project), Id::new(), says);
+    let note = note.await.unwrap();
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;
-    let takes = json!({ "project": mac.project, "title": "Version 2 is out" });
-    let (posted, ()) = tokio::join!(
-        done(&app, "pin_note", takes),
+    let takes = json!({ "project": mac.project, "title": "Notes", "text": "" });
+    let (document, ()) = tokio::join!(
+        done(&app, "create_document", takes),
         allow(&mac.agents, "Claude Code")
     );
-    assert_eq!(
-        (&posted["by"], &posted["text"]),
-        (&json!("Claude Code"), &json!(""))
-    );
-    let listed = async |at: Value| done(&app, "list_contents", at).await["notes"].clone();
-    assert_eq!(
-        listed(json!({ "project": mac.project })).await,
-        json!([posted])
-    );
-    assert_eq!(
-        listed(json!({ "workspace": mac.workspace })).await,
-        json!([])
-    );
+    let id = serde_json::from_value(document["id"].clone()).unwrap();
+    let pin = records.set_pin(workspace, Some(mac.project), id, PinPage::Home, true);
+    pin.await.unwrap();
 
-    let takes = json!({ "project": mac.project, "title": "Notes", "text": "" });
-    let document = done(&app, "create_document", takes).await;
-    let takes = json!({ "id": document["id"], "page": "home" });
-    done(&app, "pin", takes.clone()).await;
-    let home = done(&app, "list_contents", json!({ "workspace": mac.workspace })).await;
+    let project = done(&app, "list_contents", json!({ "project": mac.project })).await;
+    let [listed] = project["notes"].as_array().unwrap().as_slice() else {
+        panic!("{project}")
+    };
+    assert_eq!(
+        (&listed["id"], &listed["title"], &listed["by"]),
+        (
+            &json!(note.id),
+            &json!("Version 2 is out"),
+            &json!("a person")
+        )
+    );
+    let home = done(&app, "list_contents", json!({ "workspace": workspace })).await;
+    assert_eq!(home["notes"], json!([]));
     assert_eq!(
         home["pinned"],
         json!([{ "id": document["id"], "kind": "document", "title": "Notes", "project": mac.project }])
     );
-    done(&app, "unpin", takes).await;
-    let home = done(&app, "list_contents", json!({ "workspace": mac.workspace })).await;
-    assert_eq!(home["pinned"], json!([]));
     let skipped = json!({ "project": mac.project, "skip": u64::MAX });
     let rest = done(&app, "list_contents", skipped).await;
     assert_eq!(
         (&rest["items"], &rest["more_items"]),
         (&json!([]), &Value::Null)
     );
-
-    let says = json!({ "title": "Code freeze", "text": "Until Friday" });
-    let says = serde_json::from_value(says).unwrap();
-    let own = (mac.records).create_pinned_note(mac.workspace, None, Id::new(), says);
-    let own = own.await.unwrap();
-    let takes = json!({ "workspace": mac.workspace, "note": own.id, "revision": 1, "text": "Until Monday" });
-    let changed = done(&app, "change_pinned_note", takes.clone()).await;
-    assert_eq!(
-        (&changed["title"], &changed["text"], &changed["by"]),
-        (
-            &json!("Code freeze"),
-            &json!("Until Monday"),
-            &json!("a person")
-        )
-    );
-    let (is_done, text) = call(&app, "change_pinned_note", takes).await;
-    assert!(!is_done && text.contains("Read it again"), "{text}");
 }

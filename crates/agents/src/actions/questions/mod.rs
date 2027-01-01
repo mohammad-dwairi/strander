@@ -5,7 +5,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use strander_core::foundation::values::{Id, List};
 use strander_core::records::{
-    ActivityOfPlace, GivenAnswer, Labels, PossibleAnswer, ProjectQuestion, QuestionDetails, Records,
+    ActivityOfPlace, GivenAnswer, Labels, PossibleAnswer, ProjectQuestion, QuestionDetails,
+    RecordError, Records,
 };
 
 use super::done::{Done, moment};
@@ -118,21 +119,9 @@ pub(crate) struct ChangeQuestion {
     /// All of the tickets that wait for it, also the ones that stay.
     #[serde(default)]
     pub(super) waiting: Option<Vec<String>>,
-}
-
-#[derive(Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct SuggestAnswer {
-    /// The id of the project that it is in.
-    pub(super) project: String,
-    /// The id of the question.
-    pub(super) question: String,
-    /// The revision that you read last.
-    pub(super) revision: u32,
-    /// The answer: one of those to choose from in the same words, or another one, in one line of at most 200 characters.
-    pub(super) answer: String,
-    /// Why this one, in a sentence or two of at most 2000 characters.
-    pub(super) why: String,
+    /// The answer that you would choose, in the place of the one that was suggested before.
+    #[serde(default)]
+    pub(super) suggestion: Option<SuggestedAnswer>,
 }
 
 pub(super) async fn list(records: &Records, takes: ListQuestions) -> Result<Done, Refusal> {
@@ -198,7 +187,14 @@ pub(super) async fn change(
     takes: ChangeQuestion,
 ) -> Result<Done, Refusal> {
     let (workspace, project, found) = find(records, &takes.project, "id", &takes.id).await?;
-    let mut details = found.details;
+    let suggestion = (takes.suggestion.as_ref())
+        .map(|given| suggested(&given.answer, &given.why))
+        .transpose()?;
+    // Said before anything is changed, so that it is all done or nothing.
+    if suggestion.is_some() && found.decision.is_some() {
+        return Err(RecordError::QuestionDecided.into());
+    }
+    let mut details = found.details.clone();
     if let Some(question) = &takes.question {
         details.question = line("question", question)?;
     }
@@ -214,19 +210,20 @@ pub(super) async fn change(
     if let Some(given) = &takes.waiting {
         details.waiting = tickets(records, open, project, given).await?;
     }
-    let question = records
-        .change_question(workspace, project, found.id, takes.revision, details)
-        .await?;
-    saved(records, workspace, project, &question).await
-}
-
-pub(super) async fn suggest(records: &Records, takes: SuggestAnswer) -> Result<Done, Refusal> {
-    let (workspace, project, found) =
-        find(records, &takes.project, "question", &takes.question).await?;
-    let answer = suggested(&takes.answer, &takes.why)?;
-    let question = records
-        .suggest_answer(workspace, project, found.id, takes.revision, answer)
-        .await?;
+    let (id, mut revision) = (found.id, takes.revision);
+    let mut question = found;
+    // A suggestion alone is no change of the question.
+    if suggestion.is_none() || details != question.details {
+        question = records
+            .change_question(workspace, project, id, revision, details)
+            .await?;
+        revision = question.revision;
+    }
+    if let Some(suggestion) = suggestion {
+        question = records
+            .suggest_answer(workspace, project, id, revision, suggestion)
+            .await?;
+    }
     saved(records, workspace, project, &question).await
 }
 

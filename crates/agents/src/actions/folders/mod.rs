@@ -4,7 +4,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use strander_core::foundation::values::Id;
-use strander_core::records::{ActivityOfPlace, Folder, RecordError, Records};
+use strander_core::records::{ActivityOfPlace, Folder, Records};
 
 use super::done::Done;
 use super::given::line;
@@ -42,20 +42,6 @@ pub(crate) struct RenameFolder {
     pub(super) revision: u32,
     /// Its new name.
     pub(super) name: String,
-}
-
-#[derive(Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct SortFolder {
-    /// The id of the project.
-    #[serde(default)]
-    pub(super) project: Option<String>,
-    /// The id of a workspace instead, for what is in no project of it.
-    #[serde(default)]
-    pub(super) workspace: Option<String>,
-    /// The id of the folder. Without it, the top level is sorted.
-    #[serde(default)]
-    pub(super) folder: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -107,22 +93,6 @@ pub(super) async fn rename(records: &Records, takes: RenameFolder) -> Result<Don
     Ok(saved(at, &folder))
 }
 
-pub(super) async fn sort(records: &Records, takes: SortFolder) -> Result<Done, Refusal> {
-    let at = places::place(
-        records,
-        takes.project.as_deref(),
-        takes.workspace.as_deref(),
-    )
-    .await?;
-    let id = places::optional("folder", takes.folder.as_deref())?;
-    records.sort_folder(at.workspace, at.project, id).await?;
-    let place = match id {
-        Some(id) => folder_place(records, at, id).await?,
-        None => top_of(records, at).await?,
-    };
-    Ok(Done::at(json!({ "sorted": true }), place))
-}
-
 pub(super) async fn move_record(records: &Records, takes: Move) -> Result<Done, Refusal> {
     let at = places::place(
         records,
@@ -171,13 +141,6 @@ pub(super) async fn move_record(records: &Records, takes: Move) -> Result<Done, 
     Ok(Done::at(json!({ "moved": true }), about))
 }
 
-async fn folder_place(records: &Records, at: Place, id: Id) -> Result<WorkPlace, Refusal> {
-    let folders = records.list_folders(at.workspace, at.project).await?;
-    let folder =
-        (folders.iter().find(|folder| folder.id == id)).ok_or(RecordError::FolderNotFound)?;
-    Ok(place_of_folder(at, folder))
-}
-
 fn place_of_folder(at: Place, folder: &Folder) -> WorkPlace {
     WorkPlace {
         workspace_id: at.workspace,
@@ -195,22 +158,4 @@ fn saved(at: Place, folder: &Folder) -> Done {
 
 pub(super) fn describe(folder: &Folder) -> Value {
     json!({ "id": folder.id, "name": folder.name, "in": folder.parent_id, "place": folder.place, "revision": folder.revision })
-}
-
-/// The top level of a project, or of a workspace itself.
-async fn top_of(records: &Records, at: Place) -> Result<WorkPlace, Refusal> {
-    let projects = records.list_projects(at.workspace).await?;
-    let project = projects
-        .iter()
-        .find(|project| Some(project.id) == at.project);
-    Ok(WorkPlace {
-        workspace_id: at.workspace,
-        project_id: at.project,
-        place: project.map_or(ActivityOfPlace::Workspace, |project| {
-            ActivityOfPlace::Project {
-                id: project.id,
-                title: project.details.name.as_str().to_owned(),
-            }
-        }),
-    })
 }

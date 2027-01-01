@@ -43,17 +43,6 @@ pub(crate) struct CreateCanvas {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct DrawDiagram {
-    /// The id of the canvas.
-    pub(in crate::actions) id: String,
-    /// The revision that you read last.
-    pub(in crate::actions) revision: u32,
-    /// The diagram in Mermaid.
-    pub(in crate::actions) diagram: String,
-}
-
-#[derive(Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
 pub(crate) struct ChangeCanvas {
     /// The id of the canvas.
     pub(in crate::actions) id: String,
@@ -62,23 +51,26 @@ pub(crate) struct ChangeCanvas {
     /// Its new name.
     #[serde(default)]
     pub(in crate::actions) title: Option<String>,
+    /// A diagram in Mermaid, which is drawn beside what is there.
+    #[serde(default)]
+    pub(in crate::actions) diagram: Option<String>,
     /// New cards, pages, items, groups and shapes.
     #[serde(default)]
     pub(in crate::actions) add_parts: Option<Vec<NewPart>>,
     /// New lines, between new parts and parts that are there.
     #[serde(default)]
     pub(in crate::actions) add_lines: Option<Vec<NewLine>>,
-    /// Parts that say something else from now on.
+    /// Parts that are there. Only what is given changes.
     #[serde(default)]
     pub(in crate::actions) change_parts: Option<Vec<PartChange>>,
-    /// Lines that say something else from now on.
+    /// Lines that are there. Only what is given changes.
     #[serde(default)]
     pub(in crate::actions) change_lines: Option<Vec<LineChange>>,
     /// The ids of parts and lines to take away. A line goes with its part, and what is in a group stays.
     #[serde(default)]
     pub(in crate::actions) take_away: Option<Vec<String>>,
-    /// Whether to give everything on the canvas a new place at the end. It moves what the person put somewhere, so only say so
-    /// for a canvas that you made, or when they ask for it.
+    /// Whether everything gets a new place at the end. It moves what the person put somewhere, so only do it on a canvas that
+    /// you made, or when they ask for it.
     #[serde(default)]
     pub(in crate::actions) tidy: Option<bool>,
     /// Whether the board has dots behind everything, or nothing.
@@ -111,17 +103,6 @@ pub(in crate::actions) async fn create(
     .await
 }
 
-pub(in crate::actions) async fn draw(
-    records: &Records,
-    takes: DrawDiagram,
-) -> Result<Done, Refusal> {
-    let changes = CanvasChanges {
-        diagram: Some(takes.diagram),
-        ..CanvasChanges::default()
-    };
-    change_on(records, &takes.id, takes.revision, None, changes).await
-}
-
 pub(in crate::actions) async fn change(
     records: &Records,
     takes: ChangeCanvas,
@@ -132,7 +113,7 @@ pub(in crate::actions) async fn change(
         change_lines: takes.change_lines.unwrap_or_default(),
         add_parts: takes.add_parts.unwrap_or_default(),
         add_lines: takes.add_lines.unwrap_or_default(),
-        diagram: None,
+        diagram: takes.diagram,
         tidy: takes.tidy.unwrap_or_default(),
         background: takes.background,
     };
