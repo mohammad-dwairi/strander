@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.13.0](https://github.com/mohammad-dwairi/strander/compare/v0.12.0...v0.13.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **agents:** give AI apps the person's instructions for a project ([#240](https://github.com/mohammad-dwairi/strander/issues/240))
+
+### Features
+
+* **agents:** give AI apps the person's instructions for a project ([#240](https://github.com/mohammad-dwairi/strander/issues/240)) ([25812c3](https://github.com/mohammad-dwairi/strander/commit/25812c3c022be36e53ea84ccdb265efd606dfc9e))
+
 ## [0.12.0](https://github.com/mohammad-dwairi/strander/compare/v0.11.0...v0.12.0) (2027-01-01)
 
 
