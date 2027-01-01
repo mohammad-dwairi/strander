@@ -104,6 +104,15 @@
 
   .bar .button {
     padding-block: 12px;
+    transition:
+      opacity 200ms var(--ease),
+      visibility 200ms;
+  }
+
+  /* The same button stands large below the first words. */
+  .bar[data-is-first] .button {
+    opacity: 0;
+    visibility: hidden;
   }
 
   .bar nav {
