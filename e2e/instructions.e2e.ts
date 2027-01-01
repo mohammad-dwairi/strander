@@ -19,6 +19,7 @@ describe('the instructions for AI of a project', () => {
     await browser.switchToWindow('main')
     await browser.setWindowSize(1440, 900)
     await createProject({ workspaceId, workspace, projectId })
+    await call('forget_agent', { app: 'Claude Code' })
     await reload()
     await enter(workspace)
   })
