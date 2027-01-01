@@ -2,23 +2,14 @@
 .sheet {
   position: relative;
   z-index: 1;
+  text-align: center;
   /* On a large screen it gets no wider than a window of Strander, like the sections with one. */
   padding: clamp(88px, 15vh, 170px) max(var(--side), (100% - 1240px) / 2);
 }
 
-.sheet .words {
-  max-width: 760px;
-}
-
 .sheet h2 + p {
-  max-width: 52ch;
-  margin-top: 24px;
-  font-size: clamp(18px, 1.4vw, 21px);
-}
-
-.sheet .words .quiet {
-  max-width: 52ch;
-  margin-top: 16px;
+  max-width: 56ch;
+  margin: 20px auto 0;
 }
 
 /* Where to press or drag, in words. */
@@ -32,8 +23,9 @@
   --shown: 50%;
 
   position: relative;
-  max-width: 1240px;
-  margin: 64px auto 0;
+  width: min(100%, max(720px, (100vh - 190px) * 1.5696));
+  background: var(--bg-frame);
+  margin: 52px auto 0;
   border-radius: 12px;
   box-shadow:
     0 0 0 1px var(--line-control),
@@ -124,6 +116,7 @@ footer nav a {
 
 @media (max-width: 859px) {
   .compare {
+    width: 100%;
     margin-top: 44px;
   }
 }

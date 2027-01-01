@@ -83,6 +83,10 @@
   text-decoration: none;
 }
 
+.bar nav a[aria-current] {
+  background: color-mix(in srgb, currentcolor 20%, transparent);
+}
+
 .bar nav a:hover {
   background: color-mix(in srgb, currentcolor 14%, transparent);
 }

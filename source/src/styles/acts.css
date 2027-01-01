@@ -20,9 +20,38 @@
   padding-inline: var(--side);
 }
 
-.beat h2 + p,
 .beat h1 + p {
   margin-top: 24px;
+}
+
+.beat h2 + p {
+  max-width: 56ch;
+  margin: 20px auto 0;
+}
+
+/* The name of a part, as in the menu, on a strand of its own colour. */
+.label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  color: var(--colour);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.label::before,
+.label::after {
+  width: 34px;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, currentcolor);
+  content: '';
+}
+
+.label::after {
+  rotate: 180deg;
 }
 
 .buttons {
@@ -33,15 +62,33 @@
   margin-top: 36px;
 }
 
-.hero {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  max-width: calc(var(--side) + 62vw);
+/* The first words, and beside them the app, which goes out of the window at the right. */
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
   min-height: 100vh;
   min-height: 100svh;
-  padding-top: 90px;
-  padding-bottom: 40px;
+  padding: 90px 0 40px;
+}
+
+.first-sight {
+  width: max(62vw, min(1240px, 80vh * 1.5696));
+  border-radius: 12px;
+  background: var(--bg-frame);
+  box-shadow:
+    0 0 0 1px var(--line-control),
+    0 30px 80px rgb(8 11 26 / 55%);
+  overflow: clip;
+}
+
+.first-sight img {
+  width: 100%;
+}
+
+.hero .quiet {
+  margin-top: 18px;
+  font-size: 15px;
 }
 
 .hero p {
@@ -78,26 +125,15 @@
   font-weight: 600;
 }
 
-/* The machine at the right, and what it does at the left. Above it the strands have room to come together. */
+/* The machine. Above it the strands have room to come together. */
 .wound {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: clamp(140px, 30vh, 320px);
-}
-
-.wound .beat {
-  max-width: calc(var(--side) + 50vw);
-}
-
-.wound p {
-  max-width: 46ch;
+  display: grid;
+  place-items: center;
+  padding-top: clamp(140px, 24vh, 260px);
 }
 
 .wound .tile {
-  width: clamp(150px, 17vw, 270px);
-  margin-right: 26vw;
-  translate: 50%;
+  width: clamp(110px, 10vw, 150px);
 }
 
 .last .hold {
@@ -140,10 +176,20 @@
     margin-top: 26px;
   }
 
-  .hero {
-    justify-content: flex-start;
-    max-width: none;
+  .start {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 44px;
     padding-top: 13vh;
+  }
+
+  .hero p {
+    max-width: none;
+  }
+
+  .first-sight {
+    width: min(100% - 2 * var(--side), 640px);
+    margin-inline: auto;
   }
 
   .notes li {
@@ -161,19 +207,7 @@
   }
 
   .wound {
-    flex-direction: column-reverse;
-    gap: 44px;
     padding-top: 90px;
-  }
-
-  .wound .beat {
-    max-width: none;
-  }
-
-  .wound .tile {
-    width: 32vw;
-    margin: 0;
-    translate: none;
   }
 }
 

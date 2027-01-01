@@ -10,28 +10,20 @@
     text-wrap: balance;
   }
 
-  .said {
-    text-align: center;
-  }
-
-  .sheet .words {
-    margin-inline: auto;
-  }
-
   .buttons,
   footer,
   footer nav {
     justify-content: center;
   }
 
-  .try .card,
-  .try .paper,
-  .desk {
+  .desk,
+  .work {
     text-align: left;
   }
 
-  .try .card {
-    margin-inline: auto;
+  :is(.desk, .work, .apps ul) :is(h3, h4, p, li) {
+    margin-inline: 0;
+    text-wrap: pretty;
   }
 
   footer {

@@ -3,7 +3,7 @@
   /* The names, the picture in the middle and the words below it all have this width. */
   --wide: min(76vw, 1240px, calc((100vh - 250px) * 1.5696));
 
-  padding-block: clamp(110px, 20vh, 220px) clamp(80px, 12vh, 140px);
+  padding-block: 56px clamp(80px, 12vh, 140px);
 }
 
 .inside .beat {
@@ -23,12 +23,13 @@
 }
 
 .kinds li {
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .kinds .choice {
   justify-content: center;
   padding-inline: 6px;
+  white-space: nowrap;
   border-color: transparent;
   background: none;
   font-size: 16px;
@@ -94,23 +95,27 @@
   opacity: 0.38;
 }
 
+/* What the chosen one is, between the buttons that go to the one before and the next. */
 .below {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  justify-content: center;
+  gap: 20px;
   width: var(--wide);
   margin-inline: auto;
+  text-align: center;
 }
 
 /* All of them lie over each other, so that nothing below moves. */
 .said {
   display: grid;
+  flex: 0 1 40ch;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
 }
 
 .said p {
   grid-area: 1 / 1;
-  max-width: 56ch;
   transition: opacity 380ms var(--ease);
 }
 
@@ -118,11 +123,6 @@
 .said p:not([data-is]) ~ p {
   opacity: 0;
   visibility: hidden;
-}
-
-.ways {
-  display: flex;
-  gap: 10px;
 }
 
 @media (max-width: 859px) {
@@ -136,14 +136,15 @@
   .kinds {
     flex-wrap: wrap;
   }
-
-  .kinds li {
-    flex: 1 1 auto;
-  }
 }
 
-@media (max-width: 859px) and (orientation: portrait) {
+/* A finger goes from one to the next. */
+@media (max-width: 600px) {
+  .below .round {
+    display: none;
+  }
+
   .below {
-    flex-direction: column;
+    padding-inline: 20px;
   }
 }

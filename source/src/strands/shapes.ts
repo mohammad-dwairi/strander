@@ -85,16 +85,15 @@ export const coiled =
 /** How far a cable is turned on its way: the same at the same place of the page, so that two pieces of it meet. */
 const turnAt = (way: number, { thick, spin }: Room) => way / (thick * 5.2) - spin
 
-/** The strands of the first screen, each past its note and down into the machine, where they come out as one cable. */
+/** The strands of the first screen, each past its note and down into the machine. */
 export const gathered = (
   room: Room,
   top: number,
   notes: readonly End[],
-  machine: { readonly x: number; readonly top: number; readonly bottom: number },
-  out?: End
+  machine: { readonly x: number; readonly top: number; readonly bottom: number }
 ): Shape => {
   const loose = parting(room, top, notes)
-  const [toNote, toMachine] = out ? [0.4, 0.74] : [0.55, 1]
+  const toNote = 0.55
   return (strand, along, into) => {
     if (along <= toNote) {
       loose(strand, along / toNote, into)
@@ -102,21 +101,13 @@ export const gathered = (
     }
     const end = notes[strand]
     const middle = (machine.top + machine.bottom) / 2
-    if (along <= toMachine || !out) {
-      const share = (along - toNote) / (toMachine - toNote)
-      into.y = mix(end.y, middle, share)
-      const near = smoother(((into.y - end.y) / (machine.top - end.y)) * 1.02)
-      const { aside, up } = aroundCable(strand, turnAt(into.y - middle, room), room.thick)
-      const wound = near ** 5
-      const sway = sin(room.seconds * 0.45 + strand * 1.9) * 5 * (1 - near)
-      into.x = mix(end.x + sway, machine.x, near) + aside * wound
-      into.z = up * wound
-      return
-    }
-    into.y = mix(middle, out.y, (along - toMachine) / (1 - toMachine))
+    into.y = mix(end.y, middle, (along - toNote) / (1 - toNote))
+    const near = smoother(((into.y - end.y) / (machine.top - end.y)) * 1.02)
     const { aside, up } = aroundCable(strand, turnAt(into.y - middle, room), room.thick)
-    into.x = mix(machine.x, out.x, smoother((into.y - machine.bottom) / (out.y - machine.bottom))) + aside
-    into.z = up
+    const wound = near ** 5
+    const sway = sin(room.seconds * 0.45 + strand * 1.9) * 5 * (1 - near)
+    into.x = mix(end.x + sway, machine.x, near) + aside * wound
+    into.z = up * wound
   }
 }
 
@@ -129,34 +120,24 @@ export interface Line {
   readonly from: number
 }
 
-/** The strands that leave a cable for a while, where they go, and how far they are gone at each height. */
-export interface Leave {
-  readonly isOf: (strand: number) => boolean
-  readonly to: number
-  readonly share: (y: number) => number
-}
-
-/** A cable from the top to the bottom, of which a strand can go behind something beside it. */
+/** A cable from the top to the bottom. */
 export const running =
-  (room: Room, { at, top, bottom, from }: Line, leaves: readonly Leave[] = []): Shape =>
+  (room: Room, { at, top, bottom, from }: Line): Shape =>
   (strand, along, into) => {
     const y = mix(top, bottom, along)
     const { aside, up } = aroundCable(strand, turnAt(y - from, room), room.thick)
-    const leave = leaves.find(({ isOf, share }) => isOf(strand) && share(y) > 0)
-    const gone = leave?.share(y) ?? 0
     // Across the cable, also where it goes aside.
     const lean = (at(y + 1) - at(y - 1)) / 2
     const across = aside / Math.hypot(1, lean)
-    into.x = mix(at(y) + across, leave?.to ?? 0, gone)
+    into.x = at(y) + across
     into.y = y - lean * across
-    into.z = up * (1 - gone)
+    into.z = up
   }
 
 /** A cable from one thing to another, beside it or below it. */
 export const between =
-  (room: Room, from: End, to: End): Shape =>
+  (room: Room, from: End, to: End, isDown = Math.abs(to.y - from.y) > Math.abs(to.x - from.x)): Shape =>
   (strand, along, into) => {
-    const isDown = Math.abs(to.y - from.y) > Math.abs(to.x - from.x)
     const { aside, up } = aroundCable(
       strand,
       turnAt(along * Math.hypot(to.x - from.x, to.y - from.y), room),
@@ -165,26 +146,4 @@ export const between =
     into.x = mix(from.x, to.x, isDown ? smooth(along) : along) + (isDown ? aside : 0)
     into.y = mix(from.y, to.y, isDown ? along : smooth(along)) + (isDown ? 0 : aside)
     into.z = up
-  }
-
-/** A cable that comes down at the left, and gives each row of a list the strand that is the line below it. */
-export const parted =
-  (room: Room, start: End, lane: number, by: number, rows: readonly number[], right: number): Shape =>
-  (strand, along, into) => {
-    const { thick } = room
-    // The strand at the right is the first to turn, so that none crosses another.
-    const own = lane + (3 - strand) * thick * 1.7
-    const radius = 22 + strand * thick * 1.7
-    const y = rows[strand]
-    const straight = y - radius - start.y
-    const arc = (radius * PI) / 2
-    const gone = along * (straight + arc + right - own - radius)
-    const down = Math.min(gone, straight)
-    const wound = smooth((straight - gone) / (thick * 30))
-    const { aside, up } = aroundCable(strand, turnAt(down, room), thick)
-    const middle = mix(start.x, lane, smoother(down / (by - start.y)))
-    const turn = Math.min(arc, Math.max(0, gone - straight)) / radius
-    into.x = mix(own, middle + aside, wound) + radius * (1 - cos(turn)) + Math.max(0, gone - straight - arc)
-    into.y = start.y + down + radius * sin(turn)
-    into.z = up * wound
   }

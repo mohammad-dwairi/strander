@@ -28,7 +28,6 @@ export const startOpen = (): Act => {
   const list = find('.notes')
   const notes = [...list.querySelectorAll<HTMLElement>('li')]
   const tile = find('.wound .tile')
-  const slides = find('.slides')
 
   const placesOf = ({ width, isNarrow }: Room): End[] => {
     const { top, height } = list.getBoundingClientRect()
@@ -36,8 +35,7 @@ export const startOpen = (): Act => {
   }
 
   return {
-    // The cable goes on behind the first picture of the next part.
-    section: find('.begins'),
+    section: find('.open'),
     at: (room) => {
       const places = placesOf(room)
       const { top } = list.getBoundingClientRect()
@@ -47,8 +45,14 @@ export const startOpen = (): Act => {
       })
       const icon = tile.getBoundingClientRect()
       const machine = { x: icon.left + icon.width / 2, top: icon.top, bottom: icon.bottom }
-      const out = room.isNarrow ? undefined : { x: room.width * 0.74, y: slides.getBoundingClientRect().top + 60 }
-      return { shape: gathered(room, find('.open').getBoundingClientRect().top, places, machine, out) }
+      return {
+        shape: gathered(
+          room,
+          room.isNarrow ? top - room.height : find('.open').getBoundingClientRect().top,
+          places,
+          machine
+        )
+      }
     }
   }
 }

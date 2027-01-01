@@ -1,19 +1,3 @@
-.first {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  align-items: center;
-  gap: 56px min(7vw, 110px);
-}
-
-.try {
-  position: relative;
-  padding-left: 40px;
-}
-
-.try > .quiet {
-  margin-top: 20px;
-}
-
 /* A document, as in the app, and before it the card of the agent that asks. */
 .paper {
   min-height: 430px;
@@ -70,117 +54,66 @@
   color: var(--waiting);
 }
 
-[data-state='wrote'] .dot {
-  background: var(--done);
+/* What agents do: the names at the left, the chosen one with its words, and its picture at the right. */
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 32px clamp(40px, 5vw, 76px);
+  margin-top: 52px;
+  text-align: left;
 }
 
-[data-state='wrote'] .state {
-  color: var(--done);
-}
-
-.question {
-  margin-top: 12px;
-  color: var(--text-strong);
-  font-size: 18px;
-  font-weight: 500;
-}
-
-.answers {
-  display: flex;
-  flex-wrap: wrap;
+.deeds {
+  display: grid;
   gap: 8px;
-  margin-top: 16px;
 }
 
-.answers button,
-.undo {
-  padding: 8px 14px;
-  border: 1px solid var(--line-control);
-  border-radius: 6px;
-  background: var(--bg-panel);
-  color: var(--text-strong);
-  cursor: pointer;
-  font-weight: 500;
+.deeds .choice {
+  font-size: 17px;
 }
 
-.answers button:hover,
-.undo:hover {
-  border-color: var(--accent);
-  background: var(--bg-row-selected);
-}
-
-[data-state='wrote'] :is(.answers, .question),
-[data-state='asks'] .done {
-  display: none;
-}
-
-.done {
-  min-height: 60px;
-  margin-top: 12px;
-}
-
-/* What an app has just written has a line at its side and its name. */
-.written {
+.deeds li > div {
   display: grid;
   grid-template-rows: 0fr;
-  margin-left: -20px;
   opacity: 0;
   transition:
-    grid-template-rows 420ms var(--ease),
-    opacity 300ms var(--ease);
+    grid-template-rows 320ms var(--ease),
+    opacity 320ms var(--ease);
+  visibility: hidden;
 }
 
-.written > div {
-  overflow: hidden;
-  padding-left: 17px;
-  border-left: 3px solid var(--accent);
-}
-
-[data-state='wrote'] .written {
+.deeds [data-is='here'] > div {
   grid-template-rows: 1fr;
-  margin-top: 14px;
   opacity: 1;
+  visibility: visible;
 }
 
-.by {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 4px 4px 0;
-  color: var(--accent);
-  font-size: 14px;
+.deeds li p {
+  overflow: hidden;
+  padding-inline: 15px;
+  font-size: 16px;
 }
 
-.answers button,
-.undo {
-  min-height: 44px;
+.deeds li p::after {
+  display: block;
+  height: 10px;
+  content: '';
 }
 
-/* What agents do, each with a picture of it. The cable goes down between the words and the pictures. */
-.deeds li {
+.deeds li p::before {
+  display: block;
+  height: 4px;
+  content: '';
+}
+
+.work .quiet {
+  margin-top: 20px;
+  padding-inline: 15px;
+}
+
+.sights {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
-  align-items: center;
-  gap: 24px min(9vw, 130px);
-  padding-block: clamp(36px, 6vh, 64px);
-}
-
-.deeds li:first-child {
-  padding-top: clamp(130px, 24vh, 240px);
-}
-
-.deeds h3 {
-  font-size: clamp(22px, 2vw, 32px);
-  line-height: 1.1;
-}
-
-.deeds p {
-  max-width: 36ch;
-  margin-top: 12px;
-}
-
-.deeds picture,
-.part picture {
+  align-self: start;
   border-radius: 12px;
   background: var(--bg-frame);
   box-shadow:
@@ -189,26 +122,92 @@
   overflow: clip;
 }
 
-.deeds img,
-.part img {
+.sights figure {
+  position: relative;
+  grid-area: 1 / 1;
+  align-self: start;
+  margin: 0;
+  overflow: clip;
+  transition:
+    opacity 320ms var(--ease),
+    visibility 320ms;
+}
+
+.sights [data-is='away'] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sights img {
   width: 100%;
 }
 
+/* What matters in the picture stays light, and has a name. */
+.sights figcaption {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--w);
+  height: var(--h);
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 0 200vmax rgb(13 15 20 / 34%);
+}
+
+.sights figcaption span {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: max-content;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: var(--action);
+  color: var(--on-colour);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Below this one is another shape of the agent. */
+.sights figure:nth-child(2) figcaption span {
+  top: auto;
+  bottom: calc(100% + 12px);
+}
+
 @media (max-width: 859px) {
-  .deeds li,
-  .first {
+  .work {
     grid-template-columns: minmax(0, 1fr);
+    gap: 70px;
+    margin-top: 20px;
   }
 
-  .try {
-    padding-left: 0;
+  /* The cable goes from the names to the picture, so the last words are above both. */
+  .work > div:first-child {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 24px;
   }
 
-  .try .card {
-    margin-left: 0;
+  .work .quiet {
+    margin: 0 auto;
+    text-align: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .sights figcaption {
+    top: var(--yn);
+    left: var(--xn);
+    width: var(--wn);
+    height: var(--hn);
   }
 
-  .try .paper {
-    padding: 140px 24px 32px 32px;
+  .sights figcaption span {
+    font-size: 13px;
+  }
+
+  /* Its box fills the picture. */
+  .sights figure:nth-child(4) figcaption span {
+    display: none;
   }
 }

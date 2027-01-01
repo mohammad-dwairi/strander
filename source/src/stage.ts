@@ -3,7 +3,7 @@ import { type Room, type Scene, type Strands } from './strands'
 
 /** A part of the page in which the strands do something. It moves with the page like any other. */
 export interface Act {
-  readonly section: HTMLElement
+  readonly section: Pick<HTMLElement, 'getBoundingClientRect'>
   /** Whether its strands are there from the start, because they go on from those of another act. */
   readonly isWhole?: boolean
   /** Puts what hangs on the strands where it is now, and says what they do. */

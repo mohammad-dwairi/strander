@@ -7,11 +7,6 @@
   text-align: center;
 }
 
-.tour .beat p {
-  max-width: 62ch;
-  margin-inline: auto;
-}
-
 .frame {
   position: relative;
   container: tour / size;
@@ -474,6 +469,10 @@
 
 /* The window is high and narrow, and the code is below what is said of it. */
 @media (max-width: 640px), (max-width: 859px) and (orientation: portrait) {
+  .plays-itself {
+    margin-bottom: 52px;
+  }
+
   .frame {
     width: min(100% - 28px, 420px);
     min-height: 670px;
