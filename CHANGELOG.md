@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.11.0](https://github.com/mohammad-dwairi/strander/compare/v0.10.0...v0.11.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **agents:** the database and the list of allowed apps begin anew.
+* **agents:** give AI apps 52 tools instead of 64 ([#232](https://github.com/mohammad-dwairi/strander/issues/232))
+
+### Features
+
+* **agents:** ask for AI access in a short dialog, and recommend a folder for agents ([#233](https://github.com/mohammad-dwairi/strander/issues/233)) ([8737475](https://github.com/mohammad-dwairi/strander/commit/87374752c919c4f51265d4fe2621438099e3fb56))
+* **agents:** give AI apps 52 tools instead of 64 ([#232](https://github.com/mohammad-dwairi/strander/issues/232)) ([9e974ab](https://github.com/mohammad-dwairi/strander/commit/9e974abfc0f028975bf492455c622e4c8f4eab8b))
+* **agents:** say for each project whether AI can use it ([#236](https://github.com/mohammad-dwairi/strander/issues/236)) ([ebfa598](https://github.com/mohammad-dwairi/strander/commit/ebfa59819d1b5709ab9ca7ce01f8758cf0480ab9))
+
+
+### Bug Fixes
+
+* call the button of "Begin with" Dismiss ([#235](https://github.com/mohammad-dwairi/strander/issues/235)) ([1664c73](https://github.com/mohammad-dwairi/strander/commit/1664c733a49bfb7e86f58ad6f56e6700b8e612a7))
+
 ## [0.10.0](https://github.com/mohammad-dwairi/strander/compare/v0.9.0...v0.10.0) (2027-01-01)
 
 
