@@ -10,30 +10,33 @@ import { AppMark } from '../mark'
 import styles from './access.module.css'
 import { AccessSwitch } from './access-switch'
 
-/** What apps can do since an approval covers it, by the number that the core counts, `COVERS`. An approval before has not said it. */
+/**
+ * What apps can do since an approval covers it, by the number that the core counts, `COVERS`, in a few words each. An approval
+ * before has not said it.
+ */
 const added: Readonly<Record<number, string>> = {
-  2: 'Create and change projects, folders, canvases, trackers, sprints, and reminders. Move what is there, take links away, reword its comments and criteria, and undo its own changes.',
-  3: 'Read the pull request you have open, and draft comments for your review of it. Only you can send them.',
-  6: 'Link items of a tracker to pull requests in the repositories you turned on, which Strander then asks GitHub about.',
-  7: 'Create pages of HTML and change them. A page can’t reach the internet, your files, or anything else in Strander.',
-  8: 'Put code into pages of HTML. It runs only when you press Run, and can’t reach the internet, your files, or anything else in Strander.',
-  9: 'Create tours of your code and change them. A tour says which files and lines to read, and why. Strander shows an app no code.',
-  10: 'See the questions of your projects and what you decided, ask new ones, and suggest answers. Only you decide.'
+  2: 'Create and change projects, canvases, trackers, and reminders',
+  3: 'Read the pull request you have open, and draft comments that only you can send',
+  6: 'Link items of a tracker to pull requests',
+  7: 'Create and change pages of HTML',
+  8: 'Put code into these pages, which runs only when you press Run',
+  9: 'Create and change tours of your code',
+  10: 'Ask questions and suggest answers, while only you decide'
 }
 
 /** How many workspaces are named. */
 const NAMED = 3
 
-/** "Acme and Family, with everything in them." */
-const othersWords = (names: readonly string[]) => {
+/** "Acme and Family" */
+const workspacesWords = (names: readonly string[]) => {
   if (names.length === 0) {
-    return 'You have none yet. The ones that you create later are included.'
+    return 'the workspaces you create'
   }
   const more = names.length - NAMED
-  const shown = more > 1 ? [...names.slice(0, NAMED), `${more} more`] : names
-  return `${andWords(shown)}, with everything in ${names.length > 1 ? 'them' : 'it'}.`
+  return andWords(more > 1 ? [...names.slice(0, NAMED), `${more} more`] : names)
 }
 
+/** Asks about one app. It says only what the person has to know to decide, because nobody reads a long one. */
 export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) => {
   const decide = useDecide()
   const [usesPersonal, setUsesPersonal] = useState(usedPersonal)
@@ -55,84 +58,39 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
       onSubmit={() => say(true)}
       onClose={() => say(false)}
     >
-      {covered !== null && (
+      {covered === null ? (
         <p>
-          You allowed {app} before. Strander was updated since, and apps can do more in it now. If you don’t allow it,{' '}
-          {app} can’t use Strander at all.
+          It can read and change everything in {workspacesWords(others)}. You can undo its changes. What it reads goes
+          to the company behind its AI.
         </p>
-      )}
-      <FolderAdvice />
-      <ul className={styles.choices}>
-        <li className={styles.choice}>
-          <span className={styles.about}>
-            <span className={styles.strong}>Your other workspaces</span>
-            <span className={styles.muted}>{othersWords(others)}</span>
-          </span>
-          <span className={styles.muted}>Always</span>
-        </li>
-        <li className={styles.choice}>
-          <span className={styles.about}>
-            <span className={styles.strong}>Home</span>
-            <span className={styles.muted}>
-              Your own projects, documents, scratches, and reminders. You can change this later.
-            </span>
-          </span>
-          <AccessSwitch
-            isSmall
-            label={`${app} can use Home`}
-            isOn={usesPersonal}
-            isDisabled={decide.isPending}
-            onChange={setUsesPersonal}
-          />
-        </li>
-      </ul>
-      <dl className={styles.terms}>
-        {covered !== null && (
-          <div>
-            <dt>New since you allowed it</dt>
+      ) : (
+        <div>
+          <p>Strander was updated, and apps can now also:</p>
+          <ul className={styles.news}>
             {Object.entries(added)
               .filter(([since]) => Number(since) > covered)
               .map(([since, words]) => (
-                <dd key={since}>{words}</dd>
+                <li key={since}>{words}</li>
               ))}
-          </div>
-        )}
-        <div>
-          <dt data-can="yes">
-            <Icon name="done" />
-            It can read and change what is there
-          </dt>
-          <dd>
-            Projects and folders, documents, canvases, pages, tours of code, trackers with their items and sprints,
-            questions, links to pull requests, and comments in your reviews of pull requests. It reads what is pinned to
-            your home pages, and changes nothing there. Each change is in Activity, where you can undo it. What it reads
-            goes to the company behind its AI.
-          </dd>
+          </ul>
+          <p>Without your yes, {app} can’t use Strander at all.</p>
         </div>
-        <div>
-          <dt>
-            <Icon name="folder" />
-            It learns where your code is
-          </dt>
-          <dd>
-            The folders you linked, and the file and lines you have open. What it may do there is up to that app and its
-            own permissions.
-          </dd>
-        </div>
-        <div>
-          <dt data-can="no">
-            <Icon name="failed" />
-            It can’t
-          </dt>
-          <dd>
-            Decide a question, delete anything but what it created itself, send a review, change your workspaces, or use
-            your settings, terminal, Git, or code files through Strander.
-          </dd>
-        </div>
-      </dl>
+      )}
+      <AccessSwitch
+        label={`${app} can use Home`}
+        isOn={usesPersonal}
+        isDisabled={decide.isPending}
+        onChange={setUsesPersonal}
+      >
+        <span className={styles.about}>
+          <span className={styles.strong}>Include Home</span>
+          <span className={styles.muted}>Your own projects, scratches, and reminders</span>
+        </span>
+      </AccessSwitch>
+      <FolderAdvice />
       <p className={styles.warning}>
         <Icon name="warning" />
-        <span>Strander can’t check that this name is true. Allow it only if you connected {app} just now.</span>
+        <span>Strander can’t check this name. Allow it only if you connected {app} just now.</span>
       </p>
     </Dialog>
   )

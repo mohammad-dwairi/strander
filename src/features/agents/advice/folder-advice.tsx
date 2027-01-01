@@ -9,10 +9,7 @@ export const FolderAdvice: FC = () => (
     <Icon name="folder" />
     <div>
       <p className={styles.title}>We recommend a folder for each project’s agents</p>
-      <p>
-        Put it wherever you like, with the scripts, tools and context they need. Strander works from any folder, and
-        your documents, tickets and decisions stay in Strander.
-      </p>
+      <p>Put it anywhere, with the scripts, tools, and context they need.</p>
     </div>
   </section>
 )
