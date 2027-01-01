@@ -1,6 +1,8 @@
 //! Every action, with the words that an AI reads of it.
 
+use schemars::Schema;
 use schemars::generate::SchemaSettings;
+use schemars::transform::RecursiveTransform;
 use serde_json::{Map, Value, json};
 
 use super::changes::{ListChanges, OneChange};
@@ -208,8 +210,9 @@ actions! {
 }
 
 fn schema<T: schemars::JsonSchema>() -> Map<String, Value> {
-    let settings =
-        SchemaSettings::draft2020_12().with(|settings| settings.inline_subschemas = true);
+    let settings = SchemaSettings::draft2020_12()
+        .with(|settings| settings.inline_subschemas = true)
+        .with_transform(RecursiveTransform(leave_out_what_says_nothing));
     let schema = settings.into_generator().into_root_schema_for::<T>();
     let mut schema = match schema.to_value() {
         Value::Object(schema) => schema,
@@ -221,9 +224,31 @@ fn schema<T: schemars::JsonSchema>() -> Map<String, Value> {
     let properties = schema.entry("properties").or_insert_with(|| json!({}));
     properties[AGENT] = json!({
         "type": "string",
-        "description": "Your own name when several agents of one app work here at once, such as Tester: always the same one, in at most 40 characters. What you do is shown under it.",
+        "description": "Your own name when several agents of one app work here at once, such as Tester: always the same one, in at most 40 characters.",
     });
     schema
+}
+
+/// Takes out what tells an AI nothing. That a field can be left out is said by `required`, and a number has its real limits
+/// in `minimum` and `maximum`.
+fn leave_out_what_says_nothing(schema: &mut Schema) {
+    if schema.get("default").is_some_and(Value::is_null) {
+        schema.remove("default");
+    }
+    if let Some(Value::Array(values)) = schema.get_mut("enum") {
+        values.retain(|value| !value.is_null());
+    }
+    if let Some(kind) = schema.get_mut("type")
+        && let Value::Array(kinds) = kind
+    {
+        kinds.retain(|kind| kind != "null");
+        if let [only] = kinds.as_slice() {
+            *kind = only.clone();
+        }
+    }
+    if matches!(schema.get("type"), Some(kind) if kind == "integer" || kind == "number") {
+        schema.remove("format");
+    }
 }
 
 #[cfg(test)]
@@ -249,6 +274,91 @@ mod tests {
                 assert!(says["description"].is_string(), "{} {field}", action.name);
             }
         }
+    }
+
+    #[test]
+    fn should_say_nowhere_that_a_field_can_be_null() {
+        fn has_null(value: &Value) -> bool {
+            match value {
+                Value::Null => true,
+                Value::String(text) => text == "null",
+                Value::Array(values) => values.iter().any(has_null),
+                Value::Object(fields) => fields.values().any(has_null),
+                Value::Bool(_) | Value::Number(_) => false,
+            }
+        }
+
+        for action in all() {
+            assert!(!has_null(&Value::Object(action.takes)), "{}", action.name);
+        }
+    }
+
+    #[test]
+    fn should_still_say_the_real_limits_and_choices_of_a_field() {
+        let all = all();
+        let field = |name: &str, field: &str| {
+            let action = all.iter().find(|action| action.name == name).unwrap();
+            action.takes["properties"][field].clone()
+        };
+
+        let number = field("link_pull_request", "number");
+        assert_eq!(number["type"], "integer");
+        assert_eq!(number["minimum"], 1);
+        assert_eq!(number["maximum"], i32::MAX);
+        let priority = field("create_ticket", "priority");
+        assert_eq!(priority["type"], "string");
+        assert_eq!(priority["enum"], json!(["urgent", "high", "medium", "low"]));
+    }
+
+    /// An app reads the schemas of all actions at the start of every session, and pays for each character. Raise this only
+    /// for what an AI needs to know.
+    #[test]
+    fn should_keep_all_schemas_together_short() {
+        let length: usize = (all().iter())
+            .map(|action| {
+                serde_json::to_string(&action.takes)
+                    .unwrap()
+                    .chars()
+                    .count()
+            })
+            .sum();
+
+        assert!(length <= 53_000, "{length} characters");
+    }
+
+    #[test]
+    fn should_take_an_optional_field_that_is_null_or_left_out() {
+        let calls = [
+            ("list_contents", json!({})),
+            ("list_questions", json!({"project": "one"})),
+            (
+                "create_ticket",
+                json!({"tracker": "one", "kind": "task", "title": "Pay"}),
+            ),
+            (
+                "change_canvas",
+                json!({"id": "one", "revision": 1, "add_parts": [{"key": "api", "kind": "card"}]}),
+            ),
+        ];
+
+        let all = all();
+        for (name, left_out) in calls {
+            let left_out = left_out.as_object().unwrap().clone();
+            let action = all.iter().find(|action| action.name == name).unwrap();
+            let mut with_null = left_out.clone();
+            for field in action.takes["properties"].as_object().unwrap().keys() {
+                if field != AGENT && !with_null.contains_key(field) {
+                    with_null.insert(field.clone(), Value::Null);
+                }
+            }
+
+            assert!(with_null.len() > left_out.len(), "{name}");
+            let left_out = Action::parse(name, left_out).unwrap();
+            let with_null = Action::parse(name, with_null).unwrap();
+            assert_eq!(format!("{with_null:?}"), format!("{left_out:?}"));
+        }
+        let color = json!({"id": "one", "revision": 1, "add_lines": [{"from": "a", "to": "b", "color": null}]});
+        assert!(Action::parse("change_canvas", color.as_object().unwrap().clone()).is_ok());
     }
 
     #[test]
