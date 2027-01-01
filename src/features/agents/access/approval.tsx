@@ -11,10 +11,8 @@ import { AccessSwitch } from './access-switch'
 
 /** What apps can do since an approval covers it, by the number that the core counts, `COVERS`. An approval before has not said it. */
 const added: Readonly<Record<number, string>> = {
-  2: 'Create and change projects, folders, canvases, trackers, sprints, and reminders. Move and sort what is there, take links away, reword its comments and criteria, and undo its own changes.',
+  2: 'Create and change projects, folders, canvases, trackers, sprints, and reminders. Move what is there, take links away, reword its comments and criteria, and undo its own changes.',
   3: 'Read the pull request you have open, and draft comments for your review of it. Only you can send them.',
-  4: 'Pin notes to the top of your home pages, and change what they say.',
-  5: 'Pin things to your home pages, and unpin them.',
   6: 'Link items of a tracker to pull requests in the repositories you turned on, which Strander then asks GitHub about.',
   7: 'Create pages of HTML and change them. A page can’t reach the internet, your files, or anything else in Strander.',
   8: 'Put code into pages of HTML. It runs only when you press Run, and can’t reach the internet, your files, or anything else in Strander.',
@@ -104,8 +102,9 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
           </dt>
           <dd>
             Projects and folders, documents, canvases, pages, tours of code, trackers with their items and sprints,
-            questions, pinned notes, links to pull requests, pins, and comments in your reviews of pull requests. Each
-            change is in Activity, where you can undo it. What it reads goes to the company behind its AI.
+            questions, links to pull requests, and comments in your reviews of pull requests. It reads what is pinned to
+            your home pages, and changes nothing there. Each change is in Activity, where you can undo it. What it reads
+            goes to the company behind its AI.
           </dd>
         </div>
         <div>

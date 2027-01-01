@@ -7,27 +7,25 @@ use serde_json::{Map, Value, json};
 
 use super::changes::{ListChanges, OneChange};
 use super::contents::ListContents;
-use super::folders::{CreateFolder, Move, RenameFolder, SortFolder};
+use super::folders::{CreateFolder, Move, RenameFolder};
 use super::given::Nothing;
-use super::home::pinned_notes::{ChangePinnedNote, PinNote};
-use super::home::pins::PinRecord;
-use super::home::reminders::{ChangeReminder, CreateReminder};
-use super::items::canvases::{ChangeCanvas, CreateCanvas, DrawDiagram};
+use super::items::canvases::{ChangeCanvas, CreateCanvas};
 use super::items::documents::{ChangeDocument, CreateDocument, CreateScratch};
 use super::items::linking::LinkRecords;
 use super::items::pages::{ChangePage, CreatePage};
-use super::items::reading::{ReadItem, ReadItems};
+use super::items::reading::ReadItems;
 use super::items::tours::{ChangeTour, CreateTour};
-use super::person::{AskPerson, ReportStatus, WaitForAnswer};
+use super::person::{AskPerson, ReportStatus};
 use super::projects::{ChangeProject, CreateProject};
 use super::pull_requests::ReadPullRequestFile;
 use super::pull_requests::commenting::{ChangeReviewComment, CommentOnPullRequest};
 use super::pull_requests::linking::PullRequestOfTicket;
-use super::questions::{AddQuestion, ChangeQuestion, ListQuestions, ReadQuestion, SuggestAnswer};
+use super::questions::{AddQuestion, ChangeQuestion, ListQuestions, ReadQuestion};
 use super::refusal::Refusal;
+use super::reminders::{ChangeReminder, CreateReminder};
 use super::search::Search;
 use super::tickets::comments::{ChangeComment, CommentOnTicket};
-use super::tickets::criteria::{AddCriterion, ChangeCriterion, TickCriterion};
+use super::tickets::criteria::{AddCriterion, ChangeCriterion};
 use super::tickets::{
     ChangeTicket, ClaimTicket, CreateTicket, ReadTicket, ReadTracker, ReleaseTicket,
 };
@@ -89,10 +87,8 @@ actions! {
         "Lists what a project has: folders, documents, canvases, pages, tours, trackers and the folders of its codebases on this Mac, and the notes and what else is pinned on its home page. With `workspace` it lists what is in no project of that workspace, and the notes and what else is pinned on its home page. In Personal, the workspace of the person alone, these are their scratches and reminders too. What is in one folder, or at the top level, stands there by its `place`, the lowest first.";
     Search(Search), "search", "Search", true,
         "Finds projects, documents, canvases, pages, tours, scratches, trackers and tickets by the words in their names and texts, in every workspace that you may use. It finds what has all of the words, so give one or two that would be written there, and not a question.";
-    ReadItem(ReadItem), "read_item", "Read a document", true,
-        "Reads a document, a canvas, a page, a tour or a scratch, with its revision, which every change of it has to name.";
-    ReadItems(ReadItems), "read_items", "Read several documents", true,
-        "Reads several documents, canvases, pages, tours and scratches at once, each as read_item gives it, in the order of `ids`. Use it to learn what a project is about, with the ids of list_contents. What is too much for one answer is in `not_read`: give that as `ids` to go on. One that cannot be read says why.";
+    ReadItems(ReadItems), "read_items", "Read documents", true,
+        "Reads documents, canvases, pages, tours and scratches, one or several at once, in the order of `ids`, each with its revision, which every change of it has to name. Use it to learn what a project is about, with the ids of list_contents. What is too much for one answer is in `not_read`: give that as `ids` to go on. One that cannot be read says why.";
     ReadTracker(ReadTracker), "read_tracker", "Read a tracker", true,
         "Reads a tracker: its columns, its sprints and its tickets in the order of the person, with who has taken which. A ticket is a story, a task, a bug, an epic or a subtask, with a name such as PAY-12. With `with_details` each has its description, criteria and comments too. A long answer comes in parts and says how many tickets are left. `as_of` of an answer goes into `changed_since` of a later call, which then has only what changed meanwhile.";
     ReadTicket(ReadTicket), "read_ticket", "Read a ticket", true,
@@ -113,30 +109,18 @@ actions! {
         "Creates a folder for documents, canvases, pages and tours, in a project or in a workspace itself.";
     RenameFolder(RenameFolder), "rename_folder", "Rename a folder", false,
         "Gives a folder another name. list_contents has its revision.";
-    SortFolder(SortFolder), "sort_folder", "Sort a folder", false,
-        "Puts what is in a folder in order by name, once, folders first. The order is the person's own, so do it only when they ask for it.";
     Move(Move), "move", "Move an item or a folder", false,
         "Moves a document, a canvas, a page, a tour or a folder into a folder or to the top level, or to another spot in the order there. It stays in its project. A scratch is in no folder and only changes its spot.";
     CreateReminder(CreateReminder), "create_reminder", "Create a reminder", false,
         "Creates a reminder in Personal: one line for the person alone, with the day it is for and, when it matters, the time. Strander shows it on the home page of Personal from that day on, and notifies the person at its time, or in the morning without one.";
     ChangeReminder(ChangeReminder), "change_reminder", "Change a reminder", false,
         "Changes the text, the day or the time of a reminder, or says whether it is done. list_contents with the id of Personal as `workspace` has them.";
-    PinNote(PinNote), "pin_note", "Pin a note to a home page", false,
-        "Puts a short note at the top of the home page of a project, or of a workspace with `workspace`, where it stays in sight until the person deletes it. A page has 6 at most, so pin one only when the person asks for it.";
-    ChangePinnedNote(ChangePinnedNote), "change_pinned_note", "Change a pinned note", false,
-        "Changes the title or the text of a pinned note. list_contents has them, with their revisions.";
-    PinRecord(PinRecord), "pin", "Pin something to a home page", false,
-        "Pins a document, a canvas, a page, a tour, a scratch or a tracker to the home page of its workspace or of its project, where the person finds it at the top. A page has 12 at most.";
-    UnpinRecord(PinRecord), "unpin", "Unpin something from a home page", false,
-        "Takes something from a home page that it is pinned to. It stays where it is. list_contents says what is pinned.";
     UndoChange(OneChange), "undo_change", "Undo a change of yours", false,
         "Takes back one change that you made, as long as nobody changed the same since. What you created is gone by it. list_changes has their numbers.";
     AddQuestion(AddQuestion), "add_question", "Add a question to a project", false,
         "Adds something that is still open to the questions of a project, for the person to decide when they come to it. Use it for what can wait and is hard to change later, instead of guessing, and go on with what does not depend on it. When you cannot go on at all, use ask_person. Look with list_questions first whether it is there. Offer answers to choose from, and suggest one with your reason.";
     ChangeQuestion(ChangeQuestion), "change_question", "Change a question", false,
-        "Changes what is asked, what one has to know for it, its labels, the answers to choose from or the tickets that wait. Of a question that is decided only the labels change. Read it first and name its revision.";
-    SuggestAnswer(SuggestAnswer), "suggest_answer", "Suggest an answer to a question", false,
-        "Suggests an answer to an open question, with your reason, in the place of the one that was suggested before. Only the person decides. Read it first and name its revision.";
+        "Changes what is asked, what one has to know for it, its labels, the answers to choose from or the tickets that wait, or suggests an answer with your reason. Only the person decides, and of a question that is decided only the labels change. Read it first and name its revision.";
     CreateDocument(CreateDocument), "create_document", "Create a document", false,
         "Creates a document of Markdown, such as a plan, a decision or the notes of a meeting. For a quick note of the person alone there is create_scratch. It can link to a file of the code, as in [Price.java](strander://code/shop/src/Price.java): get_context says what the links of a codebase start with, then comes the path in it, with %20 for a space.";
     CreateScratch(CreateScratch), "create_scratch", "Create a scratch", false,
@@ -146,17 +130,15 @@ actions! {
     CreatePage(CreatePage), "create_page", "Create a page", false,
         "Creates a page of HTML, which the person sees as one finished thing, for what a document cannot say: a comparison side by side, a chart drawn as SVG, a report with a layout of its own. It has Strander's typefaces and colors where it says nothing itself. It is sealed: nothing is loaded, so a picture is SVG or a data: address, and code in a <script> runs only once the person presses Run. Prefer create_document for a text that somebody goes on writing. The guide write-documents has the names of the colors and an example.";
     ChangePage(ChangePage), "change_page", "Change a page", false,
-        "Changes a page of HTML. To change a part of it, prefer `replace`, which leaves everything else as it was. Read it first with read_item and name its revision.";
+        "Changes a page of HTML. To change a part of it, prefer `replace`, which leaves everything else as it was. Read it first with read_items and name its revision.";
     CreateCanvas(CreateCanvas), "create_canvas", "Create a canvas", false,
         "Creates a canvas: a board with cards, sheets of paper, groups, shapes of a diagram and lines between them. Give it a diagram in Mermaid to begin with, or fill it with change_canvas.";
-    DrawDiagram(DrawDiagram), "draw_diagram", "Draw a diagram", false,
-        "Draws a diagram from Mermaid on a canvas, beside what is there. It becomes shapes and lines that the person can move and go on with. Strander reads flowchart, classDiagram, erDiagram, stateDiagram-v2 and sequenceDiagram, and leaves out colors and styles. Read the canvas first and name its revision.";
     ChangeCanvas(ChangeCanvas), "change_canvas", "Change a canvas", false,
-        "Changes a canvas: adds cards, sheets of paper, groups, shapes and lines, and changes or takes away what is there. All of it is done at once, or nothing. Say what belongs together and leave sizes and places to Strander, which puts new things beside what they are joined to. Read the canvas first and name its revision.";
+        "Changes a canvas: adds cards, sheets of paper, groups, shapes and lines, or a whole `diagram`, and changes or takes away what is there, all at once or nothing. The diagram becomes shapes and lines that the person can move. Strander reads flowchart, classDiagram, erDiagram, stateDiagram-v2 and sequenceDiagram, without colors and styles. Say what belongs together and leave sizes and places to Strander. Read the canvas first and name its revision.";
     CreateTour(CreateTour), "create_tour", "Create a tour of the code", false,
         "Creates a tour: the person reads code step by step, in the order that you choose, each step beside the lines that it explains, with Previous and Next. Use it when they ask how a feature works, where to start in a codebase or to be walked through code or a pull request, which is `pull_request`. You name files and lines, and Strander shows them as they are: never paste code. It says when lines changed since. Read the guide write-documents first.";
     ChangeTour(ChangeTour), "change_tour", "Change a tour of the code", false,
-        "Changes a tour. `change_steps` changes some steps and leaves the others as they were, which is what it takes when the code changed: read each step's file again since its commit, correct what is not true any more, and give the lines as they are now. Read the tour first with read_item and name its revision.";
+        "Changes a tour. `change_steps` changes some steps and leaves the others as they were, which is what it takes when the code changed: read each step's file again since its commit, correct what is not true any more, and give the lines as they are now. Read the tour first with read_items and name its revision.";
     CreateTracker(CreateTracker), "create_tracker", "Create a tracker", false,
         "Creates a tracker in a project: a board with tickets in columns, or one with a backlog and sprints too. Look with list_contents first whether the project has one that fits.";
     ChangeTracker(ChangeTracker), "change_tracker", "Change a tracker", false,
@@ -181,10 +163,8 @@ actions! {
         "Changes the text of a comment that you wrote. Those of others stay as they are.";
     AddCriterion(AddCriterion), "add_criterion", "Add an acceptance criterion", false,
         "Adds an acceptance criterion to a ticket: something that has to be true before it is done.";
-    TickCriterion(TickCriterion), "tick_criterion", "Tick an acceptance criterion", false,
-        "Says whether an acceptance criterion of a ticket is met. Tick one only when you checked it.";
-    ChangeCriterion(ChangeCriterion), "change_criterion", "Reword an acceptance criterion", false,
-        "Changes the words of an acceptance criterion. Whether it is met stays.";
+    ChangeCriterion(ChangeCriterion), "change_criterion", "Tick or reword an acceptance criterion", false,
+        "Says whether an acceptance criterion of a ticket is met, or changes its words. Tick one only when you checked it.";
     ReadPullRequest(Nothing), "read_pull_request", "Read the open pull request", true,
         "Reads the pull request that the person has open in Strander: what it says of itself, its checks, what others said, the files that it changes, and the review of the person that is not sent yet. Strander reaches no other pull request.";
     ReadPullRequestFile(ReadPullRequestFile), "read_pull_request_file", "Read what a pull request changes in a file", true,
@@ -193,20 +173,14 @@ actions! {
         "Writes comments on lines of the open pull request into the review of the person in Strander. Nobody else sees them: the person reads them, changes them and sends them to GitHub in their own name, or deletes them. You cannot send them. So write what is worth their time, as they would say it. All of them are added, or none.";
     ChangeReviewComment(ChangeReviewComment), "change_review_comment", "Change a drafted comment of yours", false,
         "Changes the text of a comment that you wrote into the review of the person and that is not sent yet. To take one back, use undo_change.";
-    UnlinkRecords(LinkRecords), "unlink", "Take a link away", false,
-        "Takes away the link between two things. Both stay.";
-    LinkPullRequest(PullRequestOfTicket), "link_pull_request", "Link a ticket to a pull request", false,
-        "Links a ticket to a pull request on GitHub, so that its card shows the person what became of it: open, a draft, merged or closed, and its checks. It works for a repository that the person let Strander read. Nothing is written on GitHub, and Strander does not check that the pull request is there. Link the one that you opened for the ticket.";
-    UnlinkPullRequest(PullRequestOfTicket), "unlink_pull_request", "Take the link to a pull request away", false,
-        "Takes away the link between a ticket and a pull request. read_ticket has them. Nothing changes on GitHub.";
-    LinkRecords(LinkRecords), "link", "Link two things", false,
-        "Links two documents, canvases, pages or tours of one project, or one of them with a ticket.";
+    LinkPullRequest(PullRequestOfTicket), "link_pull_request", "Link a ticket to a pull request or take the link away", false,
+        "Links a ticket to a pull request on GitHub, so that its card shows the person what became of it: open, a draft, merged or closed, and its checks. It works for a repository that the person let Strander read. Nothing is written on GitHub, and Strander does not check that the pull request is there. Link the one that you opened for the ticket. With `is_linked` false it takes such a link away, and read_ticket has them.";
+    LinkRecords(LinkRecords), "link", "Link two things or take the link away", false,
+        "Links two documents, canvases, pages or tours of one project, or one of them with a ticket, or takes such a link away. Both stay.";
     ReportStatus(ReportStatus), "report_status", "Say what you are doing", false,
         "Shows the person in Strander what you are doing. Say \"working\" with what you work on when you start or turn to something else, and \"finished\" with a short summary when the work is done. The person may not look at your own window, so always say when you finished.";
     AskPerson(AskPerson), "ask_person", "Ask the person", false,
-        "Asks the person a question in Strander and waits for the answer. Use it when you cannot go on without them, and offer choices where you can. What can wait goes into the questions of the project with add_question. If the answer says that there is none yet, call wait_for_answer.";
-    WaitForAnswer(WaitForAnswer), "wait_for_answer", "Wait for an answer", true,
-        "Waits for the answer to a question that ask_person asked.";
+        "Asks the person a question in Strander and waits for the answer. Use it when you cannot go on without them, and offer choices where you can. What can wait goes into the questions of the project with add_question. If the answer says that there is none yet, call it again with `waiting_for`.";
 }
 
 fn schema<T: schemars::JsonSchema>() -> Map<String, Value> {
@@ -245,6 +219,12 @@ fn leave_out_what_says_nothing(schema: &mut Schema) {
         if let [only] = kinds.as_slice() {
             *kind = only.clone();
         }
+    }
+    // A list says already what is in it.
+    if schema.get("description").is_some()
+        && let Some(Value::Object(items)) = schema.get_mut("items")
+    {
+        items.remove("description");
     }
     if matches!(schema.get("type"), Some(kind) if kind == "integer" || kind == "number") {
         schema.remove("format");
@@ -323,7 +303,7 @@ mod tests {
             })
             .sum();
 
-        assert!(length <= 53_000, "{length} characters");
+        assert!(length <= 46_000, "{length} characters");
     }
 
     #[test]
@@ -380,9 +360,15 @@ mod tests {
     fn should_refuse_a_field_that_an_action_does_not_have() {
         let given = |value: Value| value.as_object().unwrap().clone();
 
-        assert!(Action::parse("read_item", given(json!({"id": "one"}))).is_ok());
-        assert!(Action::parse("read_item", given(json!({"id": "one", "path": "/etc"}))).is_err());
-        assert!(Action::parse("read_item", Map::new()).is_err());
+        assert!(Action::parse("read_ticket", given(json!({"ticket": "one"}))).is_ok());
+        assert!(
+            Action::parse(
+                "read_ticket",
+                given(json!({"ticket": "one", "path": "/etc"}))
+            )
+            .is_err()
+        );
+        assert!(Action::parse("read_ticket", Map::new()).is_err());
         assert!(Action::parse("delete_item", given(json!({"id": "one"}))).is_err());
     }
 }

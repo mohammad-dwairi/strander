@@ -104,9 +104,16 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
     let read = done(
         &app,
         "read_items",
-        json!({ "ids": [there["document"], there["scratch"]] }),
+        json!({ "ids": (there.as_object().unwrap().values())
+            .map(|id| id.as_str().unwrap_or("1"))
+            .collect::<Vec<_>>() }),
     )
     .await;
+    let nothing = |item: &Value| item["not_there"].is_string();
+    assert!(
+        read["items"].as_array().unwrap().iter().all(nothing),
+        "{read}"
+    );
     assert!(
         !read.to_string().to_lowercase().contains("secret"),
         "{read}"
@@ -127,7 +134,6 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
         ("list_contents", json!({}), "project"),
         ("list_changes", json!({}), "workspace"),
         ("list_changes", json!({}), "project"),
-        ("read_item", json!({}), "id"),
         ("read_tracker", json!({}), "id"),
         ("read_ticket", json!({}), "ticket"),
         ("read_change", json!({}), "change"),
@@ -165,7 +171,6 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
             "id",
         ),
         ("create_folder", json!({ "name": "New" }), "workspace"),
-        ("sort_folder", json!({}), "project"),
         ("move", json!({ "id": there["document"] }), "project"),
         (
             "change_document",
@@ -177,8 +182,6 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
             json!({ "revision": 1, "text": "New" }),
             "reminder",
         ),
-        ("pin_note", json!({ "title": "New" }), "project"),
-        ("pin", json!({ "page": "home" }), "id"),
         (
             "create_tracker",
             json!({ "name": "New", "key": "NEW", "uses_sprints": false }),
@@ -201,11 +204,6 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
             json!({ "folder": there["folder"], "revision": 1, "name": "New" }),
             "project",
         ),
-        (
-            "change_pinned_note",
-            json!({ "note": there["note"], "revision": 1, "title": "New" }),
-            "project",
-        ),
         ("list_questions", json!({}), "project"),
         (
             "read_question",
@@ -219,18 +217,17 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
             "project",
         ),
         (
-            "suggest_answer",
-            json!({ "question": there["question"], "revision": 1, "answer": "New", "why": "" }),
+            "change_question",
+            json!({ "id": there["question"], "revision": 1, "suggestion": { "answer": "New", "why": "" } }),
             "project",
         ),
-        ("unpin", json!({ "page": "home" }), "id"),
         (
             "change_page",
             json!({ "revision": 1, "title": "New" }),
             "id",
         ),
         (
-            "draw_diagram",
+            "change_canvas",
             json!({ "revision": 1, "diagram": "flowchart LR\n a --> b" }),
             "id",
         ),
@@ -259,7 +256,7 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
         ),
         ("add_criterion", json!({ "text": "New" }), "ticket"),
         (
-            "tick_criterion",
+            "change_criterion",
             json!({ "criterion": own, "is_done": true }),
             "ticket",
         ),
@@ -274,12 +271,12 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
             "ticket",
         ),
         (
-            "unlink_pull_request",
-            json!({ "number": 1, "repository": "acme/shop" }),
+            "link_pull_request",
+            json!({ "number": 1, "repository": "acme/shop", "is_linked": false }),
             "ticket",
         ),
         ("link", json!({ "one": own }), "other"),
-        ("unlink", json!({ "one": own }), "other"),
+        ("link", json!({ "one": own, "is_linked": false }), "other"),
         (
             "report_status",
             json!({ "status": "working", "summary": "New" }),
@@ -295,7 +292,6 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
         "create_scratch",
         "create_reminder",
         "ask_person",
-        "wait_for_answer",
         // They go by what is open, of which get_context says nothing.
         "read_pull_request",
         "read_pull_request_file",
@@ -335,7 +331,7 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
 
     let claude = AppName::parse("Claude Code").unwrap();
     mac.agents.allow_personal(&claude, true).await.unwrap();
-    let read = done(&app, "read_item", json!({ "id": there["document"] })).await;
+    let read = read_item(&app, &there["document"]).await;
     assert_eq!(read["title"], "Secret document");
     let context = done(&app, "get_context", json!({})).await;
     assert_eq!(context["workspace"]["is_personal"], true);
@@ -346,11 +342,8 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
     assert_eq!(first["title"], "scratch1");
 
     mac.agents.allow_personal(&claude, false).await.unwrap();
-    assert!(
-        !call(&app, "read_item", json!({ "id": first["id"] }))
-            .await
-            .0
-    );
+    let read = done(&app, "read_items", json!({ "ids": [first["id"]] })).await;
+    assert!(read["items"][0]["not_there"].is_string(), "{read}");
 }
 
 /// The person alone says what an app is told at its start too.

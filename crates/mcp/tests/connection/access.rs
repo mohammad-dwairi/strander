@@ -15,7 +15,7 @@ async fn should_do_nothing_until_the_person_turns_it_on_and_allows_the_app() {
 
     // Every action is offered while Strander does not answer.
     let tools = app.list_all_tools().await.unwrap();
-    assert!(tools.iter().any(|tool| tool.name == "read_item"));
+    assert!(tools.iter().any(|tool| tool.name == "read_items"));
     let (is_done, text) = call(&app, "list_projects", json!({})).await;
     assert!(!is_done && text.contains("AI access"), "{text}");
 

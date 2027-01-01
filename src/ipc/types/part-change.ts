@@ -12,17 +12,13 @@ export type PartChange = {
  */
 id: string, 
 /**
- * What kind of shape it is from now on. Only a shape can become another one.
+ * Another shape, as in `add_parts`. Only a shape can become another one.
  */
 kind: PartKind | null, 
 /**
  * All that is written on it: Markdown on a card or a page, and the name of a shape or a group.
  */
-text: string | null, 
-/**
- * Of a class alone: what kind of class it is, such as "interface".
- */
-stereotype: string | null, 
+text: string | null, stereotype: string | null, 
 /**
  * All attributes of a class or columns of a table, also the ones that stay.
  */
@@ -30,13 +26,13 @@ fields: Array<string> | null,
 /**
  * All operations of a class, also the ones that stay.
  */
-methods: Array<string> | null, color: PartColor | null, 
+methods: Array<string> | null, 
 /**
- * Of a page alone: whether it is on light or on dark paper.
+ * As in `add_parts`.
  */
-paper: PagePaper | null, 
+color: PartColor | null, paper: PagePaper | null, 
 /**
- * Where its left side goes, in the numbers that `box` of read_item has. What is in a group goes with it.
+ * Where its left side goes, in the numbers that `box` of read_items has. What is in a group goes with it.
  */
 x: number | null, 
 /**

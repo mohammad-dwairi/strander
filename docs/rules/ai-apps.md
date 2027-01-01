@@ -10,8 +10,9 @@ paths:
 
 # AI apps
 
-- **An app can read what the person sees, and do what they can do by hand.** Left out are deletions, workspaces, the settings, which folders and files Strander
-  reaches, and code, Git and terminals, for which it has its own tools. A new thing that an app can do is an action in `crates/agents`, and never a command.
+- **An app can read what the person sees, and do what they can do by hand.** Left out are deletions, workspaces, what is pinned to a home page
+  and its notes, the settings, which folders and files Strander reaches, and code, Git and terminals, for which it has its own
+  tools. A new thing that an app can do is an action in `crates/agents`, and never a command.
 - **It deletes nothing but what it made itself**, by undoing that. It undoes its own changes alone, and none that somebody built on since. It names the revision
   that it read, so it never writes over what is newer.
 - **Nothing depends on this part** but by `features/agents/work/`, with which a view shows what an app does to its record.

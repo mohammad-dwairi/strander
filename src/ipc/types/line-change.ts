@@ -9,20 +9,16 @@ export type LineChange = {
 /**
  * The id of the line.
  */
-id: string, label: string | null, 
+id: string, label: string | null, from_label: string | null, to_label: string | null, 
 /**
- * What stands at its start, such as "1".
- */
-from_label: string | null, 
-/**
- * What stands at its end, such as "0..*".
- */
-to_label: string | null, 
-/**
- * The sign at its start.
+ * As in `add_lines`.
  */
 from_end: EndSign | null, 
 /**
- * The sign at its end.
+ * As in `add_lines`.
  */
-to_end: EndSign | null, dashed: boolean | null, color: PartColor | null, };
+to_end: EndSign | null, dashed: boolean | null, 
+/**
+ * As in `add_parts`.
+ */
+color: PartColor | null, };

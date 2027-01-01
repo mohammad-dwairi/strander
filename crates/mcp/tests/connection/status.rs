@@ -2,7 +2,7 @@
 
 use serde_json::json;
 use strander_agents::{AgentStatus, AgentsState, Answer};
-use strander_core::foundation::values::Line;
+use strander_core::foundation::values::{Id, Line};
 
 use super::support::*;
 
@@ -34,6 +34,19 @@ async fn should_ask_the_person_and_go_on_with_the_answer() {
 
     let (answer, ()) = tokio::join!(done(&app, "ask_person", asks), person);
     assert_eq!(answer["answer"], "Cached, for an hour");
+
+    for (asks, why) in [
+        (json!({}), "Give a `question`"),
+        (
+            json!({ "question": "Which?", "waiting_for": Id::new() }),
+            "Give a `question`",
+        ),
+        (json!({ "waiting_for": "it" }), "not the id"),
+        (json!({ "waiting_for": Id::new() }), "not open any more"),
+    ] {
+        let (is_done, text) = call(&app, "ask_person", asks).await;
+        assert!(!is_done && text.contains(why), "{text}");
+    }
 
     done(
         &app,

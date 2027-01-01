@@ -106,6 +106,14 @@ pub(crate) async fn done(app: &Running, name: &'static str, takes: Value) -> Val
     serde_json::from_str(&text).unwrap()
 }
 
+/// The document, canvas, page, tour or scratch of this id.
+pub(crate) async fn read_item(app: &Running, id: &Value) -> Value {
+    let read = done(app, "read_items", json!({ "ids": [id] })).await;
+    let item = read["items"][0].clone();
+    assert!(item["revision"].is_number(), "{read}");
+    item
+}
+
 /// Waits until the person sees what `is_there` looks for.
 pub(crate) async fn see(agents: &Agents, is_there: impl Fn(&AgentsState) -> bool) -> AgentsState {
     let mut state = agents.look().await;

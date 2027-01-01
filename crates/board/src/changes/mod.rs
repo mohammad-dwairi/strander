@@ -96,12 +96,15 @@ pub struct NewLine {
     /// The sign at its start. Without it, that is what is usual between two such parts.
     #[serde(default)]
     pub from_end: Option<EndSign>,
-    /// The sign at its end. Without it, that is what is usual between two such parts.
+    /// The sign at its end, one of the same.
     #[serde(default)]
+    #[schemars(with = "Option<String>")]
     pub to_end: Option<EndSign>,
     #[serde(default)]
     pub dashed: Option<bool>,
+    /// As in `add_parts`.
     #[serde(default)]
+    #[schemars(with = "Option<String>")]
     pub color: Option<PartColor>,
 }
 
@@ -112,13 +115,13 @@ pub struct NewLine {
 pub struct PartChange {
     /// The id of the part.
     pub id: String,
-    /// What kind of shape it is from now on. Only a shape can become another one.
+    /// Another shape, as in `add_parts`. Only a shape can become another one.
     #[serde(default)]
+    #[schemars(with = "Option<String>")]
     pub kind: Option<PartKind>,
     /// All that is written on it: Markdown on a card or a page, and the name of a shape or a group.
     #[serde(default)]
     pub text: Option<String>,
-    /// Of a class alone: what kind of class it is, such as "interface".
     #[serde(default)]
     pub stereotype: Option<String>,
     /// All attributes of a class or columns of a table, also the ones that stay.
@@ -127,12 +130,13 @@ pub struct PartChange {
     /// All operations of a class, also the ones that stay.
     #[serde(default)]
     pub methods: Option<Vec<String>>,
+    /// As in `add_parts`.
     #[serde(default)]
+    #[schemars(with = "Option<String>")]
     pub color: Option<PartColor>,
-    /// Of a page alone: whether it is on light or on dark paper.
     #[serde(default)]
     pub paper: Option<PagePaper>,
-    /// Where its left side goes, in the numbers that `box` of read_item has. What is in a group goes with it.
+    /// Where its left side goes, in the numbers that `box` of read_items has. What is in a group goes with it.
     #[serde(default)]
     pub x: Option<i32>,
     /// Where its top goes.
@@ -156,21 +160,23 @@ pub struct LineChange {
     pub id: String,
     #[serde(default)]
     pub label: Option<String>,
-    /// What stands at its start, such as "1".
     #[serde(default)]
     pub from_label: Option<String>,
-    /// What stands at its end, such as "0..*".
     #[serde(default)]
     pub to_label: Option<String>,
-    /// The sign at its start.
+    /// As in `add_lines`.
     #[serde(default)]
+    #[schemars(with = "Option<String>")]
     pub from_end: Option<EndSign>,
-    /// The sign at its end.
+    /// As in `add_lines`.
     #[serde(default)]
+    #[schemars(with = "Option<String>")]
     pub to_end: Option<EndSign>,
     #[serde(default)]
     pub dashed: Option<bool>,
+    /// As in `add_parts`.
     #[serde(default)]
+    #[schemars(with = "Option<String>")]
     pub color: Option<PartColor>,
 }
 

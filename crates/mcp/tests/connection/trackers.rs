@@ -72,9 +72,19 @@ async fn should_plan_and_follow_work_on_a_board() {
     assert_eq!(read["comments"][0]["by"], "Claude Code");
     let criterion =
         json!({ "ticket": "PAY-2", "criterion": read["criteria"][0]["id"], "is_done": true });
-    done(&app, "tick_criterion", criterion).await;
+    done(&app, "change_criterion", criterion.clone()).await;
+    let mut reworded = criterion;
+    reworded.as_object_mut().unwrap().remove("is_done");
+    let (is_done, text) = call(&app, "change_criterion", reworded.clone()).await;
+    assert!(!is_done && text.contains("is_done"), "{text}");
+    reworded["text"] = json!("A second call takes 10 ms");
+    let (is_done, text) = call(&app, "change_criterion", reworded.clone()).await;
+    assert!(!is_done && text.contains("`was`"), "{text}");
+    reworded["was"] = json!("A second call is fast");
+    done(&app, "change_criterion", reworded).await;
     let read = done(&app, "read_ticket", json!({ "ticket": "PAY-2" })).await;
     assert_eq!(read["criteria"][0]["is_done"], true);
+    assert_eq!(read["criteria"][0]["text"], "A second call takes 10 ms");
     let found = done(&app, "search", json!({ "words": "once a day" })).await;
     assert_eq!(found["found"][0]["ticket"], "PAY-2");
 }
@@ -209,7 +219,7 @@ async fn should_let_a_team_work_through_a_tracker_without_two_on_one_ticket() {
                 let read = done(&app, "read_ticket", read).await;
                 assert_eq!(read["taken_by"], format!("Claude Code ({me})"));
                 let tick = json!({ "ticket": ticket, "criterion": read["criteria"][0]["id"], "is_done": true, "agent": me });
-                done(&app, "tick_criterion", tick).await;
+                done(&app, "change_criterion", tick).await;
                 let text = json!({ "ticket": ticket, "text": "It works now.", "agent": me });
                 done(&app, "comment_on_ticket", text).await;
                 let finish = json!({ "ticket": ticket, "column": "Done", "agent": me });

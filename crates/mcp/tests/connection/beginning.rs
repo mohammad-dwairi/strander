@@ -6,7 +6,7 @@ use std::fs;
 use std::process::Command;
 use strander_agents::OpenNow;
 use strander_core::foundation::values::{Id, Line, Text};
-use strander_core::records::{Colour, FolderOnMac, ProjectDetails};
+use strander_core::records::{Colour, FolderOnMac, PinPage, ProjectDetails};
 
 use super::support::*;
 
@@ -225,7 +225,9 @@ async fn should_keep_what_a_large_project_says_at_the_start_short() {
         let document = json!({ "project": mac.project, "title": title, "text": text });
         ids.push(done(&app, "create_document", document).await["id"].clone());
     }
-    done(&app, "pin", json!({ "id": ids[7], "page": "project" })).await;
+    let id = serde_json::from_value(ids[7].clone()).unwrap();
+    let pin = (mac.records).set_pin(mac.workspace, Some(mac.project), id, PinPage::Project, true);
+    pin.await.unwrap();
     for key in ["PAY", "WEB", "OPS"] {
         let tracker = json!({ "project": mac.project, "name": long[..80].trim(), "key": key, "uses_sprints": true });
         let tracker = done(&app, "create_tracker", tracker).await["id"].clone();
@@ -294,10 +296,6 @@ async fn should_keep_what_a_large_project_says_at_the_start_short() {
     assert!(missing["id"] == gone && missing["not_there"].is_string());
     let order: Vec<_> = read.iter().map(|item| item["id"].clone()).collect();
     assert_eq!(order, ids);
-    assert_eq!(
-        read[0],
-        done(&app, "read_item", json!({ "id": ids[0] })).await
-    );
     for ids in [json!([]), json!(vec![gone; 101])] {
         assert!(!call(&app, "read_items", json!({ "ids": ids })).await.0);
     }

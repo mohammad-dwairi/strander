@@ -5,7 +5,7 @@ description: Take a ticket of a Strander tracker, such as PAY-12, from the board
 
 # Work on a ticket
 
-1. Read it with `read_ticket`, also its comments. Read the documents it is linked to with `read_item`. When it waits for a
+1. Read it with `read_ticket`, also its comments. Read the documents it is linked to with `read_items`. When it waits for a
    question that is still open, do not begin: tell the person which one. Go by what is decided.
 2. If it does not say enough to begin, ask with `ask_person`. Do not guess what the person wants.
    When something comes up on the way that can wait but is hard to change later, add it with `add_question` and go on with the rest.
@@ -14,7 +14,7 @@ description: Take a ticket of a Strander tracker, such as PAY-12, from the board
    you and leave it alone.
 5. Find the code: `list_projects` names the folders of the codebases of each project. Work in the one of the project that the
    ticket is in, with your own tools and by the rules of that repository.
-6. Tick a criterion with `tick_criterion` once you checked that it is met, and not before. Leave one that is not met, and say
+6. Tick a criterion with `change_criterion` once you checked that it is met, and not before. Leave one that is not met, and say
    why in a comment.
 7. Write what the next person needs to know with `comment_on_ticket`: what changed, what you checked and what is left. Do not
    retell how you got there. When you cannot finish it, give it back with `release_ticket`.

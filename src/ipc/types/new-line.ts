@@ -27,6 +27,10 @@ to_label: string | null,
  */
 from_end: EndSign | null, 
 /**
- * The sign at its end. Without it, that is what is usual between two such parts.
+ * The sign at its end, one of the same.
  */
-to_end: EndSign | null, dashed: boolean | null, color: PartColor | null, };
+to_end: EndSign | null, dashed: boolean | null, 
+/**
+ * As in `add_parts`.
+ */
+color: PartColor | null, };

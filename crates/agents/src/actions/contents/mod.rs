@@ -3,13 +3,12 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use strander_core::records::{Records, TrackerSummary};
+use strander_core::records::{PinnedNote, Records, TrackerSummary};
 
 use super::done::{Done, moment};
-use super::home::{pinned_notes, reminders};
 use super::places::Place;
 use super::refusal::Refusal;
-use super::{folders, places};
+use super::{folders, places, reminders};
 
 /// The most items of an answer. An app cuts one that is too long, wherever that is.
 const MOST_ITEMS: usize = 200;
@@ -56,7 +55,7 @@ pub(super) async fn list(records: &Records, takes: ListContents) -> Result<Done,
         says["more_items"] = left.into();
     }
     let notes = records.list_pinned_notes(workspace, project).await?;
-    says["notes"] = (notes.iter()).map(pinned_notes::describe).collect();
+    says["notes"] = (notes.iter()).map(note).collect();
     let pins = records.list_pins(workspace, project).await?;
     says["pinned"] = (pins.iter())
         .map(|pin| json!({ "id": pin.id, "kind": pin.kind, "title": pin.title, "project": pin.project_id }))
@@ -80,6 +79,17 @@ pub(super) async fn list(records: &Records, takes: ListContents) -> Result<Done,
         }
     }
     Ok(Done::read(says))
+}
+
+fn note(note: &PinnedNote) -> Value {
+    let by = (note.author_app.as_ref()).map_or("a person", |app| app.as_str());
+    json!({
+        "id": note.id,
+        "title": note.details.title,
+        "text": note.details.text,
+        "by": by,
+        "posted": moment(note.created_at),
+    })
 }
 
 fn summary_of_tracker(summary: &TrackerSummary) -> Value {

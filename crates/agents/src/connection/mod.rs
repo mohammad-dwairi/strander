@@ -12,7 +12,7 @@ use strander_core::foundation::values::Id;
 use strander_core::records::{AppName, Records};
 
 use crate::access::agent_name;
-use crate::actions::{self, Action, Around, Done, Refusal, WaitForAnswer};
+use crate::actions::{self, Action, Around, Done, Refusal};
 use crate::apps::Apps;
 use crate::open::OpenNow;
 use crate::sessions::{AgentStatus, Session};
@@ -99,11 +99,6 @@ impl Connection {
         match action {
             Action::ReportStatus(says) => self.report(&caller, says).await,
             Action::AskPerson(asks) => self.ask(&caller, asks).await,
-            Action::WaitForAnswer(WaitForAnswer { question }) => {
-                let id = Id::parse(&question)
-                    .ok_or_else(|| Refusal::new("`question` is not the id of a question."))?;
-                self.wait_for_answer(&caller, id).await
-            }
             Action::ClaimTicket(takes) => {
                 let done = self.claim(&caller, takes).await?;
                 Ok(self.note(&caller, done))

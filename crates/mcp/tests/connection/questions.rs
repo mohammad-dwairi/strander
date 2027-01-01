@@ -39,21 +39,35 @@ async fn should_ask_and_suggest_and_go_by_what_the_person_decided() {
     assert_eq!(start["decided"], Value::Null);
     let changed = json!({ "project": mac.project, "id": asked["id"], "revision": 1, "context": "See the cache." });
     assert_eq!(done(&app, "change_question", changed).await["revision"], 2);
-    let other = json!({ "project": mac.project, "question": asked["id"], "revision": 2, "answer": "A day", "why": "Fewer calls." });
-    let suggested = done(&app, "suggest_answer", other.clone()).await;
+    let other = json!({ "project": mac.project, "id": asked["id"], "revision": 2,
+        "suggestion": { "answer": "A day", "why": "Fewer calls." } });
+    let suggested = done(&app, "change_question", other.clone()).await;
     assert_eq!(suggested["suggested"]["answer"], "A day");
-    let (is_done, text) = call(&app, "suggest_answer", other.clone()).await;
+    assert_eq!(suggested["revision"], 3);
+    let (is_done, text) = call(&app, "change_question", other.clone()).await;
     assert!(!is_done && text.contains("Read it again"), "{text}");
+
+    let mut both = other.clone();
+    both["revision"] = 3.into();
+    both["context"] = json!("See the sales.");
+    both["suggestion"]["answer"] = json!("One hour");
+    let both = done(&app, "change_question", both).await;
+    assert_eq!(
+        (&both["context"], &both["suggested"]["answer"]),
+        (&json!("See the sales."), &json!("One hour"))
+    );
 
     let id = serde_json::from_value(asked["id"].clone()).unwrap();
     let answer = json!({ "answer": "One hour", "why": "So that a sale shows." });
     let answer: GivenAnswer = serde_json::from_value(answer).unwrap();
-    let decided = (mac.records).decide_question(mac.workspace, mac.project, id, 3, answer);
+    let decided = (mac.records).decide_question(mac.workspace, mac.project, id, 5, answer);
     decided.await.unwrap();
 
     let mut late = other;
-    late["revision"] = 4.into();
-    let (is_done, text) = call(&app, "suggest_answer", late).await;
+    late["revision"] = 6.into();
+    // The labels could be changed, but nothing is when a part is refused.
+    late["labels"] = json!(["late"]);
+    let (is_done, text) = call(&app, "change_question", late).await;
     assert!(!is_done && text.contains("Only the person"), "{text}");
     let list = async |more: Value| {
         let mut takes = json!({ "project": mac.project });

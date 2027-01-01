@@ -22,10 +22,25 @@ pub(crate) struct PullRequestOfTicket {
     pub(in crate::actions) number: u32,
     /// The repository that it is in, such as acme/shop. Needed only when there are several.
     pub(in crate::actions) repository: Option<String>,
+    /// Whether they are linked from now on. Without it, they are. `false` takes the link away.
+    #[serde(default)]
+    pub(in crate::actions) is_linked: Option<bool>,
+}
+
+/// Links a ticket to a pull request, or takes such a link away.
+pub(in crate::actions) async fn change(
+    records: &Records,
+    open: Option<&OpenNow>,
+    takes: PullRequestOfTicket,
+) -> Result<Done, Refusal> {
+    match takes.is_linked.unwrap_or(true) {
+        true => link(records, open, takes).await,
+        false => unlink(records, open, takes).await,
+    }
 }
 
 /// Links a ticket to a pull request of a codebase of its project, in a repository that the person turned this on for.
-pub(in crate::actions) async fn link(
+async fn link(
     records: &Records,
     open: Option<&OpenNow>,
     takes: PullRequestOfTicket,
@@ -58,7 +73,7 @@ pub(in crate::actions) async fn link(
 }
 
 /// Takes such a link away, also once the person turned this off or the codebase leads to another repository.
-pub(in crate::actions) async fn unlink(
+async fn unlink(
     records: &Records,
     open: Option<&OpenNow>,
     takes: PullRequestOfTicket,

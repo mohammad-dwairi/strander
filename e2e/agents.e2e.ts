@@ -17,6 +17,8 @@ describe('an AI app that uses the built app', () => {
   const app = new AiApp()
   const activity = () => $("section[aria-label='Activity']")
   const card = () => $("section[aria-label='Claude Code']")
+  const readItem = async (id: string) =>
+    ((await app.do('read_items', { ids: [id] })).items as Record<string, unknown>[])[0]
 
   before(async () => {
     await browser.switchToWindow('main')
@@ -85,7 +87,7 @@ describe('an AI app that uses the built app', () => {
   })
 
   it('should be seen while it writes, and have that undone', async () => {
-    const document = await app.do('read_item', { id: documentId })
+    const document = await readItem(documentId)
     await app.do('report_status', {
       ...{ status: 'working', summary: 'Adds the open connection.' },
       about: documentId
@@ -175,7 +177,7 @@ describe('an AI app that uses the built app', () => {
 
     // What it changes right after it created something is a part of that in the list, and this is not.
     await app.do('create_folder', { project: projectId, name: 'Diagrams' })
-    const read = await app.do('read_item', { id })
+    const read = await readItem(id as string)
     const paid = (read.parts as { id: string; text: string }[]).find(({ text }) => text === 'Paid?')!
     await app.do('change_canvas', {
       ...{ id, revision: read.revision },
