@@ -5,8 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use strander_core::foundation::values::{Id, List};
 use strander_core::records::{
-    ActivityOfPlace, GivenAnswer, Labels, PossibleAnswer, ProjectQuestion, QuestionDetails,
-    RecordError, Records,
+    ActivityOfPlace, GivenAnswer, Labels, PossibleAnswer, ProjectQuestion, QuestionDetails, Records,
 };
 
 use super::done::{Done, moment};
@@ -260,13 +259,8 @@ async fn find(
 ) -> Result<(Id, Id, ProjectQuestion), Refusal> {
     let (workspace, project) = places::project(records, "project", project).await?;
     let id = places::id(field, id)?;
-    let all = records.list_questions(workspace, project).await?;
-    let found = all.into_iter().find(|one| one.id == id);
-    Ok((
-        workspace,
-        project,
-        found.ok_or(RecordError::QuestionNotFound)?,
-    ))
+    let question = records.read_question(workspace, project, id).await?;
+    Ok((workspace, project, question))
 }
 
 fn labels(given: &[String]) -> Result<Labels, Refusal> {

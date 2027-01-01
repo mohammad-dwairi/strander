@@ -18,6 +18,21 @@ impl Records {
             .await
     }
 
+    /// The question `id` of `project`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the project is not in the workspace or the question not in the project, and when the records cannot be read.
+    pub async fn read_question(
+        &self,
+        workspace: Id,
+        project: Id,
+        id: Id,
+    ) -> Result<ProjectQuestion, RecordError> {
+        self.on_disk(move |store| store.read_question(workspace, project, id))
+            .await
+    }
+
     /// Asks the question `id`, perhaps with an answer to it that is suggested. A second call with the same ids gives the one
     /// that is there.
     ///
