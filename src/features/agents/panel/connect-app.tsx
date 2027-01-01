@@ -5,6 +5,7 @@ import type { AgentsState } from '@ipc/types/agents-state'
 import type { KnownApp } from '@ipc/types/known-app'
 import { type clients, useTurnAccess } from '@records/agent'
 import { errorWords } from '@records/words'
+import { FolderAdvice } from '../advice'
 import { StateDot } from '../card'
 import { AddAsExtension } from './add-as-extension'
 import { AddByHand } from './add-by-hand'
@@ -58,6 +59,7 @@ export const ConnectApp: FC<ConnectAppProps> = ({ client: { id, name }, state, a
         )}
         <Step number={2} title="Start a new session, and ask">
           <CopyBox label="Copy question" text="What is in my Strander?" />
+          {id !== 'claude-desktop' && <FolderAdvice />}
         </Step>
         <Step number={3} title="Allow it when it asks here" />
       </ol>

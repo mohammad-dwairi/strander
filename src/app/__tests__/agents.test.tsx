@@ -218,7 +218,8 @@ describe('an app that asks to use Strander', () => {
         name: 'Let “Claude Code” use Strander?'
       })
     )
-    expect(dialog.getByText('Acme and Family, with everything in them.')).toBeTruthy()
+    expect(dialog.getByText(/^It can read and change everything in Acme and Family\./)).toBeTruthy()
+    expect(dialog.getByRole('region', { name: 'Where to start your agents' })).toBeTruthy()
     // Nothing of Personal unless the person says so.
     const personal = dialog.getByRole<HTMLInputElement>('switch', {
       name: 'Claude Code can use Home'
@@ -244,7 +245,7 @@ describe('an app that asks to use Strander', () => {
         name: 'Let “Claude Code” do more in Strander?'
       })
     )
-    expect(dialog.getByText('New since you allowed it')).toBeTruthy()
+    expect(dialog.getByText('Strander was updated, and apps can now also:')).toBeTruthy()
     expect(dialog.getByText(/^Create and change projects/)).toBeTruthy()
     await expectAccessible()
     // What the person said about Personal before stays, until they say something else.
