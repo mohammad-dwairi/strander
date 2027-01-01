@@ -62,6 +62,7 @@ describe('the versions of a document in the built app', () => {
     await reload()
     await enter(workspace)
     await $('main').$(`//*[@role='option'][contains(., '${name}')]`).click()
+    await showPanel('Contents')
     await $("//*[@role='row'][contains(., 'How checkout gets faster')]").click()
   })
 
