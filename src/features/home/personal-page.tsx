@@ -37,10 +37,10 @@ export const PersonalPage: FC<HomeProps> = (props) => {
       action: () => (
         <Button
           kind="quiet"
-          aria-label="Hide Begin with"
+          aria-label="Dismiss Begin with"
           onPress={() => arranged.change(takeOff(arranged.layout, 'begin'))}
         >
-          Hide
+          Dismiss
         </Button>
       )
     },

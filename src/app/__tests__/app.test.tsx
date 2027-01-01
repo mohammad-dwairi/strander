@@ -499,14 +499,14 @@ describe('the first launch', () => {
     expect(screen.getByRole('dialog', { name: 'New project' })).toBeTruthy()
   })
 
-  it('should say what to begin with until the person hides it, also when there are projects', async () => {
+  it('should say what to begin with until the person dismisses it, also when there are projects', async () => {
     render(<App />)
     const begin = () => main().queryByRole('region', { name: 'Begin with' })
     await atHome()
     await screen.findByRole('listbox', { name: 'Projects' })
     expect(within(begin()!).getAllByRole('button', { name: /^(Create|Connect) an? / })).toHaveLength(3)
 
-    await user.click(button('Hide Begin with'))
+    await user.click(button('Dismiss Begin with'))
     expect(begin()).toBeNull()
     cleanup()
     render(<App />)
