@@ -1,0 +1,41 @@
+.sides {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+
+.row > [role='cell'] {
+  min-width: 0;
+}
+
+.name {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--line-field) 7%, transparent);
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.fold[data-hovered] {
+  background: color-mix(in srgb, var(--line-field) 14%, transparent);
+  color: var(--text-strong);
+}

@@ -7,6 +7,11 @@
   container-type: inline-size;
 }
 
+/* Away, while an earlier version has its place. */
+.ground[hidden] {
+  display: none;
+}
+
 /* What is written on it has the headings of a document, which `markdown.module.css` takes. */
 .page {
   --heading-font: var(--font-display);

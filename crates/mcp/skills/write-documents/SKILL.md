@@ -20,6 +20,9 @@ the skill plan-the-work has the headings of it. A canvas shows how things fit to
    Link to what is in Strander too, and show it as it is now: see below.
 6. Change a part of a text with `replace` in `change_document`, which leaves the rest as the person wrote it. Read the text first and
    name its `revision`. When that is refused, somebody wrote meanwhile: read it again.
+   Your changes are in the document at once, as a version that the person compares with the one before, word by word. So change nothing that
+   nobody asked for, and say in `note` what you changed and why: "Shorter, and the cache is explained". What you change within ten minutes
+   is one version. A document that you read says which version it is at, and whether the person typed since.
 7. When the person wants to present it, a new screen starts at each large heading, or where `screens` says. A line with nothing but
    <!-- pagebreak --> starts one too. Keep a screen to what is said in a minute or two.
 

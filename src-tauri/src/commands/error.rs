@@ -128,6 +128,8 @@ impl From<RecordError> for CommandError {
             RecordError::ClosedToAi => "project.closed-to-ai",
             RecordError::ItemNotFound => "item.not-found",
             RecordError::ItemChanged => "item.changed",
+            RecordError::NoDocument => "item.no-document",
+            RecordError::VersionNotFound => "item.no-version",
             RecordError::ItemOfOtherKind => "item.other-kind",
             RecordError::ItemElsewhere => "item.elsewhere",
             RecordError::TourWithoutProject => "item.tour-without-project",

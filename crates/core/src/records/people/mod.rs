@@ -2,17 +2,27 @@
 
 mod comment_text;
 
-use rusqlite::{OptionalExtension, params};
+use rusqlite::{OptionalExtension, Transaction, params};
 use time::OffsetDateTime;
 
 use super::database::Writing;
+use super::database::changes::Actor;
 use super::database::columns::Moment;
 use crate::foundation::values::Id;
 pub use comment_text::CommentText;
 
 /// The person who uses this Mac, or the app that they let write here.
 pub(super) fn who_writes(transaction: &Writing<'_>, now: OffsetDateTime) -> rusqlite::Result<Id> {
-    let app = transaction.actor.app();
+    id_of(transaction, transaction.actor, now)
+}
+
+/// The same for what somebody wrote before.
+pub(super) fn id_of(
+    transaction: &Transaction<'_>,
+    actor: &Actor,
+    now: OffsetDateTime,
+) -> rusqlite::Result<Id> {
+    let app = actor.app();
     let known = transaction
         .prepare_cached("SELECT id FROM people WHERE app IS ?1 ORDER BY number LIMIT 1")?
         .query_row([app], |row| row.get(0))

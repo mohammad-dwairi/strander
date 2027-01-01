@@ -70,6 +70,7 @@ const item = (last: string, kind: ItemKind, title: string, parent?: string): Ite
   title,
   revision: 1,
   linked: [],
+  hasNewVersion: false,
   updatedAt: dates.updatedAt
 })
 

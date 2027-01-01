@@ -126,7 +126,7 @@ actions! {
     CreateScratch(CreateScratch), "create_scratch", "Create a scratch", false,
         "Creates a scratch: a quick note of the person, in Personal. Nothing else has any.";
     ChangeDocument(ChangeDocument), "change_document", "Change a document or a scratch", false,
-        "Changes a document or a scratch. To change a part of it, prefer `replace`, which leaves everything else as it was written. Read it first and name its revision.";
+        "Changes a document or a scratch. To change a part of it, prefer `replace`, which leaves everything else as it was written. Read it first and name its revision. What you change in a document becomes a version of it, which the person sees beside the one before and can go back from: say in `note` what you changed.";
     CreatePage(CreatePage), "create_page", "Create a page", false,
         "Creates a page of HTML, which the person sees as one finished thing, for what a document cannot say: a comparison side by side, a chart drawn as SVG, a report with a layout of its own. It has Strander's typefaces and colors where it says nothing itself. It is sealed: nothing is loaded, so a picture is SVG or a data: address, and code in a <script> runs only once the person presses Run. Prefer create_document for a text that somebody goes on writing. The guide write-documents has the names of the colors and an example.";
     ChangePage(ChangePage), "change_page", "Change a page", false,

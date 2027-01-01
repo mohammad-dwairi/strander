@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-note-versions-seen"
+description = "Enables the note_versions_seen command without any pre-configured scope."
+commands.allow = ["note_versions_seen"]
+
+[[permission]]
+identifier = "deny-note-versions-seen"
+description = "Denies the note_versions_seen command without any pre-configured scope."
+commands.deny = ["note_versions_seen"]

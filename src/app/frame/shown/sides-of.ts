@@ -63,6 +63,7 @@ export const sidesOf = (options: SidesOptions) => {
   const otherSide: 0 | 1 = places.at === 0 ? 1 : 0
   /** The two sides, the one in use first, so that a panel stays when the person only goes to the other one. */
   const both = [used, ...(isSplit ? [sideOf(options, places.sides[otherSide]?.itemId)] : [])]
+  const documentSide = both.find(({ item }) => item?.kind === 'document')
   return {
     used,
     isOwnHome,
@@ -72,6 +73,9 @@ export const sidesOf = (options: SidesOptions) => {
     both,
     /** The first that has something to say of its record in the panel at the right. */
     detailed: both.find(({ hasDetails }) => hasDetails),
+    /** The document that the panel with the versions is about. */
+    document: documentSide?.item &&
+      documentSide.place && { place: documentSide.place, hasNews: documentSide.item.hasNewVersion },
     /** The ticket that is open beside a board. */
     beside: both.find(({ tracker }) => tracker.beside)?.tracker.beside
   }

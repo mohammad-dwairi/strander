@@ -17,6 +17,7 @@ export {
   webFormIn,
   webPartsOf
 } from './boxes'
+export { ComparedSides, type ComparedSidesProps, ComparedText, type Comparison, useComparison } from './compared'
 export { drawTable } from './drawn-table'
 export { ownLinksIn } from './links'
 export { Markdown } from './markdown'

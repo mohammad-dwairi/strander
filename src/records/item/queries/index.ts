@@ -1,4 +1,4 @@
-export { itemsKey, readItemsAgain } from './cache'
+export { itemsKey, readItemsAgain, writeItem } from './cache'
 export { useChangeLink } from './use-change-link'
 export { useCopyItem } from './use-copy-item'
 export { useCreateItem } from './use-create-item'

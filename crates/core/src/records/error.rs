@@ -38,6 +38,10 @@ pub enum RecordError {
     ItemNotFound,
     #[error("The item was changed since it was read.")]
     ItemChanged,
+    #[error("Only a document has versions.")]
+    NoDocument,
+    #[error("The document has no such version.")]
+    VersionNotFound,
     #[error("An item keeps its kind.")]
     ItemOfOtherKind,
     #[error("Scratches and reminders are in Personal alone, and in none of its projects.")]

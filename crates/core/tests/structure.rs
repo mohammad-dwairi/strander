@@ -57,7 +57,7 @@ const ORDER: [&str; 42] = [
 ];
 
 /// The folder that writes each table, with everything that others want to have changed in it.
-const WRITERS: [(&str, &str); 27] = [
+const WRITERS: [(&str, &str); 28] = [
     ("pinned_notes", "records/home/pinned_note"),
     ("attachments", "records/tracker/ticket/attachment"),
     ("changes", "records/database/changes"),
@@ -84,6 +84,7 @@ const WRITERS: [(&str, &str); 27] = [
     ("tickets", "records/tracker/ticket"),
     ("tracker_columns", "records/tracker/board"),
     ("trackers", "records/tracker/board"),
+    ("versions", "records/content/item/version"),
     ("workspaces", "records/places/workspace"),
 ];
 

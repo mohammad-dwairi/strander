@@ -9,6 +9,8 @@ pub(in crate::records) enum Record {
     Project,
     Folder,
     Item,
+    /// What a document said once, whose id it has.
+    Version,
     Link,
     Reminder,
     PinnedNote,

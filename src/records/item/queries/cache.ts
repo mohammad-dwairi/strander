@@ -12,7 +12,7 @@ export const itemsKey = ({ workspaceId, projectId }: OnePlace) => ['items', work
 export const itemKey = ({ workspaceId, projectId, id }: ItemOfPlace) => ['item', workspaceId, projectId, id]
 
 /** Writes an item that the core answered with into what is read already. */
-export const write = async (cache: QueryClient, workspaceId: string, item: Item) => {
+export const writeItem = async (cache: QueryClient, workspaceId: string, item: Item) => {
   const place = { workspaceId, projectId: item.projectId, id: item.id }
   const inList = (items?: ItemSummary[]) => {
     const before = items?.find(({ id }) => id === item.id)
@@ -25,6 +25,7 @@ export const write = async (cache: QueryClient, workspaceId: string, item: Item)
       title: item.details.title,
       revision: item.revision,
       linked: before?.linked ?? [],
+      hasNewVersion: before?.hasNewVersion ?? false,
       updatedAt: item.updatedAt
     }
     return before ? items!.map((other) => (other === before ? summary : other)) : items && [...items, summary]

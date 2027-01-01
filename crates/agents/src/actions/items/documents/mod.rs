@@ -2,10 +2,11 @@
 
 use schemars::JsonSchema;
 use serde::Deserialize;
+use serde_json::json;
 use strander_core::records::{Content, Document, Look, Records, Scratch, Screens};
 
 use super::replacing::{Replacement, rewrite};
-use super::saving;
+use super::{saving, versions};
 use crate::actions::done::Done;
 use crate::actions::given::{line, text};
 use crate::actions::places;
@@ -80,6 +81,10 @@ pub(crate) struct ChangeDocument {
     /// The whole new text, as Markdown, instead of `replace`.
     #[serde(default)]
     pub(in crate::actions) text: Option<String>,
+    /// Of a document alone: what you changed and why, in one line of at most 120 characters. The person reads it beside the version
+    /// that your changes make. Changes within ten minutes are one version, so say it of all of them with the last one.
+    #[serde(default)]
+    pub(in crate::actions) note: Option<String>,
 }
 
 pub(in crate::actions) async fn create(
@@ -144,6 +149,10 @@ pub(in crate::actions) async fn change(
     let at = places::item(records, &takes.id).await?;
     let item = records.read_item(at.workspace, at.project, at.id).await?;
     let mut details = item.details;
+    let note = (takes.note.as_deref())
+        .map(|note| line("note", note))
+        .transpose()?;
+    let is_document = matches!(details.content, Content::Document(_));
     let written = match &mut details.content {
         Content::Document(document) => {
             if let Some(screens) = takes.screens {
@@ -153,6 +162,11 @@ pub(in crate::actions) async fn change(
         }
         Content::Scratch(_) if takes.screens.is_some() => {
             return Err(Refusal::new("Only a document has `screens`."));
+        }
+        Content::Scratch(_) if note.is_some() => {
+            return Err(Refusal::new(
+                "Only a document has versions, so leave `note` out.",
+            ));
         }
         Content::Scratch(scratch) => &mut scratch.text,
         _ => {
@@ -170,5 +184,12 @@ pub(in crate::actions) async fn change(
     if let Some(title) = &takes.title {
         details.title = line("title", title)?;
     }
-    saving::save(records, at, takes.revision, details).await
+    let mut done = saving::save(records, at, takes.revision, details).await?;
+    if is_document {
+        if let Some(note) = note {
+            versions::note(records, at, takes.revision + 1, note).await;
+        }
+        done.value["version"] = json!(versions::last(records, at).await?);
+    }
+    Ok(done)
 }

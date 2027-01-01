@@ -6,7 +6,8 @@ import {
   useLinkedFolderSpace,
   usePullRequestSpace,
   useQuestionSpace,
-  useTrackerSpace
+  useTrackerSpace,
+  useVersionSpace
 } from '@app/spaces'
 import type { OpenNow } from '@ipc/types/open-now'
 import { useChosenLines } from '@records/codebase'
@@ -65,6 +66,7 @@ export const useOnScreen = (
     tasks,
     now,
     codeFiles,
+    writings,
     ticketWritings,
     questionDrafts,
     terminals,
@@ -80,7 +82,7 @@ export const useOnScreen = (
     openId: places.itemId,
     now,
     drafts: questionDrafts,
-    isShown: panels.atRight(false) === 'questions',
+    isShown: panels.atRight({}) === 'questions',
     onShow: panels.showQuestions,
     onOpen,
     onOpenWindow: (tabId) => tasks.openWindow({ tabId }),
@@ -142,8 +144,16 @@ export const useOnScreen = (
   const isStopGone = (stop: Stop) => isGone(stop, records, code, { trackers, questions, folders })
   places.forget(isStopGone)
   const sides = sidesOf({ places, records, code, trackers, questions, pulls, folders })
-  const { used, isOwnHome, detailed } = sides
-  const atRight = panels.atRight(isOwnHome)
+  const { used, isOwnHome, detailed, document } = sides
+  const atRight = panels.atRight({ isOfHome: isOwnHome, hasVersions: document !== undefined })
+  const versions = useVersionSpace({
+    document,
+    tabs: places.tabs,
+    now,
+    writings,
+    isShown: atRight === 'versions',
+    onShow: panels.showVersions
+  })
   const lines = useChosenLines(codeFiles, used.file && places.itemId)
   const agents = useAgentSpace({
     workspaceId: workspace.id,
@@ -167,6 +177,7 @@ export const useOnScreen = (
     questions,
     pulls,
     folders,
+    versions,
     agents,
     sides,
     /** The id of the tab on screen, once it is known what it shows. */

@@ -4,4 +4,5 @@ pub(super) mod copies;
 pub(super) mod folders;
 pub(super) mod html_pages;
 pub(super) mod items;
+pub(super) mod versions;
 pub(super) mod web_links;

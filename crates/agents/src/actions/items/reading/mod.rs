@@ -3,9 +3,9 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use strander_core::records::{Content, Item, Records, Screens};
+use strander_core::records::{Content, Item, ItemKind, Records, Screens};
 
-use super::{canvases, tours};
+use super::{canvases, tours, versions};
 use crate::actions::done::{Done, moment};
 use crate::actions::places;
 use crate::actions::refusal::Refusal;
@@ -60,6 +60,9 @@ async fn whole(records: &Records, id: &str) -> Result<Value, Refusal> {
     let item = records.read_item(at.workspace, at.project, at.id).await?;
     let mut says = describe(&item);
     says["workspace"] = json!(at.workspace);
+    if item.details.content.kind() == ItemKind::Document {
+        says["version"] = json!(versions::last(records, at).await?);
+    }
 
     let items = records.list_items(at.workspace, at.project).await?;
     let linked = (items.iter())

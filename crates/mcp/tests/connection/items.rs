@@ -114,6 +114,33 @@ async fn should_replace_words_of_a_document_only_when_they_are_there_once() {
 }
 
 #[tokio::test]
+async fn should_make_a_version_of_what_it_changes_and_say_what_that_was() {
+    let mac = mac().await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let takes = json!({ "workspace": mac.workspace, "title": "Notes", "text": "One." });
+    let (document, ()) = tokio::join!(
+        done(&app, "create_document", takes),
+        allow(&mac.agents, "Claude Code")
+    );
+    let id = &document["id"];
+    let changed = json!({ "id": id, "revision": 1, "text": "Two.", "note": "Said otherwise" });
+    let version = &done(&app, "change_document", changed).await["version"];
+    assert_eq!(
+        *version,
+        json!({ "number": 1, "by": "Claude Code", "note": "Said otherwise", "is_typed_since": false })
+    );
+    assert_eq!(read_item(&app, id).await["version"], *version);
+
+    open_to_ai(&mac, personal(&mac).await, None, true).await;
+    let scratch = json!({ "text": "Ask Lina", "title": "Ask" });
+    let scratch = done(&app, "create_scratch", scratch).await;
+    let noted = json!({ "id": scratch["id"], "revision": 1, "text": "Ask", "note": "Shorter" });
+    let (is_done, text) = call(&app, "change_document", noted).await;
+    assert!(!is_done && text.contains("versions"), "{text}");
+}
+
+#[tokio::test]
 async fn should_make_a_page_and_change_a_part_of_it() {
     let mac = mac().await;
     mac.agents.turn(true).await.unwrap();

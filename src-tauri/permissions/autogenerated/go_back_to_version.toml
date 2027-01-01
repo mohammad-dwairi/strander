@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-go-back-to-version"
+description = "Enables the go_back_to_version command without any pre-configured scope."
+commands.allow = ["go_back_to_version"]
+
+[[permission]]
+identifier = "deny-go-back-to-version"
+description = "Denies the go_back_to_version command without any pre-configured scope."
+commands.deny = ["go_back_to_version"]

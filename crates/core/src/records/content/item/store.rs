@@ -3,7 +3,9 @@ use std::collections::HashMap;
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 use time::OffsetDateTime;
 
-use super::{Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecentItem, TourOfPullRequest};
+use super::{
+    Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecentItem, TourOfPullRequest, version,
+};
 use crate::foundation::values::{GitHubRepository, Id};
 use crate::records::RecordError;
 use crate::records::content::link::linked_to;
@@ -11,13 +13,14 @@ use crate::records::content::order::{place_for, spot};
 use crate::records::content::{folder, link, order};
 use crate::records::database::changes::{Actor, Operation, Record};
 use crate::records::database::columns::{Json, Moment, Word};
-use crate::records::database::{Store, is_taken};
+use crate::records::database::{Store, Writing, is_taken};
 use crate::records::places::ai_access::OPEN;
 use crate::records::places::place::Place;
 use crate::records::places::workspace::check_personal;
 
 /// What a list says of an item, so all but what is written in it.
-const SUMMARY: &str = "id, project_id, folder_id, place, kind, title, revision, updated_at";
+const SUMMARY: &str = "id, project_id, folder_id, place, kind, title, revision, updated_at,
+     EXISTS (SELECT 1 FROM versions WHERE item_id = items.id AND is_new) AS has_new_version";
 
 impl Store {
     pub(super) fn move_item(
@@ -175,6 +178,7 @@ impl Store {
                 updated_at: now,
             };
             insert(transaction, workspace, &item)?;
+            version::begin(transaction, &item)?;
             at.begin(transaction, now)?
                 .created(Record::Item, id, &item)?;
             Ok(item)
@@ -261,8 +265,20 @@ pub(in crate::records) fn put_item(
     Ok(())
 }
 
-/// Writes what an item says from now on.
+/// Writes what an item says from now on. What an app changed in a document becomes a version of it.
 pub(in crate::records) fn save(
+    transaction: &Writing<'_>,
+    operation: &Operation<'_>,
+    before: Item,
+    details: ItemDetails,
+) -> Result<Item, RecordError> {
+    let after = put(transaction, operation, before.clone(), details)?;
+    version::follow(transaction, &before, &after)?;
+    Ok(after)
+}
+
+/// The same when whoever calls sees to the versions.
+pub(super) fn put(
     transaction: &Transaction<'_>,
     operation: &Operation<'_>,
     before: Item,
@@ -288,8 +304,9 @@ pub(in crate::records) fn save(
     Ok(after)
 }
 
-/// Deletes an item to which nothing is linked any more. What the changes say of it is forgotten by whoever calls.
+/// Deletes an item to which nothing is linked any more, with its versions. What the changes say of it is forgotten by whoever calls.
 pub(in crate::records) fn remove(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<()> {
+    version::remove_all_of(transaction, id)?;
     transaction
         .prepare_cached("DELETE FROM items WHERE id = ?1")?
         .execute([id])?;
@@ -385,6 +402,7 @@ fn summary_of(row: &Row<'_>) -> rusqlite::Result<ItemSummary> {
         title: row.get("title")?,
         revision: row.get("revision")?,
         linked: Vec::new(),
+        has_new_version: row.get("has_new_version")?,
         updated_at,
     })
 }
