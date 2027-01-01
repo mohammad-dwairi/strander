@@ -1,7 +1,7 @@
 import { startLast } from '../acts/last'
 import { startOpen } from '../acts/open'
 import { startApps } from '../acts/switch'
-import { find } from '../scroll/timeline'
+import { bringIntoView, find } from '../scroll/timeline'
 import { type Act } from '../stage'
 import { between } from '../strands'
 import { startExample } from './example'
@@ -26,7 +26,13 @@ export const startPhone = (): Act[] => {
   startSending(page)
   startSwipe(find('.has .swipe', page))
   startExample()
-  startApps(find('.any', page))
+  const any = find('.any', page)
+  const { card } = startApps(any)
+  any.querySelectorAll('.apps button').forEach((button) => {
+    button.addEventListener('click', () => {
+      bringIntoView(card)
+    })
+  })
   startTourOnPhone(find('.led', page))
   return [startOpen(page, true), ...[...page.querySelectorAll<HTMLElement>('.tie')].map(startTie), startLast(page)]
 }

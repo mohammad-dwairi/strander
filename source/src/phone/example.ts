@@ -1,4 +1,4 @@
-import { find } from '../scroll/timeline'
+import { bringIntoView, find } from '../scroll/timeline'
 
 /** The example of an agent that asks: an answer is written down, and can be taken back. */
 export const startExample = () => {
@@ -17,6 +17,10 @@ export const startExample = () => {
       done.textContent = `You said: ${answer.textContent.trim()}. It is in the document now.`
       written.inert = false
       undo.focus({ preventScroll: true })
+      // It has its height once it is open.
+      setTimeout(() => {
+        bringIntoView(written)
+      }, 440)
     })
   }
 

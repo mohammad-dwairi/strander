@@ -30,13 +30,11 @@ export const startTies = (): Act[] => {
       },
       isWhole: true,
       at: (whole) => {
-        const isNarrow = whole.width < 860
-        const room: Room = { ...whole, thick: whole.thick * (isNarrow ? 0.62 : 0.8) }
+        const room: Room = { ...whole, thick: whole.thick * 0.8 }
         const [above, below] = ends()
-        // On a phone the words have the whole width, and it goes down in the margin.
-        const aside = isNarrow ? 10 : room.width / 2 + Math.min(ASIDE, room.width * 0.38)
-        const behind = ({ left, right }: DOMRect) => (isNarrow ? left + 36 : Math.min(aside, right - 60))
-        const bend = isNarrow ? 56 : 130
+        const aside = room.width / 2 + Math.min(ASIDE, room.width * 0.38)
+        const behind = ({ right }: DOMRect) => Math.min(aside, right - 60)
+        const bend = 130
         const [top, bottom] = [above.bottom - 50, below.top + 60]
         const line = (y: number) =>
           mix(behind(above), aside, smooth((y - above.bottom + 20) / bend)) +

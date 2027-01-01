@@ -16,7 +16,6 @@ const roomNow = (seconds: number): Room => {
   return {
     width,
     height,
-    isNarrow: width < 860 && width < height,
     thick: Math.min(width * 0.0016 + 1.9, height * 0.0055),
     seconds: isCalm() ? 0 : seconds,
     spin: isCalm() ? 0 : seconds * 0.3

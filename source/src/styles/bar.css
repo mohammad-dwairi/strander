@@ -101,34 +101,6 @@
   pointer-events: none;
 }
 
-@media (max-width: 859px) {
-  .bar {
-    padding: 12px var(--side);
-  }
-
-  .bar .button {
-    padding-block: 12px;
-    transition:
-      opacity 200ms var(--ease),
-      visibility 200ms;
-  }
-
-  /* The same button stands large below the first words. */
-  .bar[data-is-first] .button {
-    opacity: 0;
-    visibility: hidden;
-  }
-
-  .bar nav {
-    display: none;
-  }
-
-  [data-name='moves'] .room-of-name {
-    height: 66px;
-    margin-bottom: 26px;
-  }
-}
-
 /* A phone on its side has no room above the words. */
 @media (max-height: 520px) and (orientation: landscape) {
   [data-name='moves'] .room-of-name {

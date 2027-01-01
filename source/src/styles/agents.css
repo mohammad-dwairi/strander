@@ -173,23 +173,3 @@
   top: auto;
   bottom: calc(100% + 12px);
 }
-
-@media (max-width: 859px) {
-  .work {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 70px;
-    margin-top: 20px;
-  }
-
-  /* The cable goes from the names to the picture, so the last words are above both. */
-  .work > div:first-child {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 24px;
-  }
-
-  .work .quiet {
-    margin: 0 auto;
-    text-align: center;
-  }
-}

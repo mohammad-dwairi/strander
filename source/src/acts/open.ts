@@ -30,16 +30,15 @@ export const startOpen = (page: ParentNode, isPhone = false): Act => {
   const notes = [...list.querySelectorAll<HTMLElement>('li')]
   const tile = find('.wound .tile', section)
 
-  const placesOf = ({ width, isNarrow }: Room): End[] => {
+  const placesOf = ({ width, isBelow }: Room): End[] => {
     const { top, height } = list.getBoundingClientRect()
-    return (isNarrow ? PLACES_NARROW : PLACES).map(([x, y]) => ({ x: x * width, y: top + y * height }))
+    return (isBelow ? PLACES_NARROW : PLACES).map(([x, y]) => ({ x: x * width, y: top + y * height }))
   }
 
   return {
     section,
     at: (whole) => {
-      // A phone on its side has the strands below the words too.
-      const room = isPhone ? { ...whole, isNarrow: true } : whole
+      const room = { ...whole, isBelow: isPhone }
       const places = placesOf(room)
       const { top } = list.getBoundingClientRect()
       notes.forEach((note, index) => {
@@ -51,7 +50,7 @@ export const startOpen = (page: ParentNode, isPhone = false): Act => {
       return {
         shape: gathered(
           room,
-          room.isNarrow ? top + 10 - room.height * 0.76 : section.getBoundingClientRect().top,
+          room.isBelow ? top + 10 - room.height * 0.76 : section.getBoundingClientRect().top,
           places,
           machine
         )

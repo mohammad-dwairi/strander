@@ -40,3 +40,8 @@ export const find = <Kind extends Element = HTMLElement>(selector: string, withi
   }
   return found
 }
+
+/** What a press has changed is seen, also where the window is too low for it. What is in sight stays where it is. */
+export const bringIntoView = (element: HTMLElement) => {
+  element.scrollIntoView({ block: 'nearest', behavior: isCalm() ? 'instant' : 'smooth' })
+}

@@ -8,7 +8,7 @@ import { startStage } from './stage'
 import { startStrands } from './strands'
 
 /** The same is in `styles/phone.css`. */
-const PHONE = '(max-width: 640px), (max-width: 960px) and (max-height: 500px)'
+const PHONE = '(max-width: 859px), (max-width: 960px) and (max-height: 500px)'
 
 startDownload()
 const add = startStage(startStrands(find('.strands')))

@@ -124,9 +124,3 @@
   opacity: 0;
   visibility: hidden;
 }
-
-@media (max-width: 859px) {
-  .inside {
-    --wide: min(84vw, 640px);
-  }
-}

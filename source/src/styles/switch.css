@@ -63,25 +63,3 @@
   color: var(--text-strong);
   font-weight: 500;
 }
-
-@media (max-width: 859px) {
-  .apps ul {
-    display: grid;
-    justify-content: stretch;
-    width: min(100%, 320px);
-    margin-inline: auto;
-  }
-
-  .apps .choice::after {
-    display: block;
-  }
-
-  .desk .card {
-    min-height: 160px;
-    margin-bottom: -140px;
-  }
-
-  .desk .paper {
-    padding: 180px 26px 32px;
-  }
-}
