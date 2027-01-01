@@ -47,10 +47,6 @@ pub(crate) fn find(uri: &str) -> Option<(Skill, &'static str)> {
     Some((source.skill(), source.text))
 }
 
-pub(crate) fn names() -> Vec<&'static str> {
-    SOURCES.iter().map(|source| source.name).collect()
-}
-
 /// [`READ_GUIDE`] as an app is told of it, with what each guide is for.
 pub(crate) fn tool() -> Tool {
     let title = "Read how to do something in Strander";

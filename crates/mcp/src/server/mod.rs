@@ -21,7 +21,6 @@ use tokio::time::timeout;
 
 use crate::skills;
 use crate::strander::{App, Strander};
-use crate::three::{self, Asks};
 use words::{BEGIN_BY_LOOKING, OVERVIEW, RULES, WHAT_IT_IS};
 
 /// For how long an app waits for the open Strander at its start. Claude Code gives a helper 3 seconds.
@@ -30,45 +29,19 @@ const LONGEST_START: Duration = Duration::from_millis(1500);
 /// For how long an app may keep what this offers: it changes with the program alone.
 const FRESH_MS: u64 = 3_600_000;
 
-/// How the actions are offered.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Offer {
-    /// A tool for each action.
-    Each,
-    /// The trial of three tools for all of them.
-    Three,
-}
-
 /// What an AI app talks to.
 #[derive(Clone)]
 pub struct Server {
     strander: Arc<Strander>,
     /// Where the app works, when that is known.
     works_in: Option<PathBuf>,
-    offer: Offer,
 }
 
 impl Server {
     /// A server for the Strander that keeps its records in `data_folder`, and for an app that works in `works_in`.
     pub fn new(data_folder: &Path, works_in: Option<PathBuf>) -> Self {
         let strander = Arc::new(Strander::new(data_folder));
-        Self {
-            strander,
-            works_in,
-            offer: Offer::Each,
-        }
-    }
-
-    #[must_use]
-    pub fn offering(self, offer: Offer) -> Self {
-        Self { offer, ..self }
-    }
-
-    fn rules(&self) -> String {
-        match self.offer {
-            Offer::Each => RULES.to_owned(),
-            Offer::Three => format!("{}{RULES}", three::HOW),
-        }
+        Self { strander, works_in }
     }
 
     /// What the AI of `app` is told at its start. Strander says which project it works for when it is open and the person
@@ -82,9 +55,9 @@ impl Server {
             Some(Beginning { place, overview }) => {
                 let overview = overview.map(|overview| format!("\n\n{OVERVIEW}{overview}"));
                 let overview = overview.unwrap_or_default();
-                format!("{WHAT_IT_IS}- {place}\n{}{overview}", self.rules())
+                format!("{WHAT_IT_IS}- {place}\n{RULES}{overview}")
             }
-            None => format!("{WHAT_IT_IS}- {BEGIN_BY_LOOKING}\n{}", self.rules()),
+            None => format!("{WHAT_IT_IS}- {BEGIN_BY_LOOKING}\n{RULES}"),
         }
     }
 }
@@ -100,10 +73,7 @@ impl ServerHandler for Server {
             .with_server_info(
                 Implementation::new("strander", env!("CARGO_PKG_VERSION")).with_title("Strander"),
             )
-            .with_instructions(format!(
-                "{WHAT_IT_IS}- {BEGIN_BY_LOOKING}\n{}",
-                self.rules()
-            ))
+            .with_instructions(format!("{WHAT_IT_IS}- {BEGIN_BY_LOOKING}\n{RULES}"))
     }
 
     async fn initialize(
@@ -136,11 +106,6 @@ impl ServerHandler for Server {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
-        if self.offer == Offer::Three {
-            return Ok(ListToolsResult::with_all_items(three::tools())
-                .with_ttl_ms(FRESH_MS)
-                .with_cache_scope(CacheScope::Private));
-        }
         let tools = actions::all().into_iter().map(|action| {
             let annotations = ToolAnnotations::with_title(action.title)
                 .read_only(action.is_reading)
@@ -163,20 +128,13 @@ impl ServerHandler for Server {
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
         let app = context.client_info().map(|app| App::new(&app));
-        let mut arguments = request.arguments.unwrap_or_default();
-        let mut name = request.name.into_owned();
-        if self.offer == Offer::Three {
-            match three::asks(&name, arguments) {
-                Asks::Answer(answer) => return Ok(result_of(answer).into()),
-                Asks::Call(action, with) => (name, arguments) = (action, with),
-            }
-        }
-        if name == skills::READ_GUIDE {
+        let arguments = request.arguments.unwrap_or_default();
+        if request.name == skills::READ_GUIDE {
             return Ok(result_of(skills::guide(&arguments)).into());
         }
         let call = self
             .strander
-            .call(app.unwrap_or_default(), &name, arguments);
+            .call(app.unwrap_or_default(), &request.name, arguments);
         let result = tokio::select! {
             // Dropping the call tells Strander that nobody waits for it.
             () = context.ct.cancelled() => Err("The call was cancelled.".to_owned()),

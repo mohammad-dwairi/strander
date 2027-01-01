@@ -5,7 +5,6 @@
 mod server;
 mod skills;
 mod strander;
-mod three;
 
 use std::io::Error;
 use std::path::{Path, PathBuf};
@@ -14,7 +13,7 @@ use rmcp::ServiceExt;
 use rmcp::transport::stdio;
 use strander_core::foundation::config::Environment;
 
-pub use server::{Offer, Server};
+pub use server::Server;
 
 /// Serves the app that started this program, until it goes. It reaches the Strander with that identifier, and no other one on
 /// this Mac.

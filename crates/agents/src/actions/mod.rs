@@ -35,7 +35,7 @@ pub(crate) use beginning::begin;
 pub(crate) use done::Done;
 pub(crate) use given::{line, text};
 pub(crate) use list::{AGENT, Action};
-pub use list::{Definition, all, check};
+pub use list::{Definition, all};
 pub(crate) use person::{AskPerson, GivenStatus, ReportStatus, WaitForAnswer};
 pub use places::WorkPlace;
 pub(crate) use places::{find_place, ticket};
