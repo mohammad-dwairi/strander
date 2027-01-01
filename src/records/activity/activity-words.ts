@@ -27,6 +27,15 @@ const otherParts: Readonly<Record<string, string>> = {
   time: 'time'
 }
 
+/** The parts of a question. What it asks is its name. */
+const questionParts: Readonly<Record<string, string>> = {
+  question: 'question',
+  context: 'context',
+  labels: 'labels',
+  answers: 'possible answers',
+  waiting: 'tickets that wait for it'
+}
+
 const takenBack: Readonly<Record<TakenBack, string>> = {
   project: 'a project',
   folder: 'a folder',
@@ -37,6 +46,7 @@ const takenBack: Readonly<Record<TakenBack, string>> = {
   scratch: 'a scratch',
   reminder: 'a reminder',
   pinnednote: 'a pinned note',
+  question: 'a question',
   tracker: 'a tracker',
   sprint: 'a sprint',
   story: 'a story',
@@ -68,6 +78,9 @@ const partWords = (place: ActivityOfPlace, parts: readonly string[]) => {
       ? `Changed the ${andWords(names)} of ${place.name}`
       : `Changed ${place.name}`
   }
+  if (place.in === 'question') {
+    return `Changed the ${andWords(parts.flatMap((part) => questionParts[part] ?? []))}`
+  }
   if (place.in !== 'item') {
     const names = parts.flatMap((part) =>
       place.in === 'pinnednote' && part === 'title' ? part : (otherParts[part] ?? [])
@@ -84,13 +97,19 @@ export const didWords = ({ did, place }: Activity) => {
   const name = place.in === 'ticket' ? place.name : place.in === 'pull-request' ? `#${place.number}` : 'it'
   switch (did.do) {
     case 'create':
-      return `Created ${name}`
+      return place.in === 'question' ? 'Asked it' : `Created ${name}`
     case 'change':
       return partWords(place, did.parts)
     case 'move-to':
       return `Moved ${name} to ${did.column}`
     case 'reorder':
       return `Moved ${name} in its list`
+    case 'suggest-answer':
+      return 'Suggested an answer'
+    case 'decide':
+      return `Decided: “${did.answer}”`
+    case 'reopen':
+      return 'Reopened it'
     case 'comment':
       return place.in === 'pull-request' ? `Drafted a comment on ${name}` : `Commented on ${name}`
     case 'add-criterion':

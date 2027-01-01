@@ -15,8 +15,11 @@ interface LostWordsProps {
 const LIST = 3
 
 /** Says what ends with the window: in one sentence when it is one thing, and by its kind under a sentence of the dialog otherwise. */
-export const LostWords: FC<LostWordsProps> = ({ lost: { running, unsaved, comments }, end = 'this window' }) => {
-  const kinds = [running, unsaved, comments]
+export const LostWords: FC<LostWordsProps> = ({
+  lost: { running, unsaved, comments, questions },
+  end = 'this window'
+}) => {
+  const kinds = [running, unsaved, comments, questions]
   if (kinds.flat().length === 1) {
     const [{ name, place }] = kinds.flat()
     if (running.length > 0) {
@@ -28,8 +31,10 @@ export const LostWords: FC<LostWordsProps> = ({ lost: { running, unsaved, commen
     }
     return unsaved.length > 0 ? (
       <p>What you typed last in “{name}” is not saved, and will be lost.</p>
-    ) : (
+    ) : comments.length > 0 ? (
       <p>You typed a comment and did not send it. It will be lost.</p>
+    ) : (
+      <p>What you typed about the question “{name}” will be lost, because you did not finish it.</p>
     )
   }
   const lists = kinds.filter(({ length }) => length >= LIST).length
@@ -48,6 +53,12 @@ export const LostWords: FC<LostWordsProps> = ({ lost: { running, unsaved, commen
         icon={<Icon name="comment" />}
         title={comments.length === 1 ? 'A comment that you did not send' : 'Comments that you did not send'}
         things={comments}
+      />
+      <LostGroup
+        {...common}
+        icon={<Icon name="question" />}
+        title={questions.length === 1 ? 'A question that you did not finish' : 'Questions that you did not finish'}
+        things={questions}
       />
     </div>
   )

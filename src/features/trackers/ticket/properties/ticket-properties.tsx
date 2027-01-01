@@ -2,6 +2,7 @@ import type { FC } from 'react'
 import { Button } from 'react-aria-components'
 
 import { Banner, MenuItem } from '@components/controls'
+import { LabelPicker, LabelPills } from '@components/labels'
 import type { TicketProperty } from '@ipc/types/ticket-property'
 import type { TicketSummary } from '@ipc/types/ticket-summary'
 import type { TrackerAt } from '@ipc/types/tracker-at'
@@ -12,7 +13,6 @@ import { Choice } from './choice'
 import { DueProperty } from './due-property'
 import { EpicProperty } from './epic-property'
 import { KindProperty } from './kind-property'
-import { LabelPicker } from './label-picker'
 import { PriorityProperty } from './priority-property'
 import { Row } from './row'
 import { SprintProperties } from './sprint-properties'
@@ -68,6 +68,17 @@ export const TicketProperties: FC<TicketPropertiesProps> = ({ tracker, work, sum
         <DueProperty due={summary.due} today={dayOf(now)} isDone={work.isDone(summary)} set={set} />
         <Row name="Labels">
           <LabelPicker
+            trigger={
+              <Button aria-label="Labels" className={styles.value}>
+                {summary.labels.length === 0 ? (
+                  'None'
+                ) : (
+                  <span className={styles.labels}>
+                    <LabelPills labels={summary.labels} />
+                  </span>
+                )}
+              </Button>
+            }
             labels={summary.labels}
             known={work.labels}
             onChange={(labels) => set({ name: 'labels', value: [...labels] })}

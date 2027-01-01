@@ -20,6 +20,7 @@ const records = [
   'items',
   'linked-tickets',
   'projects',
+  'questions',
   'recent',
   'reminders',
   'saved-before',

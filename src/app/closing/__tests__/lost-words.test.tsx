@@ -8,7 +8,7 @@ const things = (count: number, name: string): LostThing[] =>
   Array.from({ length: count }, (_, at) => ({ id: `${name}${at}`, icon: null, name: `${name} ${at + 1}` }))
 
 const show = (lost: Partial<Lost>) =>
-  render(<LostWords lost={{ running: [], unsaved: [], comments: [], ...lost }} />).container
+  render(<LostWords lost={{ running: [], unsaved: [], comments: [], questions: [], ...lost }} />).container
 
 const list = (name: string) => screen.getByRole('list', { name })
 
@@ -18,6 +18,10 @@ describe('the question at closing', () => {
       'What you typed last in “Plan 1” is not saved, and will be lost.'
     )
     expect(screen.queryByRole('list')).toBe(null)
+  })
+
+  it('should name the question that was not finished', () => {
+    expect(show({ questions: things(1, 'How long') }).textContent).toContain('“How long 1” will be lost')
   })
 
   it('should have a line for each kind of thing', () => {

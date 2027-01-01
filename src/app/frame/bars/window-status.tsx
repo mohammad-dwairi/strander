@@ -12,7 +12,7 @@ export const WindowStatus: FC = () => {
   const { state, onScreen } = useFrameModel()
   const { workspace, places, records, code, now, writings, codeFiles, ticketWritings, terminals } = state
   const { list, own, ofProject, folderList } = records
-  const { item, listed, file, tracker, pull, linked } = onScreen.sides.used
+  const { item, listed, file, tracker, question, pull, linked } = onScreen.sides.used
   return (
     <StatusBar
       workspace={workspace}
@@ -28,7 +28,7 @@ export const WindowStatus: FC = () => {
       way={
         file
           ? [codebaseName(code.codebaseOf(places.itemId!)!), ...file.path.split('/')]
-          : (tracker.way ?? pull.way ?? linked.way ?? onScreen.agents.viewOf(places.itemId).way)
+          : (tracker.way ?? question.way ?? pull.way ?? linked.way ?? onScreen.agents.viewOf(places.itemId).way)
       }
       writings={writings}
       codeFiles={codeFiles}

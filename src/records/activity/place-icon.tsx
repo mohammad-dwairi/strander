@@ -24,6 +24,8 @@ export const PlaceIcon: FC<PlaceIconProps> = ({ place }) => {
       return <Icon name="pull-request" />
     case 'pinnednote':
       return <Icon name="note" />
+    case 'question':
+      return <Icon name="question" />
     case 'workspace':
       return <Icon name="workspace" />
     default:

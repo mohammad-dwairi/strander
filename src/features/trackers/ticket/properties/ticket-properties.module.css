@@ -47,8 +47,7 @@
   background: var(--bg-row-hover);
 }
 
-.value[data-focus-visible],
-.label[data-focus-visible] {
+.value[data-focus-visible] {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
@@ -80,62 +79,10 @@
   padding: 0 8px;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 7px;
-  min-width: 0;
-  padding: 5px 0;
-}
-
-.chip {
-  box-sizing: border-box;
-  max-width: 100%;
-  height: 18px;
-  padding: 0 7px;
-  overflow: hidden;
-  border-radius: 9px;
-  box-shadow: inset 0 0 0 1px var(--line-control);
-  color: var(--text-default);
-  font-size: 11px;
-  line-height: 18px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .number {
   flex: none;
   color: var(--text-muted);
   font-size: 12px;
-}
-
-.label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  text-align: left;
-}
-
-.label[data-hovered] {
-  background: var(--bg-row-selected);
-  color: var(--text-strong);
-}
-
-.label[data-disabled] {
-  opacity: 0.5;
-}
-
-.tick {
-  display: flex;
-  flex: none;
-  width: 16px;
 }
 
 /* Its rows stand at the edge of what is around them, and their ground reaches out of it. */
@@ -171,4 +118,10 @@
   margin-top: 16px;
   padding: 14px 0 0;
   border-top: 1px solid var(--line-soft);
+}
+
+/* Several rows of labels stand apart from the edge of what is pressed. */
+.labels {
+  min-width: 0;
+  padding: 5px 0;
 }

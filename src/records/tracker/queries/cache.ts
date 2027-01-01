@@ -56,6 +56,8 @@ export type TicketTask =
   | {
       readonly do: 'create'
       readonly start: TicketStart
+      /** What it says from the start, as Markdown. */
+      readonly description?: string
       readonly properties?: readonly TicketProperty[]
       readonly spot?: TicketSpot
     }

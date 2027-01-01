@@ -187,6 +187,7 @@ beforeEach(() => {
       case 'read_last_saved':
         return { at: null }
       case 'list_folders':
+      case 'list_questions':
         return []
       case 'list_items': {
         const { projectId } = args as { projectId: string | null }

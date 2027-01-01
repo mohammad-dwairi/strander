@@ -25,6 +25,8 @@ export interface NewTicketProps {
   readonly kind: TicketKind
   /** What else it starts with when it is no epic. */
   readonly properties: readonly TicketProperty[]
+  /** What it says from the start, as Markdown. */
+  readonly description?: string
   readonly onCreated: (id: string) => void
   readonly onClose: () => void
 }
@@ -36,7 +38,7 @@ const priorityIn = (properties: readonly TicketProperty[]): Priority =>
   properties.find((one) => one.name === 'priority')?.value ?? 'medium'
 
 /** Asks for a new item, or for an epic that items are put into. */
-export const NewTicket: FC<NewTicketProps> = ({ at, kind: firstKind, properties, onCreated, onClose }) => {
+export const NewTicket: FC<NewTicketProps> = ({ at, kind: firstKind, properties, description, onCreated, onClose }) => {
   const [id] = useState(() => newId())
   const [kind, setKind] = useState(firstKind)
   const [title, setTitle] = useState('')
@@ -59,6 +61,7 @@ export const NewTicket: FC<NewTicketProps> = ({ at, kind: firstKind, properties,
           {
             id,
             do: 'create',
+            description,
             start: { kind, title: title.trim(), partOf: null },
             properties:
               kind === 'epic'

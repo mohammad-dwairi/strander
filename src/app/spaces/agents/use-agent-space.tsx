@@ -14,6 +14,7 @@ import type { Project } from '@ipc/types/project'
 import { changeTabAt, changeTabId, titleOf, useActivity, useActivityOfDay } from '@records/activity'
 import { stateOf, useAgents, useNoteOpen } from '@records/agent'
 import { pullRequestTabId } from '@records/pull-request'
+import { questionTabId } from '@records/question'
 import { type Terminals, useTerminals } from '@records/terminal'
 import { trackerTabId } from '@records/tracker'
 import styles from './agent-space.module.css'
@@ -35,6 +36,8 @@ const tabIdOf = (place: ActivityOfPlace) => {
       return trackerTabId({ trackerId: place.id })
     case 'pull-request':
       return pullRequestTabId(place)
+    case 'question':
+      return questionTabId(place.id)
     default:
       return undefined
   }

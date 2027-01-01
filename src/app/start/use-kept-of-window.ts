@@ -5,6 +5,7 @@ import { saveTyped } from '@app/typed'
 import type { Shown } from '@ipc/types/shown'
 import { useCreateCodeFiles } from '@records/codebase'
 import { useCreateWritings } from '@records/item'
+import { createQuestionDrafts } from '@records/question'
 import { createTerminals } from '@records/terminal'
 import { useCreateTicketWritings } from '@records/tracker'
 
@@ -18,6 +19,7 @@ export const useKeptOfWindow = () => {
   const writings = useCreateWritings()
   const codeFiles = useCreateCodeFiles()
   const ticketWritings = useCreateTicketWritings()
+  const [questionDrafts] = useState(createQuestionDrafts)
   const [terminals] = useState(createTerminals)
   /** What a notification leads to, until it is in sight. */
   const [shown, setShown] = useState<ShownInFrame>()
@@ -38,5 +40,17 @@ export const useKeptOfWindow = () => {
     }
   }, [writings, codeFiles, ticketWritings])
 
-  return { writings, codeFiles, ticketWritings, terminals, shown, onShown, onShow, onUpdate, isUpdating, endUpdating }
+  return {
+    writings,
+    codeFiles,
+    ticketWritings,
+    questionDrafts,
+    terminals,
+    shown,
+    onShown,
+    onShow,
+    onUpdate,
+    isUpdating,
+    endUpdating
+  }
 }

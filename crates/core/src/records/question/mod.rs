@@ -58,7 +58,7 @@ pub struct QuestionDetails {
     #[ts(type = "string[]")]
     pub labels: Labels,
     /// The answers there are to choose from. Another one can be given too.
-    #[ts(type = "PossibleAnswer[]")]
+    #[ts(as = "Vec<PossibleAnswer>")]
     pub answers: List<PossibleAnswer, 10>,
     /// The tickets of the project that wait for the answer.
     #[ts(type = "string[]")]

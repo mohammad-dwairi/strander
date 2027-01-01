@@ -1,0 +1,8 @@
+.list {
+  margin: 0;
+  padding: 6px;
+  border-radius: 9px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  list-style: none;
+}

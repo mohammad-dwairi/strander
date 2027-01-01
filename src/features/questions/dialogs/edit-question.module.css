@@ -1,0 +1,19 @@
+.answers {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answer {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+
+/* Beside the fields, and not beside their names. */
+.answer > button {
+  margin-top: 25px;
+}

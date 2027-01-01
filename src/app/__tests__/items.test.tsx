@@ -152,6 +152,7 @@ beforeEach(() => {
       case 'list_codebases':
       case 'list_trackers':
       case 'list_pinned_notes':
+      case 'list_questions':
       case 'list_pins':
       case 'list_reminders':
         return []

@@ -12,7 +12,7 @@ import { usePageSide } from './use-page-side'
 export const SideContent: FC<PageSideProps> = ({ side }) => {
   const { state, onScreen } = useFrameModel()
   const { scroll, asks } = state
-  const { itemId, listed, tracker, pull, linked } = usePageSide(side).shown
+  const { itemId, listed, tracker, question, pull, linked } = usePageSide(side).shown
   /** Opens the menu of the open item beside the pointer, on its page. A part of it with a menu of its own opens that one. */
   const openMenu = (event: MouseEvent) => {
     if (!onScreen.sides.used.place || event.defaultPrevented || hasOwnMenu(event.nativeEvent)) {
@@ -27,6 +27,7 @@ export const SideContent: FC<PageSideProps> = ({ side }) => {
       <OpenItem side={side} />
       <OpenFile side={side} />
       {tracker.page}
+      {question.page}
       {pull.page}
       {linked.page}
       {onScreen.agents.viewOf(itemId).page}

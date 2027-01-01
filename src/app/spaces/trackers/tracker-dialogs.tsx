@@ -12,7 +12,8 @@ export interface TrackerDialogsProps {
 /** The dialogs of the trackers: a new one, a new ticket, and the question before a ticket is deleted. */
 export const TrackerDialogs: FC<TrackerDialogsProps> = ({ space }) => {
   const { workspaceId, projectId, openId, works, views, writings, ask, close, open, setView, onClose } = space
-  const { at, isPage } = placeAt(space, openId)
+  const elsewhereId = ask?.do === 'new-ticket' ? ask.trackerId : undefined
+  const { at, isPage } = placeAt(space, elsewhereId ? trackerTabId({ trackerId: elsewhereId }) : openId)
   if (!ask || !projectId) {
     return null
   }
@@ -36,10 +37,11 @@ export const TrackerDialogs: FC<TrackerDialogsProps> = ({ space }) => {
           at={at}
           kind={ask.kind}
           properties={ask.properties}
+          description={ask.description}
           onCreated={(id) => {
             close()
             // It is shown where the person is: beside the board, or in a tab.
-            if (isPage) {
+            if (isPage || elsewhereId) {
               open(at.id, id)
             } else {
               setView(at.id, { besideId: id })

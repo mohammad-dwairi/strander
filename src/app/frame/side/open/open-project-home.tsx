@@ -20,7 +20,7 @@ export const OpenProjectHome: FC<OpenProjectHomeProps> = ({ project }) => {
   const items = records.items.data?.filter(({ kind }) => kind !== 'scratch')
   const { list, newTracker } = onScreen.trackers
   // It is new only once all of it is read and there is nothing.
-  const holds = [items, records.folders.data, onScreen.trackers.all, code.codebases.data]
+  const holds = [items, records.folders.data, onScreen.trackers.all, onScreen.questions.all, code.codebases.data]
   const isNew = holds.every((some) => some?.length === 0)
   // Until then nothing is said of it, unless something could not be read.
   if (!holds.every(Boolean) && !recent.data && !recent.error) {
@@ -42,6 +42,7 @@ export const OpenProjectHome: FC<OpenProjectHomeProps> = ({ project }) => {
           : undefined
       }
     >
+      {onScreen.questions.list}
       {list}
       <ChangedLast
         items={recent.data?.filter(({ item }) => item.kind !== 'scratch')}

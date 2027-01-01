@@ -1,10 +1,11 @@
 import { listedAt } from '@app/contents'
 import type { Stop } from '@app/places'
-import type { LinkedFolderSpace, TrackerSpace } from '@app/spaces'
+import type { LinkedFolderSpace, QuestionSpace, TrackerSpace } from '@app/spaces'
 import { changeTabAt } from '@records/activity'
 import { codeTabAt } from '@records/codebase'
 import { folderTabAt } from '@records/linked-folder'
 import { codebaseOfPullTab } from '@records/pull-request'
+import { ALL_QUESTIONS, questionTabAt } from '@records/question'
 import { trackerTabAt } from '@records/tracker'
 import type { OpenCode, OpenRecords } from '../state'
 
@@ -17,13 +18,22 @@ const isCodebaseGone = ({ codebases }: OpenCode, codebaseId: string, isOfPull: b
 /** The parts of the window that know of their own tabs whether they are gone. */
 export interface Spaces {
   readonly trackers: TrackerSpace
+  readonly questions: QuestionSpace
   readonly folders: LinkedFolderSpace
 }
 
 /** Whether what a tab shows is gone, of the project that is on screen or of the workspace itself. */
-const isTabGone = (itemId: string, { data }: OpenRecords['own'], code: OpenCode, { trackers, folders }: Spaces) => {
+const isTabGone = (
+  itemId: string,
+  { data }: OpenRecords['own'],
+  code: OpenCode,
+  { trackers, questions, folders }: Spaces
+) => {
   if (trackerTabAt(itemId)) {
     return trackers.isGone(itemId)
+  }
+  if (questionTabAt(itemId)) {
+    return questions.isGone(itemId)
   }
   if (folderTabAt(itemId)) {
     return folders.isGone(itemId)
@@ -44,7 +54,7 @@ export const isGone = ({ projectId, itemId }: Stop, records: OpenRecords, code: 
   if (projectId && projects.data && !list.some(({ id }) => id === projectId)) {
     return true
   }
-  if (!itemId || listedAt(itemId) || changeTabAt(itemId) !== undefined) {
+  if (!itemId || listedAt(itemId) || itemId === ALL_QUESTIONS || changeTabAt(itemId) !== undefined) {
     return false
   }
   if (projectId && projectId !== project?.id) {

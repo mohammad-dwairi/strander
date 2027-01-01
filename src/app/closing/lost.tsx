@@ -23,9 +23,12 @@ export interface Lost {
   readonly unsaved: readonly LostThing[]
   /** The tickets with a comment that was not sent. */
   readonly comments: readonly LostThing[]
+  /** The questions that were not asked, and those with an answer that was not decided. */
+  readonly questions: readonly LostThing[]
 }
 
-export const countOf = ({ running, unsaved, comments }: Lost) => running.length + unsaved.length + comments.length
+export const countOf = ({ running, unsaved, comments, questions }: Lost) =>
+  running.length + unsaved.length + comments.length + questions.length
 
 const unsavedIn = ({ writings, codeFiles, ticketWritings }: Typed): readonly LostThing[] => [
   ...[...writings.all()]
@@ -78,8 +81,21 @@ const commentsIn = ({ ticketWritings }: Typed): readonly LostThing[] =>
     name: ticketWritings.all().get(id)?.saved.title ?? 'An item of a tracker'
   }))
 
+const questionsIn = ({ questionDrafts }: Typed): readonly LostThing[] =>
+  questionDrafts.lost().map(({ id, name, isAsked }) => ({
+    id: `${isAsked ? 'answer' : 'question'} ${id}`,
+    icon: <Icon name="question" />,
+    name,
+    place: isAsked ? 'your answer' : 'not asked yet'
+  }))
+
 /** Saves what is typed, and tells what is lost all the same. What runs is asked for after that. */
 export const lostOf = async (typed: Typed, running: () => Promise<readonly LostThing[]>): Promise<Lost> => {
   await saveAll(typed)
-  return { unsaved: unsavedIn(typed), running: await running(), comments: commentsIn(typed) }
+  return {
+    unsaved: unsavedIn(typed),
+    running: await running(),
+    comments: commentsIn(typed),
+    questions: questionsIn(typed)
+  }
 }

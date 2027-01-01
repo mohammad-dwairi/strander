@@ -1,5 +1,5 @@
 import { listedAt, ListedIcon, listWords } from '@app/contents'
-import type { AgentSpace, LinkedFolderSpace, PullRequestSpace, TrackerSpace } from '@app/spaces'
+import type { AgentSpace, LinkedFolderSpace, PullRequestSpace, QuestionSpace, TrackerSpace } from '@app/spaces'
 import type { Tab } from '@app/tabs'
 import { codebaseName, type CodeTab, codeTabAt, codeTitle, FileIcon, nameOf } from '@records/codebase'
 import { namesColour, shortHash } from '@records/git'
@@ -50,6 +50,7 @@ export interface TabOptions {
   readonly records: OpenRecords
   readonly code: OpenCode
   readonly trackers: TrackerSpace
+  readonly questions: QuestionSpace
   readonly pulls: PullRequestSpace
   readonly folders: LinkedFolderSpace
   readonly agents: AgentSpace
@@ -58,9 +59,9 @@ export interface TabOptions {
 /** The tab with that id, as far as it is known by now. */
 export const tabOf = (
   id: string,
-  { tabs, records, code, trackers, pulls, folders, agents }: TabOptions
+  { tabs, records, code, trackers, questions, pulls, folders, agents }: TabOptions
 ): Tab | undefined => {
-  const known = trackers.tab(id) ?? pulls.tab(id) ?? folders.tab(id) ?? agents.tab(id)
+  const known = trackers.tab(id) ?? questions.tab(id) ?? pulls.tab(id) ?? folders.tab(id) ?? agents.tab(id)
   if (known) {
     return known
   }

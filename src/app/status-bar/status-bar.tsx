@@ -12,7 +12,7 @@ import { momentWords } from '@records/words'
 import { useSavedBefore } from '@records/workspace'
 import styles from './status-bar.module.css'
 
-export interface StatusBarProps extends Typed {
+export interface StatusBarProps extends Omit<Typed, 'questionDrafts'> {
   readonly workspace: Workspace
   readonly projects: readonly Project[]
   /** Every item that is read, of the open project and of the workspace itself. */
