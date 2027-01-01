@@ -1,0 +1,21 @@
+/* In the colour of Strander itself, so that nobody takes it for the warning that can stand beside it. */
+.advice {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent) 13%, var(--bg-panel));
+  line-height: 20px;
+}
+
+.advice > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.title {
+  margin-bottom: 2px;
+  color: var(--text-strong);
+  font-weight: 600;
+}

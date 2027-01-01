@@ -5,6 +5,7 @@ import type { WaitingApp } from '@ipc/types/waiting-app'
 import { useDecide } from '@records/agent'
 import { andWords, errorWords } from '@records/words'
 import { useWorkspaces } from '@records/workspace'
+import { FolderAdvice } from '../advice'
 import { AppMark } from '../mark'
 import styles from './access.module.css'
 import { AccessSwitch } from './access-switch'
@@ -60,6 +61,7 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
           {app} can’t use Strander at all.
         </p>
       )}
+      <FolderAdvice />
       <ul className={styles.choices}>
         <li className={styles.choice}>
           <span className={styles.about}>

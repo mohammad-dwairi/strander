@@ -219,6 +219,7 @@ describe('an app that asks to use Strander', () => {
       })
     )
     expect(dialog.getByText('Acme and Family, with everything in them.')).toBeTruthy()
+    expect(dialog.getByRole('region', { name: 'Where to start your agents' })).toBeTruthy()
     // Nothing of Personal unless the person says so.
     const personal = dialog.getByRole<HTMLInputElement>('switch', {
       name: 'Claude Code can use Home'
