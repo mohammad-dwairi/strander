@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/mohammad-dwairi/strander/compare/v0.13.0...v0.13.1) (2027-01-01)
+
+
+### Tests
+
+* **e2e:** start the instructions for AI with an app that is new ([#242](https://github.com/mohammad-dwairi/strander/issues/242)) ([ceeed50](https://github.com/mohammad-dwairi/strander/commit/ceeed5032c89e7179ddde8ce017ba3e10ba48cc4))
+
 ## [0.13.0](https://github.com/mohammad-dwairi/strander/compare/v0.12.0...v0.13.0) (2027-01-01)
 
 
