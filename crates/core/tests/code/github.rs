@@ -489,7 +489,7 @@ async fn records() -> (TempDir, Records) {
     (records.create_workspace(id(1), name, None).await).unwrap();
     let details = serde_json::from_value(json!({"name": "Checkout", "description": ""})).unwrap();
     (records
-        .create_project(id(1), id(2), details, Colour::Blue)
+        .create_project(id(1), id(2), details, Colour::Blue, None)
         .await)
         .unwrap();
     let place = FolderOnMac::choose(folder.path(), "/nowhere".as_ref(), &[]).unwrap();

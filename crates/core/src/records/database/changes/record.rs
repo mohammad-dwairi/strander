@@ -31,6 +31,8 @@ pub(in crate::records) enum Record {
     Reference,
     /// Between a ticket and a pull request on GitHub.
     PullRequest,
+    /// That a project, or a workspace itself, is open to AI apps.
+    AiAccess,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

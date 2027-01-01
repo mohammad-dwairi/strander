@@ -30,8 +30,6 @@ pub(super) struct Store {
     hooks: Hooks,
     connection: Arc<Mutex<Option<Connection>>>,
     actor: Actor,
-    /// Whether nothing is said of Personal.
-    pub(super) is_without_personal: bool,
 }
 
 /// What those do who keep files beside the database, at the moments that only the database knows. It names none of them.
@@ -66,7 +64,6 @@ impl Store {
             hooks,
             connection: Arc::new(Mutex::new(None)),
             actor: Actor::Person,
-            is_without_personal: false,
         }
     }
 
@@ -78,12 +75,9 @@ impl Store {
         }
     }
 
-    /// The same database for somebody who is told nothing of Personal.
-    pub(super) fn without_personal(&self) -> Self {
-        Self {
-            is_without_personal: true,
-            ..self.clone()
-        }
+    /// Whether an app asks, for which nothing is there that is closed to AI.
+    pub(super) fn is_for_ai(&self) -> bool {
+        self.actor.app().is_some()
     }
 
     /// Gives `work` the records as they are at one moment.

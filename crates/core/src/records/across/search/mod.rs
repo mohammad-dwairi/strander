@@ -59,6 +59,15 @@ impl Whereabouts {
             Self::Tracker(at) | Self::Ticket { at, .. } => at.workspace_id,
         }
     }
+
+    /// The project that it is in, or that it is. Nothing for what belongs to none.
+    pub fn project(self) -> Option<Id> {
+        match self {
+            Self::Project { id, .. } => Some(id),
+            Self::Item { project, .. } => project,
+            Self::Tracker(at) | Self::Ticket { at, .. } => Some(at.project_id),
+        }
+    }
 }
 
 /// What was found in a workspace or in one of its projects, the ones with the words in their names first.

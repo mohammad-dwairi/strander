@@ -25,7 +25,12 @@ impl Store {
         project: Option<Id>,
         work: impl FnOnce(&Transaction<'_>, Place) -> Result<T, RecordError>,
     ) -> Result<T, RecordError> {
-        self.read(|transaction| work(transaction, Place::find(transaction, workspace, project)?))
+        self.read(|transaction| {
+            work(
+                transaction,
+                self.find_place(transaction, workspace, project)?,
+            )
+        })
     }
 
     /// The same for work that changes what is there.
@@ -35,12 +40,46 @@ impl Store {
         project: Option<Id>,
         work: impl FnOnce(&Writing<'_>, Place) -> Result<T, RecordError>,
     ) -> Result<T, RecordError> {
-        self.write(|transaction| work(transaction, Place::find(transaction, workspace, project)?))
+        self.write(|transaction| {
+            work(
+                transaction,
+                self.find_place(transaction, workspace, project)?,
+            )
+        })
+    }
+
+    /// Reads a project, or a workspace with all its projects. An app gets the workspace also when only one of them is open to
+    /// it, so `work` leaves out what is not, by [`OPEN`](super::ai_access::OPEN).
+    pub(in crate::records) fn read_within<T>(
+        &self,
+        workspace: Id,
+        project: Option<Id>,
+        work: impl FnOnce(&Transaction<'_>) -> Result<T, RecordError>,
+    ) -> Result<T, RecordError> {
+        self.read(|transaction| {
+            match project {
+                Some(_) => drop(self.find_place(transaction, workspace, project)?),
+                None => self.check_workspace(transaction, workspace)?,
+            }
+            work(transaction)
+        })
+    }
+
+    /// The place, when it is there and, for an app, open to it.
+    pub(in crate::records) fn find_place(
+        &self,
+        transaction: &Transaction<'_>,
+        workspace: Id,
+        project: Option<Id>,
+    ) -> Result<Place, RecordError> {
+        let place = Place::find(transaction, workspace, project)?;
+        self.check_open(transaction, workspace, project)?;
+        Ok(place)
     }
 }
 
 impl Place {
-    pub(in crate::records) fn find(
+    fn find(
         transaction: &Transaction<'_>,
         workspace: Id,
         project: Option<Id>,

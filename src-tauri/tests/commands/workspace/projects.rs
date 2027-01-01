@@ -24,7 +24,7 @@ fn should_create_change_list_and_delete_a_project() {
     call("create_workspace", workspace).unwrap();
     let created = call(
         "create_project",
-        json!({"workspaceId": WORKSPACE, "id": ID, "details": details("Before"), "colour": "blue"}),
+        json!({"workspaceId": WORKSPACE, "id": ID, "details": details("Before"), "colour": "blue", "isOpenToAi": true}),
     )
     .unwrap();
     assert_eq!(created["id"], ID);
@@ -32,8 +32,7 @@ fn should_create_change_list_and_delete_a_project() {
     assert_eq!(created["revision"], 1);
     assert_eq!(created["colour"], "blue");
     assert_eq!(created["details"], details("Before"));
-    let gold =
-        json!({"workspaceId": WORKSPACE, "id": GOLD, "details": details("Gold"), "colour": "gold"});
+    let gold = json!({"workspaceId": WORKSPACE, "id": GOLD, "details": details("Gold"), "colour": "gold", "isOpenToAi": true});
     assert_eq!(call("create_project", gold).unwrap()["colour"], "gold");
     let deletion = json!({"workspaceId": WORKSPACE, "id": GOLD, "revision": 1});
     call("delete_project", deletion).unwrap();
@@ -88,7 +87,7 @@ fn should_refuse_details_that_break_a_rule_and_create_nothing() {
         with("/description", json!(null)),
         json!({"name": "Checkout speed", "description": "", "goal": "Another field"}),
     ] {
-        let args = json!({ "args": {"workspaceId": WORKSPACE, "id": ID, "details": details, "colour": "blue"} });
+        let args = json!({ "args": {"workspaceId": WORKSPACE, "id": ID, "details": details, "colour": "blue", "isOpenToAi": true} });
 
         let error = call(&window, "create_project", args).unwrap_err();
 

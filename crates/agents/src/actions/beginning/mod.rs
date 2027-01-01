@@ -29,7 +29,6 @@ pub(crate) async fn begin(
     records: &Records,
     claims: &Holders,
     folder: &Path,
-    uses_personal: bool,
 ) -> Result<Beginning, Refusal> {
     let given = folder.to_owned();
     let real = task::spawn_blocking(move || given.canonicalize().unwrap_or(given))
@@ -40,13 +39,9 @@ pub(crate) async fn begin(
     Ok(match found.as_slice() {
         [] => Beginning {
             place: format!(
-                "You were started in {}, which is in no project of Strander{}. So none of the projects there is yours: leave Strander \
+                "You were started in {}, which is in no project of Strander that is open to AI. So none of the projects there is yours: leave Strander \
                  alone unless you are asked. When you go on in another folder, list_projects says whose it is.",
-                json!(folder),
-                match uses_personal {
-                    true => "",
-                    false => " that you may use",
-                }
+                json!(folder)
             ),
             overview: None,
         },

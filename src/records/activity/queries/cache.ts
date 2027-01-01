@@ -12,6 +12,7 @@ export const changeOf = (change: ChangeRef) => ({
 
 /** What is read of the records of a workspace, by the first word of its key. */
 const records = [
+  'ai-access',
   'pinned-notes',
   'board',
   'folders',

@@ -33,14 +33,16 @@ pub(crate) struct OneChange {
 }
 
 pub(super) async fn list(records: &Records, takes: ListChanges) -> Result<Done, Refusal> {
-    let at = places::place(
-        records,
-        takes.project.as_deref(),
-        takes.workspace.as_deref(),
-    )
-    .await?;
+    let (workspace, project) = match (&takes.project, &takes.workspace) {
+        // Of a workspace it is all that is open there, also when what is in no project is not.
+        (None, Some(workspace)) => (places::workspace(records, workspace).await?, None),
+        (project, workspace) => {
+            let at = places::place(records, project.as_deref(), workspace.as_deref()).await?;
+            (at.workspace, at.project)
+        }
+    };
     let all = records
-        .list_activity(at.workspace, at.project, MOST_CHANGES)
+        .list_activity(workspace, project, MOST_CHANGES)
         .await?;
     let all = all.iter().map(|one| {
         json!({

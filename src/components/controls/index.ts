@@ -1,6 +1,6 @@
 export { Banner, type BannerProps } from './banner'
 export { Button, Buttons, dropRepeatedClick, IconButton } from './button'
-export { Check } from './check'
+export { Check, CheckRow } from './check'
 export { Choices, type ChoicesProps } from './choices'
 export { CopyButton } from './copy-button'
 export { DayCalendar, DayMenu } from './day-menu'
@@ -26,4 +26,5 @@ export {
   useTabOrder
 } from './tab-order'
 export { default as tabStyles } from './tab-order/tab-row.module.css'
+export { Toggle } from './toggle'
 export { ZoomLevel } from './zoom-level'

@@ -25,12 +25,11 @@ pub(crate) async fn run(
         app,
         claims,
         github,
-        uses_personal,
         ..
     } = *around;
     match action {
         Action::GetContext(Nothing {}) => context::context(records, around).await,
-        Action::ListProjects(Nothing {}) => projects::list(records, uses_personal).await,
+        Action::ListProjects(Nothing {}) => projects::list(records).await,
         Action::ListContents(takes) => contents::list(records, takes).await,
         Action::Search(takes) => search::search(records, takes).await,
         Action::ReadItems(takes) => reading::items(records, takes).await,

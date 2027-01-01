@@ -8,14 +8,14 @@ use crate::html_pages;
 use crate::records::RecordError;
 use crate::records::database::Store;
 use crate::records::database::columns::{Json, Word};
-use crate::records::places::workspace;
+use crate::records::places::ai_access::OPEN;
 use crate::records::tracker::board::{TrackerAt, TrackerKey};
 
 impl Store {
     pub(super) fn search(&self, text: &Line<200>, most: usize) -> Result<Vec<Found>, RecordError> {
         let words = words_of(text);
         self.read(|transaction| {
-            let mut search = Search::new(&words, most, self.hidden(transaction)?);
+            let mut search = Search::new(&words, most, self.is_for_ai());
             look_in_projects(transaction, None, &mut search)?;
             look_in_items(transaction, None, None, &mut search)?;
             look_in_trackers(transaction, None, None, &mut search)?;
@@ -31,10 +31,10 @@ impl Store {
         most: usize,
     ) -> Result<FoundRecords, RecordError> {
         let words = words_of(text);
-        self.read_place(workspace, project, |transaction, _| {
+        self.read_within(workspace, project, |transaction| {
             // One more than is given says whether there are more.
             let group = |look: &dyn Fn(&mut Search<'_>) -> Result<(), RecordError>| {
-                let mut search = Search::new(&words, most + 1, None);
+                let mut search = Search::new(&words, most + 1, self.is_for_ai());
                 look(&mut search)?;
                 let mut found = search.end();
                 let is_cut = found.len() > most;
@@ -56,8 +56,11 @@ impl Store {
 
     pub(super) fn whereabouts(&self, id: Id) -> Result<Option<Whereabouts>, RecordError> {
         self.read(|transaction| {
-            let hidden = self.hidden(transaction)?;
-            Ok(whereabouts(transaction, id)?.filter(|at| Some(at.workspace()) != hidden))
+            let Some(at) = whereabouts(transaction, id)? else {
+                return Ok(None);
+            };
+            let is_open = self.check_open(transaction, at.workspace(), at.project());
+            Ok(is_open.is_ok().then_some(at))
         })
     }
 
@@ -67,11 +70,12 @@ impl Store {
         id: Id,
     ) -> Result<Option<FoundRecord>, RecordError> {
         self.read(|transaction| {
-            workspace::check(transaction, workspace)?;
+            self.check_workspace(transaction, workspace)?;
             let Some(at) = whereabouts(transaction, id)?.filter(|at| at.workspace() == workspace)
             else {
                 return Ok(None);
             };
+            self.check_open(transaction, workspace, at.project())?;
             let (title, kind) = named(transaction, at)?;
             Ok(Some(FoundRecord::from(Found {
                 at,
@@ -88,16 +92,14 @@ impl Store {
         number: u32,
     ) -> Result<Vec<Whereabouts>, RecordError> {
         self.read(|transaction| {
-            let hidden = self.hidden(transaction)?;
-            let mut tickets: Vec<_> = transaction
-                .prepare_cached(
+            let tickets = transaction
+                .prepare_cached(&format!(
                     "SELECT workspace_id, project_id, trackers.id, tickets.id
                      FROM tickets JOIN trackers ON trackers.id = tracker_id
-                     WHERE key = ?1 AND ticket_number = ?2 ORDER BY tickets.number",
-                )?
-                .query_map(params![key, number], ticket_at)?
+                     WHERE key = ?1 AND ticket_number = ?2 AND (NOT ?3 OR {OPEN}) ORDER BY tickets.number"
+                ))?
+                .query_map(params![key, number, self.is_for_ai()], ticket_at)?
                 .collect::<Result<_, _>>()?;
-            tickets.retain(|at: &Whereabouts| Some(at.workspace()) != hidden);
             Ok(tickets)
         })
     }
@@ -180,9 +182,10 @@ fn look_in_projects(
 ) -> Result<(), RecordError> {
     let mut projects = transaction.prepare_cached(
         "SELECT workspace_id, id, name, description FROM projects
-         WHERE ?1 IS NULL OR workspace_id = ?1 ORDER BY updated_at DESC",
+         WHERE (?1 IS NULL OR workspace_id = ?1)
+         AND (NOT ?2 OR id IN (SELECT id FROM open_to_ai)) ORDER BY updated_at DESC",
     )?;
-    let mut rows = projects.query([workspace])?;
+    let mut rows = projects.query(params![workspace, search.is_for_ai])?;
     while let Some(row) = rows.next()?.filter(|_| !search.is_full()) {
         let at = Whereabouts::Project {
             workspace: row.get(0)?,
@@ -203,13 +206,13 @@ fn look_in_items(
     search: &mut Search<'_>,
 ) -> Result<(), RecordError> {
     // Without what they say, which would all be read to put them in order.
-    let mut items = transaction.prepare_cached(
+    let mut items = transaction.prepare_cached(&format!(
         "SELECT workspace_id, project_id, id, kind, title FROM items
          WHERE (?1 IS NULL OR workspace_id = ?1) AND (?2 IS NULL OR project_id = ?2)
-         ORDER BY updated_at DESC",
-    )?;
+         AND (NOT ?3 OR {OPEN}) ORDER BY updated_at DESC"
+    ))?;
     let mut said_by = transaction.prepare_cached("SELECT content FROM items WHERE id = ?1")?;
-    let mut rows = items.query([workspace, project])?;
+    let mut rows = items.query(params![workspace, project, search.is_for_ai])?;
     while let Some(row) = rows.next()?.filter(|_| !search.is_full()) {
         let Word(kind) = row.get(3)?;
         let id: Id = row.get(2)?;
@@ -237,27 +240,27 @@ fn look_in_trackers(
     project: Option<Id>,
     search: &mut Search<'_>,
 ) -> Result<(), RecordError> {
-    let mut trackers = transaction.prepare_cached(
+    let mut trackers = transaction.prepare_cached(&format!(
         "SELECT workspace_id, project_id, id, key, name FROM trackers
          WHERE (?1 IS NULL OR workspace_id = ?1) AND (?2 IS NULL OR project_id = ?2)
-         ORDER BY updated_at DESC",
-    )?;
-    let mut rows = trackers.query([workspace, project])?;
+         AND (NOT ?3 OR {OPEN}) ORDER BY updated_at DESC"
+    ))?;
+    let mut rows = trackers.query(params![workspace, project, search.is_for_ai])?;
     while let Some(row) = rows.next()?.filter(|_| !search.is_full()) {
         let at = Whereabouts::Tracker(tracker_at(row)?);
         // It says nothing but its name.
         search.look(at, FoundKind::Tracker(row.get(3)?), row.get(4)?);
     }
-    let mut tickets = transaction.prepare_cached(
+    let mut tickets = transaction.prepare_cached(&format!(
         "SELECT workspace_id, project_id, trackers.id, tickets.id, kind, title,
            format('%s-%d', key, ticket_number)
          FROM tickets JOIN trackers ON trackers.id = tracker_id
          WHERE (?1 IS NULL OR workspace_id = ?1) AND (?2 IS NULL OR project_id = ?2)
-         ORDER BY tickets.updated_at DESC",
-    )?;
+         AND (NOT ?3 OR {OPEN}) ORDER BY tickets.updated_at DESC"
+    ))?;
     let mut said_by =
         transaction.prepare_cached("SELECT description FROM tickets WHERE id = ?1")?;
-    let mut rows = tickets.query([workspace, project])?;
+    let mut rows = tickets.query(params![workspace, project, search.is_for_ai])?;
     while let Some(row) = rows.next()?.filter(|_| !search.is_full()) {
         let Word(kind) = row.get(4)?;
         let kind = FoundKind::Ticket(kind, row.get(6)?);

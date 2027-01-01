@@ -7,26 +7,38 @@ use crate::records::RecordError;
 use crate::records::database::Store;
 use crate::records::database::changes::{Operation, Record};
 use crate::records::database::columns::Moment;
+use crate::records::places::ai_access;
 
 impl Store {
-    /// The workspace of which nothing is said, if any.
-    pub(in crate::records) fn hidden(
+    /// Refuses a workspace that is not there, and for an app one in which nothing is open to it.
+    pub(in crate::records) fn check_workspace(
         &self,
         transaction: &Transaction<'_>,
-    ) -> rusqlite::Result<Option<Id>> {
-        if !self.is_without_personal {
-            return Ok(None);
+        id: Id,
+    ) -> Result<(), RecordError> {
+        check(transaction, id)?;
+        if self.is_for_ai() && !ai_access::has_open(transaction, id)? {
+            return Err(RecordError::WorkspaceNotFound);
         }
-        personal(transaction).map(Some)
+        Ok(())
     }
 
     pub(super) fn list_workspaces(&self) -> Result<Vec<Workspace>, RecordError> {
         self.read(|transaction| {
-            let mut all = transaction.prepare_cached(
-                "SELECT * FROM workspaces WHERE NOT (is_personal AND ?1) ORDER BY is_personal DESC, number",
-            )?;
-            let workspaces = all.query_map([self.is_without_personal], workspace_of)?;
-            Ok(workspaces.collect::<Result<_, _>>()?)
+            let mut all: Vec<Workspace> = transaction
+                .prepare_cached("SELECT * FROM workspaces ORDER BY is_personal DESC, number")?
+                .query_map([], workspace_of)?
+                .collect::<Result<_, _>>()?;
+            if self.is_for_ai() {
+                let mut seen = Vec::new();
+                for workspace in all {
+                    if ai_access::has_open(transaction, workspace.id)? {
+                        seen.push(workspace);
+                    }
+                }
+                all = seen;
+            }
+            Ok(all)
         })
     }
 
@@ -59,6 +71,9 @@ impl Store {
                 updated_at: now,
             };
             insert(transaction, &workspace)?;
+            if ai_access::opens_new(transaction)? {
+                ai_access::open(transaction, id)?;
+            }
             Operation::begin(transaction, id, None, now)?.created(
                 Record::Workspace,
                 id,
@@ -103,6 +118,7 @@ impl Store {
 
     pub(super) fn last_saved(&self, workspace: Id) -> Result<LastSaved, RecordError> {
         self.read(|transaction| {
+            self.check_workspace(transaction, workspace)?;
             let saved: Option<Option<Moment>> = transaction
                 .query_row(
                     "SELECT saved_at FROM workspaces WHERE id = ?1",
@@ -151,13 +167,6 @@ pub(in crate::records) fn begin_personal(transaction: &Transaction<'_>) -> Resul
         updated_at: now,
     };
     Ok(insert(transaction, &personal)?)
-}
-
-/// The workspace Personal, which is always there.
-fn personal(transaction: &Transaction<'_>) -> rusqlite::Result<Id> {
-    transaction
-        .prepare_cached("SELECT id FROM workspaces WHERE is_personal")?
-        .query_row([], |row| row.get(0))
 }
 
 /// Refuses any workspace but Personal, for what is there alone.

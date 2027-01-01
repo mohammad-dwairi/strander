@@ -27,12 +27,40 @@ fn should_let_the_page_turn_ai_access_on_and_allow_nobody_who_did_not_ask() {
         on["commands"]["other"],
         "/Applications/Strander.app/Contents/MacOS/strander-mcp"
     );
-    let decided = json!({"app": "Claude Code", "isAllowed": true, "usesPersonal": true});
+    let decided = json!({"app": "Claude Code", "isAllowed": true});
     assert_eq!(call("decide_agent", decided).unwrap()["allowed"], json!([]));
     assert_eq!(
         call("turn_agent_access", json!({"isOn": false})).unwrap()["isOn"],
         false
     );
+}
+
+#[test]
+fn should_let_the_page_open_and_close_projects_to_ai() {
+    let folder = tempfile::tempdir().unwrap();
+    let app = app(folder.path());
+    let window = open(&app);
+    let call = |command: &str, args: Value| call(&window, command, json!({ "args": args }));
+    call("create_workspace", json!({"id": WORKSPACE, "name": "Acme"})).unwrap();
+    call(
+        "create_project",
+        json!({"workspaceId": WORKSPACE, "id": ITEM, "details": {"name": "Shop", "description": ""},
+            "colour": "blue", "isOpenToAi": false}),
+    )
+    .unwrap();
+    let place = |project: Value, is_open: bool| json!({"workspaceId": WORKSPACE, "projectId": project, "isOpen": is_open});
+
+    let first = call("read_ai_access", json!({})).unwrap();
+    assert_eq!(first["opensNew"], true);
+    assert_eq!(first["places"][1], place(Value::Null, true));
+    assert_eq!(first["places"][2], place(json!(ITEM), false));
+
+    let places = json!([{"workspaceId": WORKSPACE, "projectId": ITEM}]);
+    let opened = call("open_to_ai", json!({"places": places, "isOpen": true})).unwrap();
+    assert_eq!(opened["places"][2], place(json!(ITEM), true));
+    let later = call("open_new_to_ai", json!({"isOpen": false})).unwrap();
+    assert_eq!(later["opensNew"], false);
+    assert_eq!(call("read_ai_access", json!({})).unwrap(), later);
 }
 
 #[test]

@@ -73,6 +73,24 @@ describe('an AI app that uses the built app', () => {
     await $('[role=alertdialog]').waitForExist({ reverse: true })
   })
 
+  it('should be told nothing of a project that the person closes to AI', async () => {
+    const panel = () => $("section[aria-label='AI apps']")
+    const toggle = () => $("//label[contains(., 'AI can use Checkout speed')]")
+    await showPanel('AI apps')
+    await app.do('report_status', { status: 'working', summary: 'Reads the steps.', about: documentId })
+    await toggle().click()
+    await expect(panel()).toHaveText(expect.stringContaining('Can’t use Checkout speed'))
+    await picture('closed')
+    expect(JSON.stringify(await app.do('get_context', {}))).not.toContain(documentId)
+
+    await panel().$('button=All projects…').click()
+    await picture('projects')
+    await $('button=Done').click()
+    await toggle().click()
+    await expect(panel()).toHaveText(expect.stringContaining('Working'))
+    expect(JSON.stringify(await app.do('get_context', {}))).toContain(documentId)
+  })
+
   it('should be told of each window as long as it is open', async () => {
     const isTold = (says: (context: Record<string, unknown>) => boolean) =>
       browser.waitUntil(async () => says(await app.do('get_context', {})))

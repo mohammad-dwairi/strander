@@ -1,14 +1,14 @@
 import { type FC, useState } from 'react'
 
-import { Dialog, Icon } from '@components/controls'
+import { Button, Dialog, Icon } from '@components/controls'
 import type { WaitingApp } from '@ipc/types/waiting-app'
 import { useDecide } from '@records/agent'
-import { andWords, errorWords } from '@records/words'
-import { useWorkspaces } from '@records/workspace'
+import { useAiAccess } from '@records/ai-access'
+import { count, errorWords } from '@records/words'
 import { FolderAdvice } from '../advice'
 import { AppMark } from '../mark'
 import styles from './access.module.css'
-import { AccessSwitch } from './access-switch'
+import { AccessDialog } from './access-dialog'
 
 /**
  * What apps can do since an approval covers it, by the number that the core counts, `COVERS`, in a few words each. An approval
@@ -24,26 +24,19 @@ const added: Readonly<Record<number, string>> = {
   10: 'Ask questions and suggest answers, while only you decide'
 }
 
-/** How many workspaces are named. */
-const NAMED = 3
-
-/** "Acme and Family" */
-const workspacesWords = (names: readonly string[]) => {
-  if (names.length === 0) {
-    return 'the workspaces you create'
-  }
-  const more = names.length - NAMED
-  return andWords(more > 1 ? [...names.slice(0, NAMED), `${more} more`] : names)
+interface ApprovalProps extends WaitingApp {
+  readonly now: Date
 }
 
 /** Asks about one app. It says only what the person has to know to decide, because nobody reads a long one. */
-export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) => {
+export const Approval: FC<ApprovalProps> = ({ name: app, covered, now }) => {
   const decide = useDecide()
-  const [usesPersonal, setUsesPersonal] = useState(usedPersonal)
-  const others = (useWorkspaces().data ?? []).filter(({ isPersonal }) => !isPersonal).map(({ name }) => name)
+  const { data: access } = useAiAccess()
+  const [isChoosing, setChoosing] = useState(false)
+  const projects = access?.places.filter(({ projectId }) => projectId !== null) ?? []
   const say = (isAllowed: boolean) => {
     if (!decide.isPending) {
-      decide.mutate({ app, isAllowed, usesPersonal })
+      decide.mutate({ app, isAllowed })
     }
   }
   return (
@@ -59,10 +52,23 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
       onClose={() => say(false)}
     >
       {covered === null ? (
-        <p>
-          It can read and change everything in {workspacesWords(others)}. You can undo its changes. What it reads goes
-          to the company behind its AI.
-        </p>
+        <>
+          <p>
+            It can read and change the projects that are open to AI. You can undo its changes. What it reads goes to the
+            company behind its AI.
+          </p>
+          {access && (
+            <div className={styles.open}>
+              <span>
+                {projects.filter(({ isOpen }) => isOpen).length} of {count(projects.length, 'project')} open to AI
+              </span>
+              <Button kind="quiet" onPress={() => setChoosing(true)}>
+                Change…
+              </Button>
+            </div>
+          )}
+          <FolderAdvice />
+        </>
       ) : (
         <div>
           <p>Strander was updated, and apps can now also:</p>
@@ -76,22 +82,11 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
           <p>Without your yes, {app} can’t use Strander at all.</p>
         </div>
       )}
-      <AccessSwitch
-        label={`${app} can use Home`}
-        isOn={usesPersonal}
-        isDisabled={decide.isPending}
-        onChange={setUsesPersonal}
-      >
-        <span className={styles.about}>
-          <span className={styles.strong}>Include Home</span>
-          <span className={styles.muted}>Your own projects, scratches, and reminders</span>
-        </span>
-      </AccessSwitch>
-      <FolderAdvice />
       <p className={styles.warning}>
         <Icon name="warning" />
         <span>Strander can’t check this name. Allow it only if you connected {app} just now.</span>
       </p>
+      {isChoosing && <AccessDialog now={now} onClose={() => setChoosing(false)} />}
     </Dialog>
   )
 }

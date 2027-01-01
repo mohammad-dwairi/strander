@@ -50,7 +50,7 @@ async fn records(uses_sprints: bool) -> (tempfile::TempDir, Records, Tracker) {
         .await)
         .unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
-    let project = records.create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue);
+    let project = records.create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue, None);
     project.await.unwrap();
     let details = from_value(json!({"name": "Work", "usesSprints": uses_sprints})).unwrap();
     let tracker = records.create_tracker(at(TRACKER), key("PAY"), details);
@@ -149,7 +149,7 @@ async fn should_keep_the_trackers_of_a_project_from_every_other() {
     for (workspace, project) in [(id(WORKSPACE), other_project), (other_workspace, id(0xb3))] {
         let details = from_value(json!({"name": "Other", "description": ""})).unwrap();
         (records
-            .create_project(workspace, project, details, Colour::Blue)
+            .create_project(workspace, project, details, Colour::Blue, None)
             .await)
             .unwrap();
         let elsewhere = TrackerAt {

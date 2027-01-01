@@ -9,7 +9,7 @@ use serde::Serialize;
 use strander_core::code::github::GitHub;
 use strander_core::foundation::local_files::LocalError;
 use strander_core::foundation::values::Id;
-use strander_core::records::{AppName, Records};
+use strander_core::records::{AiAccess, AppName, PlaceToOpen, RecordError, Records};
 use time::OffsetDateTime;
 use tokio::sync::{Mutex, OnceCell};
 use tokio::time::timeout;
@@ -175,17 +175,12 @@ impl Agents {
         Ok(self.snapshot())
     }
 
-    /// Takes what the person says about an app that waits, and whether it can use Personal too.
+    /// Takes what the person says about an app that waits.
     ///
     /// # Errors
     ///
     /// Fails when it cannot be kept.
-    pub async fn decide(
-        &self,
-        app: AppName,
-        is_allowed: bool,
-        uses_personal: bool,
-    ) -> Result<AgentsState, AccessError> {
+    pub async fn decide(&self, app: AppName, is_allowed: bool) -> Result<AgentsState, AccessError> {
         self.start().await;
         let _changing = self.0.changing.lock().await;
         // Nobody is allowed who does not ask: the person decides about what they see.
@@ -208,7 +203,6 @@ impl Agents {
                         name,
                         allowed_at,
                         covers: COVERS,
-                        uses_personal,
                     });
                 })
                 .await?;
@@ -231,28 +225,30 @@ impl Agents {
         Ok(self.snapshot())
     }
 
-    /// Lets an app that is allowed use Personal, or keeps it from that. It holds for the next thing that the app asks for.
+    /// Opens places to AI apps, or closes them, for the next thing that one asks for. Nobody has a ticket any more in what is
+    /// closed.
     ///
     /// # Errors
     ///
-    /// Fails when it cannot be kept.
-    pub async fn allow_personal(
+    /// Fails as [`Records::open_to_ai`].
+    pub async fn open_to_ai(
         &self,
-        app: &AppName,
-        uses_personal: bool,
-    ) -> Result<AgentsState, AccessError> {
-        self.start().await;
-        let _changing = self.0.changing.lock().await;
-        self.0
-            .apps
-            .keep(|access| {
-                for allowed in access.allowed.iter_mut().filter(|one| one.name == *app) {
-                    allowed.uses_personal = uses_personal;
+        places: Vec<PlaceToOpen>,
+        is_open: bool,
+    ) -> Result<AiAccess, RecordError> {
+        let records = self.0.apps.records();
+        let access = records.open_to_ai(places, is_open).await?;
+        if !is_open {
+            let claims = self.0.apps.state().claims.all();
+            for claim in claims {
+                let seen = records.for_app(claim.app);
+                if seen.whereabouts(claim.ticket_id).await?.is_none() {
+                    self.0.apps.state().claims.end(claim.ticket_id);
                 }
-            })
-            .await?;
+            }
+        }
         self.0.apps.changed();
-        Ok(self.snapshot())
+        Ok(access)
     }
 
     /// Takes back that an app is allowed. It has to ask again.
@@ -334,7 +330,6 @@ impl Agents {
                 waiting.push(WaitingApp {
                     name: name.clone(),
                     covered: state.access.covered(name),
-                    used_personal: state.access.uses_personal(name),
                 });
             }
         }

@@ -84,7 +84,7 @@ pub(super) async fn create(records: &Records, takes: CreateProject) -> Result<Do
     let id = Id::new();
     let colour = takes.color.map_or(Colour::FIRST, Colour::from);
     let project = records
-        .create_project(workspace, id, details, colour)
+        .create_project(workspace, id, details, colour, None)
         .await?;
     Ok(saved(&project))
 }
@@ -142,7 +142,8 @@ pub(super) fn describe_workspace(workspace: &Workspace) -> Value {
     says
 }
 
-pub(super) async fn list(records: &Records, uses_personal: bool) -> Result<Done, Refusal> {
+pub(super) async fn list(records: &Records) -> Result<Done, Refusal> {
+    let access = records.read_ai_access().await?;
     let mut all = Vec::new();
     for workspace in records.list_workspaces().await? {
         let projects = records.list_projects(workspace.id).await?;
@@ -157,10 +158,13 @@ pub(super) async fn list(records: &Records, uses_personal: bool) -> Result<Done,
         }
         let mut says = describe_workspace(&workspace);
         says["projects"] = described.into();
+        if !access.is_open(workspace.id, None) {
+            says["what_is_in_no_project"] = "closed to AI".into();
+        }
         all.push(says);
     }
     let mut says = json!({ "workspaces": all });
-    if !uses_personal {
+    if access.places.iter().any(|place| !place.is_open) {
         says["note"] = KEPT_BACK.into();
     }
     Ok(Done::read(says))

@@ -260,6 +260,15 @@ impl<'t> Operation<'t> {
         self.joined(Record::Pin, id, json!({ "page": value(page)? }), is_pinned)
     }
 
+    /// A project or a workspace itself is open to AI apps, or is not any more.
+    pub(in crate::records) fn opened_to_ai(
+        &self,
+        id: Id,
+        is_open: bool,
+    ) -> Result<(), RecordError> {
+        self.joined(Record::AiAccess, id, json!({}), is_open)
+    }
+
     fn paired(
         &self,
         record: Record,

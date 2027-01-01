@@ -49,7 +49,8 @@ pub use home::{
 };
 pub use people::CommentText;
 pub use places::{
-    Colour, LastSaved, MOST_PROJECTS, MOST_WORKSPACES, Project, ProjectDetails, Workspace,
+    AiAccess, Colour, LastSaved, MOST_PROJECTS, MOST_WORKSPACES, PlaceForAi, PlaceToOpen, Project,
+    ProjectDetails, Workspace,
 };
 pub use question::{
     Decision, GivenAnswer, MOST_QUESTIONS, PossibleAnswer, ProjectQuestion, QuestionDetails,
@@ -80,16 +81,10 @@ impl Records {
         Self(Store::new(data_folder, HOOKS))
     }
 
-    /// The same records for an app that the person let use Strander. What it changes is kept as its own doing.
+    /// The same records for an app that the person let use Strander. What it changes is kept as its own doing, and whatever is
+    /// closed to AI is not there for it.
     pub fn for_app(&self, app: AppName) -> Self {
         Self(self.0.by(Actor::App(app)))
-    }
-
-    /// The same records without Personal, for an app that the person did not let use it. Nothing here lists, finds or names what
-    /// is in it. An id of something there still opens it, so whoever takes ids from an app looks each one up first, with
-    /// [`Records::whereabouts`] or [`Records::list_workspaces`].
-    pub fn without_personal(&self) -> Self {
-        Self(self.0.without_personal())
     }
 
     /// Runs `work` on the blocking pool, because it waits for the disk.

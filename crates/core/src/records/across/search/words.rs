@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 use super::{Found, FoundKind, Whereabouts};
-use crate::foundation::values::{Id, Line};
+use crate::foundation::values::Line;
 
 /// How many characters an excerpt has on each side of the word that was found.
 const AROUND: usize = 80;
@@ -34,8 +34,8 @@ pub(super) struct Search<'w> {
     words: &'w [String],
     /// How many are kept of each of the two.
     most: usize,
-    /// The workspace in which nothing is found, if any.
-    hidden: Option<Id>,
+    /// Whether only what is open to AI is looked at.
+    pub(super) is_for_ai: bool,
     by_title: Vec<Found>,
     by_text: Vec<Found>,
 }
@@ -50,11 +50,11 @@ pub(super) struct Unnamed {
 }
 
 impl<'w> Search<'w> {
-    pub(super) fn new(words: &'w [String], most: usize, hidden: Option<Id>) -> Self {
+    pub(super) fn new(words: &'w [String], most: usize, is_for_ai: bool) -> Self {
         Self {
             words,
             most,
-            hidden,
+            is_for_ai,
             by_title: Vec::new(),
             by_text: Vec::new(),
         }
@@ -73,7 +73,7 @@ impl<'w> Search<'w> {
         kind: FoundKind,
         title: String,
     ) -> Option<Unnamed> {
-        if self.is_full() || self.hidden == Some(at.workspace()) {
+        if self.is_full() {
             return None;
         }
         let named = match &kind {

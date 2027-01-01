@@ -5,10 +5,10 @@ import type { ActivityDuring } from './types/activity-during'
 import type { AgentAccess } from './types/agent-access'
 import type { AgentApp } from './types/agent-app'
 import type { AgentDecision } from './types/agent-decision'
-import type { AgentInPersonal } from './types/agent-in-personal'
 import type { AgentRef } from './types/agent-ref'
 import type { AgentsSince } from './types/agents-since'
 import type { AgentsState } from './types/agents-state'
+import type { AiAccess } from './types/ai-access'
 import type { Answer } from './types/answer'
 import type { AnswerToSend } from './types/answer-to-send'
 import type { AppsOfLinkedFile } from './types/apps-of-linked-file'
@@ -91,6 +91,7 @@ import type { NewFolder } from './types/new-folder'
 import type { NewItem } from './types/new-item'
 import type { NewPinnedNote } from './types/new-pinned-note'
 import type { NewProject } from './types/new-project'
+import type { NewProjectsForAi } from './types/new-projects-for-ai'
 import type { NewPullRequestLink } from './types/new-pull-request-link'
 import type { NewQuestion } from './types/new-question'
 import type { NewReminder } from './types/new-reminder'
@@ -124,6 +125,7 @@ import type { PinChoice } from './types/pin-choice'
 import type { PinnedNote } from './types/pinned-note'
 import type { PinnedNoteChange } from './types/pinned-note-change'
 import type { PinnedNoteDeletion } from './types/pinned-note-deletion'
+import type { PlacesForAi } from './types/places-for-ai'
 import type { Project } from './types/project'
 import type { ProjectChange } from './types/project-change'
 import type { ProjectDeletion } from './types/project-deletion'
@@ -393,7 +395,9 @@ export interface Commands {
   answer_agent: { args: Answer; result: null }
   decide_agent: { args: AgentDecision; result: AgentsState }
   dismiss_agent: { args: AgentRef; result: null }
-  allow_personal: { args: AgentInPersonal; result: AgentsState }
+  open_new_to_ai: { args: NewProjectsForAi; result: AiAccess }
+  open_to_ai: { args: PlacesForAi; result: AiAccess }
+  read_ai_access: { args: Record<string, never>; result: AiAccess }
   forget_agent: { args: AgentApp; result: AgentsState }
   /** The last first. */
   list_activity: { args: OnePlace; result: Activity[] }
@@ -599,7 +603,9 @@ export const changesRecords: Record<CommandName, boolean> = {
   answer_agent: true,
   decide_agent: true,
   dismiss_agent: true,
-  allow_personal: true,
+  open_new_to_ai: true,
+  open_to_ai: true,
+  read_ai_access: false,
   forget_agent: true,
   list_activity: false,
   list_activity_during: false,

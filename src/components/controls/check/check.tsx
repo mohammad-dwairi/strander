@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import { Checkbox } from 'react-aria-components'
 
-import { Icon } from '../icon'
+import { Box } from './box'
 import styles from './check.module.css'
 
 interface CheckProps {
@@ -17,9 +17,7 @@ interface CheckProps {
 /** A box to tick. */
 export const Check: FC<CheckProps> = ({ label, isLabelShown, ...props }) => (
   <Checkbox {...props} aria-label={isLabelShown ? undefined : label} className={styles.check}>
-    <span className={styles.box}>
-      <Icon name={props.isIndeterminate ? 'minus' : 'check'} />
-    </span>
+    <Box isIndeterminate={props.isIndeterminate} />
     {isLabelShown && label}
   </Checkbox>
 )

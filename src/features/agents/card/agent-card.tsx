@@ -10,6 +10,8 @@ import { AppMark } from '../mark'
 import styles from './agents.module.css'
 import { Answer } from './answer'
 import { Ask } from './ask'
+import { Said } from './said'
+import { useClosedPlace } from './use-closed-place'
 
 export interface AgentCardProps {
   readonly agent: Agent
@@ -20,17 +22,19 @@ export interface AgentCardProps {
 
 /** An app that uses Strander: what it does, what it worked on last and what it wants to know. */
 export const AgentCard: FC<AgentCardProps> = ({ agent, workspaceId, now, onOpen }) => {
-  const { app, about, status, summary, answered } = agent
+  const { app, about, status, answered } = agent
   const state = stateOf(agent, now)
   const dismiss = useDismiss()
+  const closed = useClosedPlace(about)
+  const isKeptOut = closed !== undefined && (state === 'working' || state === 'quiet')
   return (
-    <section aria-label={app} data-state={state} className={styles.card}>
+    <section aria-label={app} data-state={isKeptOut ? 'quiet' : state} className={styles.card}>
       <header className={styles.head}>
         <AppMark app={app} />
         <span className={styles.names}>
           <span className={styles.app}>{app}</span>
           <span role="status" className={styles.state}>
-            {stateWords(agent, now)}
+            {isKeptOut ? `Can’t use ${closed}` : stateWords(agent, now)}
           </span>
         </span>
         {(state === 'finished' || state === 'quiet') && (
@@ -39,8 +43,11 @@ export const AgentCard: FC<AgentCardProps> = ({ agent, workspaceId, now, onOpen 
       </header>
       {status.is === 'asking' && <p className={styles.question}>{status.question.text}</p>}
       {answered && <Answer {...answered} />}
-      {summary && !answered && status.is !== 'asking' && <p className={styles.summary}>{summary}</p>}
-      {state === 'quiet' && <p>It did not say that it finished.</p>}
+      {isKeptOut ? (
+        <p>You closed it to AI. What {app} changed stays, and you can undo it in Activity.</p>
+      ) : (
+        <Said agent={agent} state={state} />
+      )}
       {about && !answered && state !== 'finished' && (
         <RowButton
           className={styles.about}

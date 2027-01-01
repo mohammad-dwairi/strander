@@ -22,7 +22,7 @@ pub(super) async fn context(records: &Records, around: &Around<'_>) -> Result<Do
     if around.is_kept_back {
         return Ok(Done::read(json!({
             "open": null,
-            "note": format!("The person is in Personal now. {KEPT_BACK}"),
+            "note": format!("The person is in something now that is closed to AI. {KEPT_BACK}"),
         })));
     }
     let Some(open) = around.open else {

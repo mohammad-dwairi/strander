@@ -8,7 +8,7 @@ use std::path::Path;
 use strander_structure::{Structure, is_in};
 
 /// Each concept, from the bottom to the top. One uses only what stands before it, by way of its `mod.rs`.
-const ORDER: [&str; 41] = [
+const ORDER: [&str; 42] = [
     "foundation/values",
     "foundation/local_files",
     "foundation/config",
@@ -17,7 +17,8 @@ const ORDER: [&str; 41] = [
     "html_pages",
     "terminals",
     "records/database",
-    // Where a record is: in a project, or in a workspace itself.
+    // Where a record is, in a project or in a workspace itself, and which of these are open to AI apps.
+    "records/places/ai_access",
     "records/places/workspace",
     "records/places/project",
     "records/places/place",
@@ -56,7 +57,7 @@ const ORDER: [&str; 41] = [
 ];
 
 /// The folder that writes each table, with everything that others want to have changed in it.
-const WRITERS: [(&str, &str); 26] = [
+const WRITERS: [(&str, &str); 27] = [
     ("pinned_notes", "records/home/pinned_note"),
     ("attachments", "records/tracker/ticket/attachment"),
     ("changes", "records/database/changes"),
@@ -68,6 +69,7 @@ const WRITERS: [(&str, &str); 26] = [
     ("items", "records/content/item"),
     ("linked_folders", "records/code/linked_folder"),
     ("links", "records/content/link"),
+    ("open_to_ai", "records/places/ai_access"),
     ("operations", "records/database/changes"),
     ("people", "records/people"),
     ("pins", "records/home/pin"),

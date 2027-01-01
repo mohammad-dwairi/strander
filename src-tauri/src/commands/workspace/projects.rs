@@ -20,6 +20,8 @@ pub struct NewProject {
     id: Id,
     details: ProjectDetails,
     colour: Colour,
+    /// Whether AI apps can use it.
+    is_open_to_ai: bool,
 }
 
 /// New details and the colour for a project, and the revision they were chosen on.
@@ -69,9 +71,10 @@ pub async fn create_project(
         id,
         details,
         colour,
+        is_open_to_ai,
     }) = args;
     Ok(records
-        .create_project(workspace_id, id, details, colour)
+        .create_project(workspace_id, id, details, colour, Some(is_open_to_ai))
         .await?)
 }
 

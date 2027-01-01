@@ -7,6 +7,7 @@ use crate::records::RecordError;
 use crate::records::database::Store;
 use crate::records::database::changes::Operation;
 use crate::records::database::columns::Word;
+use crate::records::places::ai_access;
 use crate::records::places::place::Place;
 
 /// Everything that is pinned, with where it is.
@@ -22,7 +23,18 @@ impl Store {
         project: Option<Id>,
     ) -> Result<Vec<Pin>, RecordError> {
         self.read_place(workspace, project, |transaction, at| {
-            on_page(transaction, at)
+            let mut pins = on_page(transaction, at)?;
+            if self.is_for_ai() {
+                // Home has pins of its projects too.
+                let mut open = Vec::new();
+                for pin in pins {
+                    if ai_access::is_open(transaction, workspace, pin.project_id)? {
+                        open.push(pin);
+                    }
+                }
+                pins = open;
+            }
+            Ok(pins)
         })
     }
 

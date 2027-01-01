@@ -11,7 +11,7 @@ use std::time::Duration;
 use strander_agents::{Agents, AgentsState, Helper, OpenNow};
 use strander_core::code::github::GitHub;
 use strander_core::foundation::values::{Id, Line, Text};
-use strander_core::records::{AppName, Colour, FolderOnMac, ProjectDetails, Records};
+use strander_core::records::{AppName, Colour, FolderOnMac, PlaceToOpen, ProjectDetails, Records};
 use strander_mcp::Server;
 use tempfile::TempDir;
 
@@ -50,7 +50,7 @@ pub(crate) async fn mac() -> Mac {
         description: Text::default(),
     };
     records
-        .create_project(workspace, project, details, Colour::Blue)
+        .create_project(workspace, project, details, Colour::Blue, None)
         .await
         .unwrap();
     let agents = agents(folder.path(), &records);
@@ -129,15 +129,20 @@ pub(crate) async fn see(agents: &Agents, is_there: impl Fn(&AgentsState) -> bool
 }
 
 pub(crate) async fn allow(agents: &Agents, name: &str) {
-    allow_with(agents, name, false).await;
-}
-
-pub(crate) async fn allow_with(agents: &Agents, name: &str, uses_personal: bool) {
     see(agents, |state| !state.waiting.is_empty()).await;
     agents
-        .decide(AppName::parse(name).unwrap(), true, uses_personal)
+        .decide(AppName::parse(name).unwrap(), true)
         .await
         .unwrap();
+}
+
+/// Opens a project to AI, or what is in no project of a workspace, or closes it.
+pub(crate) async fn open_to_ai(mac: &Mac, workspace: Id, project: Option<Id>, is_open: bool) {
+    let place = PlaceToOpen {
+        workspace_id: workspace,
+        project_id: project,
+    };
+    (mac.agents.open_to_ai(vec![place], is_open).await).unwrap();
 }
 
 /// Personal, which every person has.

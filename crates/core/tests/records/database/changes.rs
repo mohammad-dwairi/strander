@@ -28,7 +28,7 @@ async fn records() -> (tempfile::TempDir, Records, Connection) {
         .unwrap();
     let details = from_value(json!({"name": "Checkout speed", "description": ""})).unwrap();
     (records
-        .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue)
+        .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue, None)
         .await)
         .unwrap();
     let database = Connection::open(folder.path().join("strander.db")).unwrap();

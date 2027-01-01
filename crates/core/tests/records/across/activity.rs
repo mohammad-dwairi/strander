@@ -6,8 +6,8 @@ use rusqlite::Connection;
 use serde_json::{Value, from_value, json, to_value};
 use strander_core::foundation::values::{GitHubRepository, Id, Line};
 use strander_core::records::{
-    Activity, AppName, Colour, FolderOnMac, FoundKind, ItemDetails, PinPage, RecordError, Records,
-    ReviewAt, TicketSpot, TrackerAt, TrackerKey, Whereabouts,
+    Activity, AppName, Colour, FolderOnMac, FoundKind, ItemDetails, PinPage, PlaceToOpen,
+    RecordError, Records, ReviewAt, TicketSpot, TrackerAt, TrackerKey, Whereabouts,
 };
 
 use crate::support::id;
@@ -30,7 +30,7 @@ async fn records() -> (tempfile::TempDir, Records, Records) {
     (person.create_workspace(id(WORKSPACE), name, None).await).unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
     (person
-        .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue)
+        .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue, None)
         .await)
         .unwrap();
     let created = person.create_item(
@@ -911,7 +911,7 @@ async fn should_take_back_what_an_app_created_with_all_that_it_put_into_it() {
 
     // The same for a project.
     let details = from_value(json!({"name": "New", "description": ""})).unwrap();
-    app.create_project(workspace, id(0xb2), details, Colour::Blue)
+    app.create_project(workspace, id(0xb2), details, Colour::Blue, None)
         .await
         .unwrap();
     let project = Some(id(0xb2));
@@ -961,6 +961,11 @@ async fn should_tell_once_that_an_app_took_back_a_tracker_with_its_first_sprint(
 async fn should_take_back_and_do_again_what_an_app_did_to_a_reminder() {
     let (_folder, person, app) = records().await;
     let mine = personal(&person).await;
+    let place = PlaceToOpen {
+        workspace_id: mine,
+        project_id: None,
+    };
+    person.open_to_ai(vec![place], true).await.unwrap();
     let says =
         |text: &str| from_value(json!({"text": text, "day": "2027-01-11", "time": null})).unwrap();
     app.create_reminder(mine, id(1), says("Call"))
@@ -996,67 +1001,4 @@ async fn should_take_back_and_do_again_what_an_app_did_to_a_reminder() {
     assert_eq!(now().await, Some(("Call".into(), false)));
     person.undo_change(mine, done[2].id).await.unwrap();
     assert_eq!(now().await, None);
-}
-
-/// An app that may not use Personal is told of nothing in it, wherever it asks.
-#[tokio::test]
-async fn should_keep_personal_from_whoever_may_not_use_it() {
-    let (_folder, person, app) = records().await;
-    let mine = personal(&person).await;
-    let details = from_value(json!({"name": "House", "description": "Under the hill"})).unwrap();
-    (person
-        .create_project(mine, id(0xb2), details, Colour::Blue)
-        .await)
-        .unwrap();
-    let of_house = Some(id(0xb2));
-    (person
-        .create_item(mine, of_house, id(2), None, goals("Under", "headings"))
-        .await)
-        .unwrap();
-    let at = TrackerAt {
-        workspace_id: mine,
-        project_id: id(0xb2),
-        id: id(0xc2),
-    };
-    let key = TrackerKey::parse("HOUSE").unwrap();
-    let about = from_value(json!({"name": "Under the roof", "usesSprints": false})).unwrap();
-    person.create_tracker(at, key.clone(), about).await.unwrap();
-    create_ticket(&person, at, 11).await;
-
-    let without = app.without_personal();
-
-    let names = async |records: &Records| {
-        let all = records.list_workspaces().await.unwrap();
-        all.iter()
-            .map(|one| one.name.as_str().to_owned())
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(names(&app).await, ["Personal", "Acme"]);
-    assert_eq!(names(&without).await, ["Acme"]);
-    for hidden in [0xb2, 2, 0xc2, 11] {
-        assert!(app.whereabouts(id(hidden)).await.unwrap().is_some());
-        assert_eq!(without.whereabouts(id(hidden)).await, Ok(None));
-    }
-    assert_eq!(app.tickets_named(key.clone(), 1).await.unwrap().len(), 1);
-    assert_eq!(without.tickets_named(key, 1).await, Ok(vec![]));
-    let first = person.list_activity(mine, None, 9).await.unwrap().pop();
-    let first = first.unwrap();
-    assert_eq!(without.find_activity(first.id).await, Ok(None));
-    let own = app.find_activity(first.id).await;
-    assert_eq!(own, Ok(Some((mine, first))));
-    let found = async |records: &Records, most: usize| {
-        let found = records.search(Line::parse("under").unwrap(), most).await;
-        found
-            .unwrap()
-            .iter()
-            .map(|one| one.at.workspace())
-            .collect::<Vec<_>>()
-    };
-    assert!(found(&app, 10).await.contains(&mine));
-    assert_eq!(found(&without, 10).await, [id(WORKSPACE)]);
-    assert_eq!(
-        found(&without, 1).await,
-        [id(WORKSPACE)],
-        "it takes no room"
-    );
 }

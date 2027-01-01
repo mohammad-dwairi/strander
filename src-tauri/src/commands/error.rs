@@ -125,6 +125,7 @@ impl From<RecordError> for CommandError {
             RecordError::ProjectNotFound => "project.not-found",
             RecordError::ProjectChanged => "project.changed",
             RecordError::TooManyProjects => "project.too-many",
+            RecordError::ClosedToAi => "project.closed-to-ai",
             RecordError::ItemNotFound => "item.not-found",
             RecordError::ItemChanged => "item.changed",
             RecordError::ItemOfOtherKind => "item.other-kind",

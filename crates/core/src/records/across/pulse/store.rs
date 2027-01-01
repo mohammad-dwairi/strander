@@ -13,7 +13,6 @@ use crate::records::RecordError;
 use crate::records::database::Store;
 use crate::records::database::changes::{Actor, AppName};
 use crate::records::database::columns::{Json, Moment, Word};
-use crate::records::places::workspace;
 use crate::records::tracker::sprint::SprintDetails;
 
 /// The stories, the tasks and the bugs of a workspace, with what their column means.
@@ -39,7 +38,7 @@ impl Store {
         today: Day,
     ) -> Result<Pulse, RecordError> {
         self.read(|transaction| {
-            workspace::check(transaction, workspace)?;
+            self.check_workspace(transaction, workspace)?;
             let ends = ends_of(transaction, workspace)?;
             let mut counted = vec![DayOfWork::default(); days.len()];
             count_changes(transaction, workspace, days, &mut counted)?;
@@ -74,7 +73,8 @@ fn add(count: &mut Count, by_person: bool) {
     }
 }
 
-/// Counts everything that was done and not taken back. What only takes something back is no work of its own.
+/// Counts everything that was done and not taken back. What only takes something back is no work of its own, and neither is
+/// what is opened to AI or closed.
 fn count_changes(
     transaction: &Transaction<'_>,
     workspace: Id,
@@ -86,7 +86,8 @@ fn count_changes(
     };
     let mut done = transaction.prepare_cached(
         "SELECT at, actor FROM operations WHERE workspace_id = ?1 AND at >= ?2 AND undoes IS NULL
-         AND NOT EXISTS (SELECT 1 FROM operations other WHERE other.undoes = operations.id)",
+         AND NOT EXISTS (SELECT 1 FROM operations other WHERE other.undoes = operations.id)
+         AND NOT EXISTS (SELECT 1 FROM changes WHERE operation_id = operations.id AND record = 'aiaccess')",
     )?;
     let mut rows = done.query(params![workspace, Moment(*first)])?;
     while let Some(row) = rows.next()? {
@@ -222,7 +223,7 @@ fn places(
         .prepare_cached(
             "SELECT project_id, count(DISTINCT operation_id) AS amount, max(at) AS last FROM changes
              JOIN operations ON operations.id = operation_id
-             WHERE workspace_id = ?1 AND at >= ?2 AND undoes IS NULL
+             WHERE workspace_id = ?1 AND at >= ?2 AND undoes IS NULL AND record <> 'aiaccess'
              AND NOT EXISTS (SELECT 1 FROM operations other WHERE other.undoes = operations.id)
              AND (project_id IS NULL OR EXISTS (SELECT 1 FROM projects WHERE projects.id = project_id))
              GROUP BY project_id ORDER BY amount DESC, last DESC",

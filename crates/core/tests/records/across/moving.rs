@@ -33,7 +33,7 @@ async fn records() -> (tempfile::TempDir, Records, Id) {
     (records.create_workspace(id(ACME), line("Acme"), None).await).unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
     (records
-        .create_project(id(ACME), id(PROJECT), details, Colour::Blue)
+        .create_project(id(ACME), id(PROJECT), details, Colour::Blue, None)
         .await)
         .unwrap();
     let personal = records.list_workspaces().await.unwrap()[0].id;

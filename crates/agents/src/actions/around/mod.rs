@@ -13,9 +13,8 @@ pub(crate) struct Around<'a> {
     pub(crate) open: Option<&'a OpenNow>,
     /// What the other windows show, as far as the app may know of it.
     pub(crate) elsewhere: &'a [OpenNow],
-    /// Whether the person has something of Personal open, which the app may not use.
+    /// Whether the person is in a place that is closed to AI.
     pub(crate) is_kept_back: bool,
-    pub(crate) uses_personal: bool,
     /// The app, whichever of its agents it is.
     pub(crate) app: &'a AppName,
     /// Who has which ticket.

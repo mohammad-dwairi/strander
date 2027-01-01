@@ -68,14 +68,7 @@ impl Connection {
             return None;
         }
         let claims = self.apps.state().claims.by_ticket();
-        match actions::begin(
-            &self.records(&self.app),
-            &claims,
-            folder,
-            self.uses_personal(),
-        )
-        .await
-        {
+        match actions::begin(&self.records(&self.app), &claims, folder).await {
             Ok(beginning) => Some(beginning),
             Err(refusal) => {
                 log::warn!("An app got no overview at its start: {}", refusal.0);
@@ -118,7 +111,6 @@ impl Connection {
                     open: open.as_ref(),
                     elsewhere: &elsewhere,
                     is_kept_back,
-                    uses_personal: self.uses_personal(),
                     app: &self.app,
                     claims: &claims,
                     github: self.apps.github(),
@@ -173,17 +165,9 @@ impl Connection {
         Ok(Caller { id, app })
     }
 
-    /// The records as whoever asks may see them. What the person says of Personal is about the app, whichever of its agents it is.
+    /// The records as whoever asks may see them.
     fn records(&self, by: &AppName) -> Records {
-        let records = self.apps.records().for_app(by.clone());
-        match self.uses_personal() {
-            true => records,
-            false => records.without_personal(),
-        }
-    }
-
-    fn uses_personal(&self) -> bool {
-        self.apps.state().access.uses_personal(&self.app)
+        self.apps.records().for_app(by.clone())
     }
 
     /// What the person has open, when the app may know it.
@@ -196,10 +180,12 @@ impl Connection {
         let Some(now) = &open else {
             return OpenFor::default();
         };
-        // Whatever is not among the workspaces that it is told of is kept back, also when these cannot be read.
-        let known = self.records(&self.app).list_workspaces().await;
-        let known = known.unwrap_or_default();
-        let is_known = |open: &OpenNow| known.iter().any(|one| one.id == open.workspace_id);
+        // Whatever is not known to be open to AI is kept back, also when that cannot be read.
+        let access = self.apps.records().read_ai_access().await.ok();
+        let is_known = |open: &OpenNow| {
+            (access.as_ref())
+                .is_some_and(|access| access.is_open(open.workspace_id, open.project_id))
+        };
         elsewhere.retain(is_known);
         let is_known = is_known(now);
         OpenFor {

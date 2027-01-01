@@ -30,6 +30,13 @@ CREATE TABLE projects (
 ) STRICT;
 CREATE INDEX projects_by_workspace ON projects (workspace_id);
 
+-- What AI apps can use: the ids of projects, those of workspaces for what belongs to no project there, and `new` for the
+-- projects that are created later. What is not here is closed to them.
+CREATE TABLE open_to_ai (
+  id TEXT PRIMARY KEY
+) STRICT, WITHOUT ROWID;
+INSERT INTO open_to_ai (id) VALUES ('new');
+
 CREATE TABLE folders (
   number INTEGER PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
@@ -368,7 +375,7 @@ CREATE TABLE changes (
   -- The project that the record is in, or is.
   project_id TEXT,
   -- `workspace`, `project`, `folder`, `item`, `link`, `reminder`, `pinnednote`, `pin`, `question`, `codebase`, `linkedfolder`, `review`, `reviewcomment`, `tracker`, `column`, `sprint`, `ticket`,
-  -- `criterion`, `comment`, `attachment` or `reference`.
+  -- `criterion`, `comment`, `attachment`, `reference` or `aiaccess`.
   record TEXT NOT NULL,
   -- For a link the first of its two items, and for a reference the ticket. Null for the top level, whose order can change.
   record_id TEXT,

@@ -24,7 +24,7 @@ async fn records(count: usize) -> (tempfile::TempDir, Records) {
         .unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
     (records
-        .create_project(workspace, project, details, Colour::Blue)
+        .create_project(workspace, project, details, Colour::Blue, None)
         .await)
         .unwrap();
     let at = TrackerAt {

@@ -31,3 +31,18 @@
 .check[data-disabled] {
   opacity: 0.5;
 }
+
+.row {
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  min-height: 30px;
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}

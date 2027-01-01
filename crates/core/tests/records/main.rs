@@ -2,6 +2,7 @@
 //! `src/records`.
 
 mod across;
+mod ai_access;
 mod code;
 mod content;
 mod database;

@@ -12,5 +12,11 @@ interface NewProject {
 /** Creates a workspace with a project in it. */
 export const createProject = async ({ workspaceId, workspace, projectId, name = 'Checkout speed' }: NewProject) => {
   await call('create_workspace', { id: workspaceId, name: workspace })
-  await call('create_project', { workspaceId, id: projectId, details: { name, description: '' }, colour: 'blue' })
+  await call('create_project', {
+    workspaceId,
+    id: projectId,
+    details: { name, description: '' },
+    colour: 'blue',
+    isOpenToAi: true
+  })
 }

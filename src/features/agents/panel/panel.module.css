@@ -179,6 +179,14 @@
   color: var(--text-strong);
 }
 
+.project {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-strong);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 .allowed {
   display: flex;
   align-items: center;

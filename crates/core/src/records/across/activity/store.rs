@@ -14,6 +14,7 @@ use crate::records::database::changes::{
     Action, Kept, Record, SELECT, changes_of, kept_of, read, undone_by, value,
 };
 use crate::records::database::columns::{Moment, Word};
+use crate::records::places::ai_access::OPEN;
 use crate::records::tracker::ticket::TicketText;
 use crate::records::tracker::{board, sprint};
 
@@ -43,17 +44,20 @@ impl Store {
         during: Option<Range<OffsetDateTime>>,
         most: usize,
     ) -> Result<Vec<Activity>, RecordError> {
-        self.read_place(workspace, project, |transaction, _| {
+        self.read_within(workspace, project, |transaction| {
             let mut kept = transaction.prepare_cached(&format!(
                 "{SELECT} WHERE workspace_id = ?1 AND (?2 IS NULL OR project_id = ?2)
-                 AND (?3 IS NULL OR at >= ?3 AND at < ?4) AND ({TOLD})
+                 AND (?3 IS NULL OR at >= ?3 AND at < ?4) AND (NOT ?5 OR {OPEN}) AND ({TOLD})
                  ORDER BY operation_id DESC"
             ))?;
             let (from, until) = during
                 .map(|Range { start, end }| (Moment(start), Moment(end)))
                 .unzip();
             let mut done = Vec::new();
-            for kept in kept.query_map(params![workspace, project, from, until], kept_of)? {
+            for kept in kept.query_map(
+                params![workspace, project, from, until, self.is_for_ai()],
+                kept_of,
+            )? {
                 if let Some(activity) = activity_of(transaction, kept?)? {
                     done.push(activity);
                 }
@@ -67,12 +71,11 @@ impl Store {
 
     pub(super) fn find_activity(&self, id: u32) -> Result<Option<(Id, Activity)>, RecordError> {
         self.read(|transaction| {
-            let hidden = self.hidden(transaction)?;
             let found = transaction
                 .prepare_cached(&format!(
-                    "{SELECT} WHERE operation_id = ?1 AND workspace_id IS NOT ?2 AND ({TOLD})"
+                    "{SELECT} WHERE operation_id = ?1 AND (NOT ?2 OR {OPEN}) AND ({TOLD})"
                 ))?
-                .query_row(params![id, hidden], |row| {
+                .query_row(params![id, self.is_for_ai()], |row| {
                     Ok((row.get("workspace_id")?, kept_of(row)?))
                 })
                 .optional()?;
@@ -90,6 +93,8 @@ impl Store {
     ) -> Result<Option<ChangedText>, RecordError> {
         self.read(|transaction| {
             let first = changes_of(transaction, workspace, id)?.swap_remove(0);
+            self.check_open(transaction, workspace, first.project)
+                .map_err(|_| RecordError::ChangeNotFound)?;
             let (Record::Item | Record::Ticket, Action::Change) = (first.record, first.action)
             else {
                 return Ok(None);
