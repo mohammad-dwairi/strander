@@ -209,6 +209,18 @@ actions! {
         "Waits for the answer to a question that ask_person asked.";
 }
 
+/// Whether an action can be read from what it is given, or why not. What it says is only checked when it is done.
+///
+/// # Errors
+///
+/// Fails with the words for an AI when it cannot.
+pub fn check(name: &str, mut arguments: Map<String, Value>) -> Result<(), String> {
+    arguments.remove(AGENT);
+    Action::parse(name, arguments)
+        .map(drop)
+        .map_err(|refusal| refusal.0)
+}
+
 fn schema<T: schemars::JsonSchema>() -> Map<String, Value> {
     let settings = SchemaSettings::draft2020_12()
         .with(|settings| settings.inline_subschemas = true)
