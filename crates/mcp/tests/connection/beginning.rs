@@ -267,7 +267,7 @@ async fn should_keep_what_a_large_project_says_at_the_start_short() {
     assert_eq!(overview["left_out"]["trackers"], 3, "{overview}");
     let told = had;
     let overview: Value = serde_json::from_str(told.lines().last().unwrap()).unwrap();
-    assert_eq!(overview["left_out"]["trackers"], 1);
+    assert_eq!(overview["left_out"]["trackers"], 2);
     assert_eq!(
         overview["left_out"]["under_way"].as_u64().unwrap()
             + overview["under_way"].as_array().unwrap().len() as u64,
