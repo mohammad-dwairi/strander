@@ -31,7 +31,9 @@ impl Place {
         let records = Records::new(folder.path());
         let name = Line::parse("Acme").unwrap();
         (records.create_workspace(id(WORKSPACE), name, None).await).unwrap();
-        let details = from_value(json!({"name": "Checkout speed", "description": ""})).unwrap();
+        let details =
+            from_value(json!({"name": "Checkout speed", "description": "", "instructions": ""}))
+                .unwrap();
         (records
             .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue, None)
             .await)

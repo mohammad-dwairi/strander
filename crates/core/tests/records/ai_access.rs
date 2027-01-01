@@ -14,7 +14,7 @@ const OPEN: usize = 0xb1;
 const CLOSED: usize = 0xb2;
 
 fn details(name: &str) -> ProjectDetails {
-    from_value(json!({"name": name, "description": ""})).unwrap()
+    from_value(json!({"name": name, "description": "", "instructions": ""})).unwrap()
 }
 
 fn document(title: &str) -> ItemDetails {

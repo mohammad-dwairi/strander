@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 
 /// Raised when what is said here changes its meaning. The two are always from one build, but an app that was started
 /// before Strander was updated still runs the helper of the old one.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 /// The most bytes of a line. The longest text of an item is well below.
 pub const LONGEST: usize = 2_000_000;
@@ -49,6 +49,9 @@ pub struct FromStrander {
     pub is_done: bool,
     /// What the action gives, or why it did nothing, for the AI to read.
     pub text: String,
+    /// What the person asks of every AI that works there, when this one has to know it now. It stands apart from the text, in
+    /// which anybody can have written.
+    pub instructions: Option<String>,
 }
 
 /// The answer to [`FromHelper::Begin`], as the text of [`FromStrander`].
@@ -57,6 +60,8 @@ pub struct FromStrander {
 pub struct Beginning {
     /// Which project the folder belongs to, if any.
     pub place: String,
+    /// What the person asks of every AI that works for it.
+    pub instructions: Option<String>,
     /// The overview of that project, when there is just one.
     pub overview: Option<String>,
 }

@@ -4,20 +4,25 @@ use strander_core::records::{
 };
 
 use super::Of;
+use crate::actions::given::cut;
 use crate::actions::places::name_of;
 use crate::actions::refusal::Refusal;
 use crate::actions::tickets::meaning;
 use crate::claims::Holders;
 
-/// The most characters of an overview. With what the helper says itself it stays below the 4,096 that Claude Code takes.
-const LONGEST: usize = 2_000;
+/// The most characters of an overview, with the instructions of the person for the project, which take their room from it. With
+/// what the helper says itself it stays below the 4,096 that Claude Code takes.
+const LONGEST: usize = 1_700;
 
-/// How many of them are kept for saying what was left out, and how many for what is written, which comes last.
+/// How many of them are kept for saying what was left out, and which part for what is written, which comes last.
 const ROOM_FOR_COUNTS: usize = 120;
 
-const ROOM_FOR_ITEMS: usize = 400;
+const PART_FOR_ITEMS: usize = 5;
 
 const LONGEST_DESCRIPTION: usize = 240;
+
+/// Which part of the overview the description has at most.
+const PART_FOR_DESCRIPTION: usize = 8;
 
 pub(super) const LONGEST_NAME: usize = 70;
 
@@ -46,18 +51,22 @@ const ITEMS: &str = "pinned_and_newest";
 const OTHER_ITEMS: &str = "also_written";
 
 /// The project in one line of JSON, in which no text can pass for something that Strander says. What matters most gets
-/// its room first, and what there is no room for is counted.
+/// its room first, and what there is no room for is counted. `instructions` is how long the instructions are.
 pub(super) async fn overview(
     records: &Records,
     claims: &Holders,
     of: &Of,
+    instructions: usize,
 ) -> Result<String, Refusal> {
     let (workspace, project) = (of.workspace, of.project.id);
     let details = &of.project.details;
-    let mut overview = Overview(json!({
+    let longest = LONGEST.saturating_sub(instructions);
+    let goal = LONGEST_DESCRIPTION.min(longest / PART_FOR_DESCRIPTION);
+    let says = json!({
         "project": cut(details.name.as_str(), LONGEST_NAME),
-        "goal": cut(details.description.as_str(), LONGEST_DESCRIPTION),
-    }));
+        "goal": cut(details.description.as_str(), goal),
+    });
+    let mut overview = Overview { says, longest };
     let questions = records.list_questions(workspace, project).await?;
     let open = questions.iter().filter(|one| one.decision.is_none());
     let open = open.map(|one| json!(cut(one.details.question.as_str(), LONGEST_QUESTION)));
@@ -121,7 +130,7 @@ pub(super) async fn overview(
         .iter()
         .map(|item| json!(cut(item.title.as_str(), LONGEST_NAME)));
     overview.add(OTHER_ITEMS, usize::MAX, named.collect());
-    Ok(overview.0.to_string())
+    Ok(overview.says.to_string())
 }
 
 fn tracker(board: &Board, open: u32) -> Value {
@@ -166,7 +175,10 @@ fn tickets(board: &Board, claims: &Holders, is: ColumnMeaning) -> Vec<Value> {
     lines.collect()
 }
 
-struct Overview(Value);
+struct Overview {
+    says: Value,
+    longest: usize,
+}
 
 impl Overview {
     /// Adds as many of `parts` as `room` has space for, one at least, and says how many the others are.
@@ -187,10 +199,13 @@ impl Overview {
     fn add(&mut self, name: &str, most: usize, parts: Vec<Value>) -> usize {
         let all = parts.len();
         let is_of_items = [ITEMS, OTHER_ITEMS].contains(&name);
-        let kept = if is_of_items { 0 } else { ROOM_FOR_ITEMS };
-        let room = LONGEST - ROOM_FOR_COUNTS - kept;
+        let kept = match is_of_items {
+            true => 0,
+            false => self.longest / PART_FOR_ITEMS,
+        };
+        let room = self.longest.saturating_sub(ROOM_FOR_COUNTS + kept);
         // The name with its signs, the count of the others, and a little for the counts of what comes after.
-        let mut length = self.0.to_string().chars().count() + 2 * name.len() + 40;
+        let mut length = self.says.to_string().chars().count() + 2 * name.len() + 40;
         let mut taken = Vec::new();
         for part in parts.into_iter().take(most) {
             length += part.to_string().chars().count() + 1;
@@ -201,21 +216,12 @@ impl Overview {
         }
         let count = taken.len();
         if count > 0 {
-            self.0[name] = taken.into();
+            self.says[name] = taken.into();
         }
         // The items that are left out of one list are in the next one.
         if count < all && name != ITEMS {
-            self.0["left_out"][name] = (all - count).into();
+            self.says["left_out"][name] = (all - count).into();
         }
         count
-    }
-}
-
-/// The start of `text`, in one line.
-pub(super) fn cut(text: &str, most: usize) -> String {
-    let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    match words.char_indices().nth(most) {
-        Some((end, _)) => format!("{}…", &words[..end]),
-        None => words,
     }
 }

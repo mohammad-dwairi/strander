@@ -46,7 +46,7 @@ const workspace: Workspace = {
 
 const project: Project = {
   ...{ id: id('e01'), workspaceId: workspace.id, revision: 1, colour: 'teal' },
-  details: { name: 'Checkout speed', description: '' },
+  details: { name: 'Checkout speed', description: '', instructions: '' },
   ...dates
 }
 

@@ -43,3 +43,12 @@ pub(crate) fn text<const MAX: usize>(field: &str, given: &str) -> Result<Text<MA
 pub(super) fn comment(given: &str) -> Result<CommentText, Refusal> {
     Refusal::of("text", CommentText::try_from(text("text", given)?))
 }
+
+/// The start of `text`, in one line.
+pub(super) fn cut(text: &str, most: usize) -> String {
+    let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    match words.char_indices().nth(most) {
+        Some((end, _)) => format!("{}…", &words[..end]),
+        None => words,
+    }
+}

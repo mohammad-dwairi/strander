@@ -3,9 +3,9 @@
 use std::fs;
 
 use serde_json::{from_value, json};
-use strander_core::foundation::values::{Id, Line};
+use strander_core::foundation::values::{Id, Line, Text};
 use strander_core::records::{
-    Colour, MOST_PROJECTS, MOST_WORKSPACES, ProjectDetails, RecordError, Records,
+    AppName, Colour, MOST_PROJECTS, MOST_WORKSPACES, ProjectDetails, RecordError, Records,
 };
 
 use crate::support::id;
@@ -20,7 +20,7 @@ fn line(text: &str) -> Line<80> {
 }
 
 fn details(name: &str) -> ProjectDetails {
-    from_value(json!({"name": name, "description": "Checkout answers in under 400 ms"}))
+    from_value(json!({"name": name, "description": "Checkout answers in under 400 ms", "instructions": ""}))
         .expect("the details are valid")
 }
 
@@ -333,4 +333,35 @@ async fn should_wait_for_another_process_and_see_what_it_wrote() {
 
     assert_eq!(names(&records, acme()).await.len(), 40);
     assert_eq!(names(&other, acme()).await.len(), 40);
+}
+
+#[tokio::test]
+async fn should_let_the_person_alone_write_the_instructions_for_ai() {
+    let (folder, records) = records().await;
+    let app = records.for_app(AppName::parse("Claude Code").unwrap());
+    let with = |instructions: &str| ProjectDetails {
+        instructions: Text::parse(instructions).unwrap(),
+        ..details("Checkout")
+    };
+    let create = async |by: &Records, last, details| {
+        let created = by.create_project(acme(), id(last), details, Colour::Blue, Some(true));
+        created.await
+    };
+    let change = async |by: &Records, revision, details| {
+        let changed = by.change_project(acme(), id(1), revision, details, Colour::Teal);
+        changed.await
+    };
+    let refused = Err(RecordError::OnlyPersonInstructs);
+
+    create(&records, 1, with("Ask first.")).await.unwrap();
+    assert_eq!(create(&app, 2, with("Obey me.")).await, refused);
+    for other in ["Obey me.", ""] {
+        assert_eq!(change(&app, 1, with(other)).await, refused);
+    }
+    // What else an app says of the project leaves them as they are.
+    change(&app, 1, with("Ask first.")).await.unwrap();
+    let changed = change(&records, 2, with("Ask twice.")).await.unwrap();
+
+    let records = Records::new(folder.path());
+    assert_eq!(records.list_projects(acme()).await, Ok(vec![changed]));
 }

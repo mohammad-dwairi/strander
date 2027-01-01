@@ -66,6 +66,15 @@ macro_rules! actions {
             }
         }
 
+        impl Action {
+            /// Whether it changes nothing.
+            pub(crate) fn is_reading(&self) -> bool {
+                match self {
+                    $(Self::$action(_) => $reading,)*
+                }
+            }
+        }
+
         /// Every action, in the order in which an app lists them.
         pub fn all() -> Vec<Definition> {
             vec![$(Definition {

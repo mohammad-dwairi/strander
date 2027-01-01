@@ -13,7 +13,7 @@ fn should_ask_change_decide_reopen_list_and_delete_a_question() {
     let window = open(&app);
     let workspace = json!({"id": WORKSPACE, "name": "Acme"});
     call(&window, "create_workspace", json!({ "args": workspace })).unwrap();
-    let project = json!({"workspaceId": WORKSPACE, "id": PROJECT, "details": {"name": "Shop", "description": ""}, "colour": "blue", "isOpenToAi": true});
+    let project = json!({"workspaceId": WORKSPACE, "id": PROJECT, "details": {"name": "Shop", "description": "", "instructions": ""}, "colour": "blue", "isOpenToAi": true});
     call(&window, "create_project", json!({ "args": project })).unwrap();
     let call = |command: &str, more: Value| {
         let mut args = json!({"workspaceId": WORKSPACE, "projectId": PROJECT});

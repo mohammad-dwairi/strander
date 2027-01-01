@@ -49,7 +49,8 @@ async fn records(uses_sprints: bool) -> (tempfile::TempDir, Records, Tracker) {
         .create_workspace(id(WORKSPACE), line("Acme"), None)
         .await)
         .unwrap();
-    let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
+    let details =
+        from_value(json!({"name": "Checkout", "description": "", "instructions": ""})).unwrap();
     let project = records.create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue, None);
     project.await.unwrap();
     let details = from_value(json!({"name": "Work", "usesSprints": uses_sprints})).unwrap();
@@ -147,7 +148,8 @@ async fn should_keep_the_trackers_of_a_project_from_every_other() {
         .await)
         .unwrap();
     for (workspace, project) in [(id(WORKSPACE), other_project), (other_workspace, id(0xb3))] {
-        let details = from_value(json!({"name": "Other", "description": ""})).unwrap();
+        let details =
+            from_value(json!({"name": "Other", "description": "", "instructions": ""})).unwrap();
         (records
             .create_project(workspace, project, details, Colour::Blue, None)
             .await)

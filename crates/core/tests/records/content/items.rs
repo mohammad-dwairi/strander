@@ -44,7 +44,9 @@ async fn records() -> (tempfile::TempDir, Records) {
 }
 
 async fn create_project(records: &Records, project: usize) {
-    let details = from_value(json!({"name": "Checkout speed", "description": ""})).unwrap();
+    let details =
+        from_value(json!({"name": "Checkout speed", "description": "", "instructions": ""}))
+            .unwrap();
     (records
         .create_project(id(WORKSPACE), id(project), details, Colour::Blue, None)
         .await)
@@ -213,7 +215,8 @@ async fn should_keep_the_documents_and_scratches_of_personal_apart_from_every_pr
     let (folder, records) = records().await;
     let other = id(WORKSPACE);
     let mine = records.list_workspaces().await.unwrap()[0].id;
-    let about = from_value(json!({"name": "House", "description": ""})).unwrap();
+    let about =
+        from_value(json!({"name": "House", "description": "", "instructions": ""})).unwrap();
     (records
         .create_project(mine, id(0xb2), about, Colour::Blue, None)
         .await)

@@ -28,7 +28,7 @@ interface FormProps {
 export const Form: FC<FormProps> = ({ details, error, more, picture, onSubmit, ...dialog }) => {
   const [name, setName] = useState(details?.name ?? '')
   const [description, setDescription] = useState(details?.description ?? '')
-  const typed = { name: name.trim(), description: description.trim() }
+  const typed = { name: name.trim(), description: description.trim(), instructions: details?.instructions ?? '' }
   return (
     <Dialog {...dialog} picture={picture?.(typed)} problem={errorWords(error)} onSubmit={() => onSubmit(typed)}>
       <TextField

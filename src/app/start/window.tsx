@@ -54,6 +54,7 @@ export const Window: FC<KeptOfWindow> = (kept) => {
         kept.writings.end()
         kept.codeFiles.saveAll()
         kept.ticketWritings.saveAll()
+        kept.instructionWritings.saveAll()
         keepLastWorkspace(id)
         setOpen({ id, first })
       }}

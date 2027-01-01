@@ -53,7 +53,7 @@ const project = (last: number, name: string): Project => ({
   workspaceId: acme.id,
   revision: 1,
   colour: 'teal',
-  details: { name, description: '' },
+  details: { name, description: '', instructions: '' },
   ...dates
 })
 

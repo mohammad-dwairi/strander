@@ -44,7 +44,7 @@ fn should_let_the_page_open_and_close_projects_to_ai() {
     call("create_workspace", json!({"id": WORKSPACE, "name": "Acme"})).unwrap();
     call(
         "create_project",
-        json!({"workspaceId": WORKSPACE, "id": ITEM, "details": {"name": "Shop", "description": ""},
+        json!({"workspaceId": WORKSPACE, "id": ITEM, "details": {"name": "Shop", "description": "", "instructions": ""},
             "colour": "blue", "isOpenToAi": false}),
     )
     .unwrap();

@@ -10,7 +10,7 @@ import styles from './panels.module.css'
 export const MainPage: FC = () => {
   const { state, onScreen } = useFrameModel()
   const { left, sizes, share } = state.panels
-  const { sides, areDetailsShown, questions, versions, agents } = onScreen
+  const { sides, areDetailsShown, areInstructionsShown, questions, versions, agents } = onScreen
   const shares = { [SHARES[0]]: share.size, [SHARES[1]]: 1 - share.size } as CSSProperties
   return (
     <main className={styles.main} style={shares}>
@@ -29,6 +29,14 @@ export const MainPage: FC = () => {
       )}
       {agents.panel && (
         <ResizeHandle label="Resize activity" side="right" property="--width-activity" {...sizes.activity} />
+      )}
+      {areInstructionsShown && (
+        <ResizeHandle
+          label="Resize instructions for AI"
+          side="right"
+          property="--width-instructions"
+          {...sizes.instructions}
+        />
       )}
       {agents.apps && <ResizeHandle label="Resize AI apps" side="right" property="--width-apps" {...sizes.apps} />}
       <PageSide side={0} />

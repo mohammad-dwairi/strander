@@ -4,6 +4,7 @@ import type { Typed } from '@app/typed'
 import { Icon } from '@components/controls'
 import { FileIcon, nameOf } from '@records/codebase'
 import { isUnsaved, KindIcon } from '@records/item'
+import { areInstructionsUnsaved } from '@records/project'
 import { listRunning, programsIn, type Terminals } from '@records/terminal'
 import { isTicketUnsaved } from '@records/tracker'
 import { saveAll } from './save-all'
@@ -30,7 +31,7 @@ export interface Lost {
 export const countOf = ({ running, unsaved, comments, questions }: Lost) =>
   running.length + unsaved.length + comments.length + questions.length
 
-const unsavedIn = ({ writings, codeFiles, ticketWritings }: Typed): readonly LostThing[] => [
+const unsavedIn = ({ writings, codeFiles, ticketWritings, instructionWritings }: Typed): readonly LostThing[] => [
   ...[...writings.all()]
     .filter(([, writing]) => isUnsaved(writing))
     .map(([id, { saved }]) => ({ id, icon: <KindIcon kind={saved.content.kind} />, name: saved.title })),
@@ -44,7 +45,10 @@ const unsavedIn = ({ writings, codeFiles, ticketWritings }: Typed): readonly Los
     })),
   ...[...ticketWritings.all()]
     .filter(([, writing]) => isTicketUnsaved(writing))
-    .map(([id, { saved }]) => ({ id, icon: <Icon name="tracker" />, name: saved.title }))
+    .map(([id, { saved }]) => ({ id, icon: <Icon name="tracker" />, name: saved.title })),
+  ...[...instructionWritings.all()]
+    .filter(([, writing]) => areInstructionsUnsaved(writing))
+    .map(([id, { saved }]) => ({ id, icon: <Icon name="instructions" />, name: saved.title }))
 ]
 
 export const runningIn = async (terminals: Terminals): Promise<readonly LostThing[]> => {

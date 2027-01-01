@@ -5,6 +5,7 @@ import { saveTyped } from '@app/typed'
 import type { Shown } from '@ipc/types/shown'
 import { useCreateCodeFiles } from '@records/codebase'
 import { useCreateWritings } from '@records/item'
+import { useCreateInstructionWritings } from '@records/project'
 import { createQuestionDrafts } from '@records/question'
 import { createTerminals } from '@records/terminal'
 import { useCreateTicketWritings } from '@records/tracker'
@@ -19,6 +20,7 @@ export const useKeptOfWindow = () => {
   const writings = useCreateWritings()
   const codeFiles = useCreateCodeFiles()
   const ticketWritings = useCreateTicketWritings()
+  const instructionWritings = useCreateInstructionWritings()
   const [questionDrafts] = useState(createQuestionDrafts)
   const [terminals] = useState(createTerminals)
   /** What a notification leads to, until it is in sight. */
@@ -31,19 +33,20 @@ export const useKeptOfWindow = () => {
 
   // The app can quit without a word to the page, so what is typed is saved when the person turns to something else.
   useEffect(() => {
-    const saveAll = () => saveTyped({ writings, codeFiles, ticketWritings })
+    const saveAll = () => saveTyped({ writings, codeFiles, ticketWritings, instructionWritings })
     window.addEventListener('blur', saveAll)
     window.addEventListener('pagehide', saveAll)
     return () => {
       window.removeEventListener('blur', saveAll)
       window.removeEventListener('pagehide', saveAll)
     }
-  }, [writings, codeFiles, ticketWritings])
+  }, [writings, codeFiles, ticketWritings, instructionWritings])
 
   return {
     writings,
     codeFiles,
     ticketWritings,
+    instructionWritings,
     questionDrafts,
     terminals,
     shown,

@@ -64,7 +64,7 @@ const checkout: Project = {
   workspaceId: workspace.id,
   revision: 1,
   colour: 'teal',
-  details: { name: 'Checkout speed', description: '' },
+  details: { name: 'Checkout speed', description: '', instructions: '' },
   ...dates
 }
 
@@ -427,7 +427,7 @@ describe('Home', () => {
     projects = Array.from({ length: 300 }, (_, at) => ({
       ...checkout,
       id: `0193b5e2-7c4a-7d3e-9f21-${String(at).padStart(12, '0')}`,
-      details: { name: `Project ${at}`, description: '' }
+      details: { name: `Project ${at}`, description: '', instructions: '' }
     }))
     localStorage.setItem(`recent-projects-${workspace.id}`, JSON.stringify([projects[7].id]))
     await show()

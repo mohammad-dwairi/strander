@@ -8,6 +8,7 @@ const reasons: Record<string, string> = {
   'project.not-found': 'This project does not exist any more.',
   'project.changed': 'This project changed after you opened it. Save again to keep what you wrote here.',
   'project.closed-to-ai': 'This is closed to AI.',
+  'project.only-person': 'Only you write the instructions for AI.',
   'project.too-many': 'A workspace has 500 projects at most. Delete one that you no longer need first.',
   'item.not-found': 'This does not exist any more. Copy what you still need from here.',
   'item.changed': 'This changed after you opened it. Try again to keep what you wrote here.',

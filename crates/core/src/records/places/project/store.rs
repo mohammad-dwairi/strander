@@ -2,7 +2,7 @@ use rusqlite::{OptionalExtension, Row, Transaction, params};
 use time::OffsetDateTime;
 
 use super::{Colour, MOST_PROJECTS, Project, ProjectDetails};
-use crate::foundation::values::Id;
+use crate::foundation::values::{Id, Text};
 use crate::records::RecordError;
 use crate::records::database::Store;
 use crate::records::database::changes::{Operation, Record};
@@ -64,6 +64,7 @@ impl Store {
                         && workspace::check_personal(transaction, workspace).is_err()
                 }
             };
+            self.check_instructions(&Text::default(), &details)?;
             // An app would lose it at once, and the person would have one that nobody asked for.
             if self.is_for_ai() && !is_open {
                 return Err(RecordError::ClosedToAi);
@@ -105,6 +106,7 @@ impl Store {
         self.write(|transaction| {
             self.check_open(transaction, workspace, Some(id))?;
             let before = project_at(transaction, workspace, id, revision)?;
+            self.check_instructions(&before.details.instructions, &details)?;
             let now = OffsetDateTime::now_utc();
             let after = Project {
                 revision: revision + 1,
@@ -119,6 +121,18 @@ impl Store {
             Ok(after)
         })
     }
+
+    /// Every app is told to follow the instructions, so none writes them for the others.
+    fn check_instructions(
+        &self,
+        before: &Text<1000>,
+        after: &ProjectDetails,
+    ) -> Result<(), RecordError> {
+        match self.is_for_ai() && after.instructions != *before {
+            true => Err(RecordError::OnlyPersonInstructs),
+            false => Ok(()),
+        }
+    }
 }
 
 /// Writes a project, which has its new revision already.
@@ -127,7 +141,8 @@ pub(in crate::records) fn save(
     project: &Project,
 ) -> rusqlite::Result<()> {
     transaction.execute(
-        "UPDATE projects SET revision = ?2, name = ?3, description = ?4, updated_at = ?5, colour = ?6 WHERE id = ?1",
+        "UPDATE projects SET revision = ?2, name = ?3, description = ?4, updated_at = ?5, colour = ?6,
+         instructions = ?7 WHERE id = ?1",
         params![
             project.id,
             project.revision,
@@ -135,6 +150,7 @@ pub(in crate::records) fn save(
             project.details.description,
             Moment(project.updated_at),
             Word(project.colour),
+            project.details.instructions,
         ],
     )?;
     Ok(())
@@ -172,8 +188,8 @@ pub(in crate::records) fn project_at(
 fn insert(transaction: &Transaction<'_>, project: &Project) -> rusqlite::Result<()> {
     transaction.execute(
         "INSERT INTO projects
-         (id, workspace_id, revision, colour, name, description, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+         (id, workspace_id, revision, colour, name, description, instructions, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             project.id,
             project.workspace_id,
@@ -181,6 +197,7 @@ fn insert(transaction: &Transaction<'_>, project: &Project) -> rusqlite::Result<
             Word(project.colour),
             project.details.name,
             project.details.description,
+            project.details.instructions,
             Moment(project.created_at),
             Moment(project.updated_at)
         ],
@@ -199,6 +216,7 @@ fn project_of(row: &Row<'_>) -> rusqlite::Result<Project> {
         details: ProjectDetails {
             name: row.get("name")?,
             description: row.get("description")?,
+            instructions: row.get("instructions")?,
         },
         created_at,
         updated_at,

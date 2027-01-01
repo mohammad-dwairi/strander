@@ -26,7 +26,8 @@ async fn records() -> (tempfile::TempDir, Records, Tracker) {
     let records = Records::new(folder.path());
     let name = Line::parse("Acme").unwrap();
     (records.create_workspace(id(WORKSPACE), name, None).await).unwrap();
-    let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
+    let details =
+        from_value(json!({"name": "Checkout", "description": "", "instructions": ""})).unwrap();
     let project = records.create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue, None);
     project.await.unwrap();
     let details = from_value(json!({"name": "Work", "usesSprints": true})).unwrap();
@@ -171,7 +172,8 @@ async fn should_say_where_something_was_done_but_for_a_project_that_is_gone() {
     let (_folder, records, _tracker) = records().await;
     create(&records, 1, "task", json!([])).await;
     let gone = id(0xb2);
-    let details = from_value(json!({"name": "Old", "description": ""})).unwrap();
+    let details =
+        from_value(json!({"name": "Old", "description": "", "instructions": ""})).unwrap();
     let project = records.create_project(id(WORKSPACE), gone, details, Colour::Blue, None);
     let project = project.await.unwrap();
 

@@ -28,7 +28,8 @@ async fn records() -> (tempfile::TempDir, Records, Records) {
     let person = Records::new(folder.path());
     let name = Line::parse("Acme").unwrap();
     (person.create_workspace(id(WORKSPACE), name, None).await).unwrap();
-    let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
+    let details =
+        from_value(json!({"name": "Checkout", "description": "", "instructions": ""})).unwrap();
     (person
         .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue, None)
         .await)
@@ -819,7 +820,9 @@ async fn should_take_back_and_do_again_all_that_an_app_did_around_the_items() {
             states.push(everything(&person, &all).await);
         };
     }
-    let details = from_value(json!({"name": "Checkout 2", "description": "Faster"})).unwrap();
+    let details =
+        from_value(json!({"name": "Checkout 2", "description": "Faster", "instructions": ""}))
+            .unwrap();
     let teal = from_value(json!("teal")).unwrap();
     step!(app.change_project(workspace, id(PROJECT), 1, details, teal));
     step!(app.create_folder(workspace, project, id(0xe1), None, line("Notes")));
@@ -910,7 +913,8 @@ async fn should_take_back_what_an_app_created_with_all_that_it_put_into_it() {
     assert!(person.read_board(at).await.is_err());
 
     // The same for a project.
-    let details = from_value(json!({"name": "New", "description": ""})).unwrap();
+    let details =
+        from_value(json!({"name": "New", "description": "", "instructions": ""})).unwrap();
     app.create_project(workspace, id(0xb2), details, Colour::Blue, None)
         .await
         .unwrap();

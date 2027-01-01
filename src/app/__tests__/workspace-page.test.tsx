@@ -28,7 +28,7 @@ const acme: Workspace = { ...home, id: id('e2'), name: 'Acme', initials: null, i
 
 const projectOf = (at: number, name: string, description = ''): Project => ({
   ...{ id: id(`a${at}`), workspaceId: acme.id, revision: 1, colour: 'teal' },
-  ...{ details: { name, description }, ...dates }
+  ...{ details: { name, description, instructions: '' }, ...dates }
 })
 
 const nothing = { person: 0, apps: 0 }

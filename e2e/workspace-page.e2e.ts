@@ -46,7 +46,7 @@ describe('the page of a workspace in the built app', () => {
       await call('create_project', {
         workspaceId,
         id,
-        details: { name, description },
+        details: { name, description, instructions: '' },
         colour: 'blue',
         isOpenToAi: true
       })

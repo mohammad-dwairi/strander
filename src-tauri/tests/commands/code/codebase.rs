@@ -13,7 +13,7 @@ const CODEBASE: &str = "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0";
 pub fn with_project(window: &WebviewWindow<MockRuntime>) {
     let workspace = json!({"id": WORKSPACE, "name": "Acme"});
     call(window, "create_workspace", json!({ "args": workspace })).unwrap();
-    let details = json!({"name": "Checkout", "description": ""});
+    let details = json!({"name": "Checkout", "description": "", "instructions": ""});
     let project = json!({"workspaceId": WORKSPACE, "id": PROJECT, "details": details, "colour": "blue", "isOpenToAi": true});
     call(window, "create_project", json!({ "args": project })).unwrap();
 }

@@ -48,6 +48,7 @@ pub(crate) async fn mac() -> Mac {
     let details = ProjectDetails {
         name: Line::parse("Payments").unwrap(),
         description: Text::default(),
+        instructions: Text::default(),
     };
     records
         .create_project(workspace, project, details, Colour::Blue, None)
@@ -91,13 +92,27 @@ pub(crate) async fn start_in(
 
 /// What an action says, and whether it was done.
 pub(crate) async fn call(app: &Running, name: &'static str, takes: Value) -> (bool, String) {
+    let (is_done, text, _) = call_with_instructions(app, name, takes).await;
+    (is_done, text)
+}
+
+/// The same with the instructions of the person that came before it.
+pub(crate) async fn call_with_instructions(
+    app: &Running,
+    name: &'static str,
+    takes: Value,
+) -> (bool, String, Option<String>) {
     let takes = takes.as_object().unwrap().clone();
     let result = app
         .call_tool(CallToolRequestParams::new(name).with_arguments(takes))
         .await
         .unwrap();
-    let text = result.content[0].as_text().unwrap().text.clone();
-    (result.is_error != Some(true), text)
+    let mut parts: Vec<_> = (result.content.iter())
+        .map(|part| part.as_text().unwrap().text.clone())
+        .collect();
+    let text = parts.pop().unwrap();
+    assert!(parts.len() <= 1, "{parts:?}");
+    (result.is_error != Some(true), text, parts.pop())
 }
 
 pub(crate) async fn done(app: &Running, name: &'static str, takes: Value) -> Value {
@@ -132,6 +147,23 @@ pub(crate) async fn allow(agents: &Agents, name: &str) {
     see(agents, |state| !state.waiting.is_empty()).await;
     agents
         .decide(AppName::parse(name).unwrap(), true)
+        .await
+        .unwrap();
+}
+
+/// Writes what the person asks of every AI in a project.
+pub(crate) async fn instruct(mac: &Mac, project: Id, instructions: &str) {
+    let all = mac.records.list_projects(mac.workspace).await.unwrap();
+    let mut now = all.into_iter().find(|one| one.id == project).unwrap();
+    now.details.instructions = Text::parse(instructions).unwrap();
+    (mac.records)
+        .change_project(
+            mac.workspace,
+            project,
+            now.revision,
+            now.details,
+            now.colour,
+        )
         .await
         .unwrap();
 }

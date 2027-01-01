@@ -28,6 +28,7 @@ const show = (running: unknown[]) => {
     writings: nothing,
     codeFiles: nothing,
     ticketWritings: nothing,
+    instructionWritings: nothing,
     questionDrafts: { lost: () => [] },
     terminals: { state: () => ({ list: [{ id: 'one', name: 'Local' }] }) },
     onClose: vi.fn()
