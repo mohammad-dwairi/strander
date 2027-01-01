@@ -12,12 +12,12 @@ use crate::claims::Holders;
 
 /// The most characters of an overview, with the instructions of the person for the project, which take their room from it. With
 /// what the helper says itself it stays below the 4,096 that Claude Code takes.
-const LONGEST: usize = 1_750;
+const LONGEST: usize = 1_700;
 
 /// How many of them are kept for saying what was left out, and which part for what is written, which comes last.
 const ROOM_FOR_COUNTS: usize = 120;
 
-const PART_FOR_ITEMS: usize = 4;
+const PART_FOR_ITEMS: usize = 5;
 
 const LONGEST_DESCRIPTION: usize = 240;
 
