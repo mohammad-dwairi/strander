@@ -26,3 +26,4 @@ export {
   useTabOrder
 } from './tab-order'
 export { default as tabStyles } from './tab-order/tab-row.module.css'
+export { ZoomLevel } from './zoom-level'
