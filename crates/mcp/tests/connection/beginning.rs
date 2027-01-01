@@ -206,7 +206,8 @@ async fn should_know_the_project_of_a_worktree_that_is_elsewhere() {
 #[tokio::test]
 async fn should_keep_what_a_large_project_says_at_the_start_short() {
     let mac = mac().await;
-    let shop = mac.folder.path().join("shop");
+    // Longer than what is told of a folder, so that the length is the same wherever a computer has its temporary files.
+    let shop = mac.folder.path().join("shop".repeat(40));
     link_code(&mac, mac.project, &shop).await;
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;

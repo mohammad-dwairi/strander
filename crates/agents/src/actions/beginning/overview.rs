@@ -10,12 +10,12 @@ use crate::actions::tickets::meaning;
 use crate::claims::Holders;
 
 /// The most characters of an overview. With what the helper says itself it stays below the 4,096 that Claude Code takes.
-const LONGEST: usize = 2_100;
+const LONGEST: usize = 2_000;
 
 /// How many of them are kept for saying what was left out, and how many for what is written, which comes last.
 const ROOM_FOR_COUNTS: usize = 120;
 
-const ROOM_FOR_ITEMS: usize = 500;
+const ROOM_FOR_ITEMS: usize = 400;
 
 const LONGEST_DESCRIPTION: usize = 240;
 

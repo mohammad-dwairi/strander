@@ -203,8 +203,16 @@ describe('a tour that a person writes in the built app', () => {
     await picture('tour-order')
     const handle = await tour().$('button[aria-label="Drag It stays for a day"]').getElement()
     await browser.execute((element) => element.focus(), handle)
+    // A drag by the keys begins with the next frame of the window. A key that comes before it is lost.
+    const target = () =>
+      browser.execute(() => {
+        const place = document.querySelector('[aria-label="All steps"] [data-drop-target] [role=button]')
+        return place?.getAttribute('aria-label')
+      })
     await browser.keys('Enter')
+    await browser.waitUntil(async () => (await target())?.startsWith('Insert between'))
     await browser.keys('ArrowDown')
+    await browser.waitUntil(async () => (await target())?.startsWith('Insert after'))
     await browser.keys('Enter')
     await untilSteps((steps) => steps[1]?.title === 'It stays for a day')
   })
