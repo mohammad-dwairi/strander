@@ -118,6 +118,21 @@
   white-space: nowrap;
 }
 
+/* An app wrote in it, and the person did not look yet. */
+.news {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: var(--running);
+}
+
+/* The dot of an app that is in it says enough. */
+.news:not(:has(+ .actions)) {
+  display: none;
+}
+
 .actions {
   position: absolute;
   right: 12px;

@@ -110,6 +110,31 @@ pub const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "list_versions",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_version",
+        valid_args: r#"{"document": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0"}, "number": 1}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "save_version",
+        valid_args: r#"{"document": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0"}, "revision": 1, "name": null}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "go_back_to_version",
+        valid_args: r#"{"document": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0"}, "revision": 2, "number": 1}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "note_versions_seen",
+        valid_args: r#"{"document": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0"}, "number": 1}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "change_item",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "revision": 1, "details":
             {"title": "Raft in one page", "content": {"kind": "document", "text": "One leader", "screens": "headings"}}}"#,

@@ -13,16 +13,18 @@ import styles from './item-page.module.css'
 export interface ItemPageProps {
   readonly place: ItemOfPlace
   readonly writings: Writings
+  /** Whether something else has its place, such as an earlier version. What is typed in it can still be undone after that. */
+  readonly isAway?: boolean
 }
 
 /** A document or a scratch, which is read and written in the same place and looks the same for both. */
-export const ItemPage: FC<ItemPageProps> = ({ place, writings }) => {
+export const ItemPage: FC<ItemPageProps> = ({ place, writings, isAway = false }) => {
   const fresh = useFreshParts(place.id)
   const { writing, failure, onRetry } = useWriting(place, writings)
   const content = writing?.draft.content
   const { hasTexture, hasCable, width } = useLook(content && lookOf(content))
   return (
-    <div data-texture={hasTexture || undefined} className={styles.ground}>
+    <div hidden={isAway} data-texture={hasTexture || undefined} className={styles.ground}>
       <article data-kind={content?.kind} data-cable={hasCable || undefined} data-width={width} className={styles.page}>
         {hasCable && <Cable />}
         {failure && <Banner onRetry={onRetry}>{errorWords(failure)}</Banner>}

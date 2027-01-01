@@ -3,6 +3,7 @@
 mod formats;
 mod operations;
 mod store;
+mod version;
 
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -17,6 +18,7 @@ pub use formats::{
     Side, TextNode, Tour, TourCode, TourLines, TourPull, TourStep, Width,
 };
 pub(in crate::records) use store::{find, ids_of, item_at, kind_of, put_item, remove, save};
+pub use version::{DocumentAt, Version, VersionOrigin, VersionText, Versions};
 
 /// The most items a project has, and a workspace of its own, so that its contents stay quick to read and to draw.
 pub const MOST_ITEMS: usize = 500;
@@ -76,6 +78,8 @@ pub struct ItemSummary {
     /// The items it is linked to, each of which names it too.
     #[ts(type = "Array<string>")]
     pub linked: Vec<Id>,
+    /// Whether an app wrote a version of it that the person did not look at yet.
+    pub has_new_version: bool,
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub updated_at: OffsetDateTime,

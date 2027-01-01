@@ -73,6 +73,23 @@ CREATE INDEX items_by_change ON items (workspace_id, updated_at);
 CREATE INDEX items_by_folder ON items (folder_id);
 CREATE INDEX items_by_project ON items (project_id);
 
+-- What a document said at each of its versions, which are numbered for themselves. It is a whole copy, so that each is read by itself.
+CREATE TABLE versions (
+  number INTEGER PRIMARY KEY,
+  item_id TEXT NOT NULL REFERENCES items (id),
+  version INTEGER NOT NULL,
+  author_id TEXT NOT NULL REFERENCES people (id),
+  -- What made it, as JSON.
+  origin TEXT NOT NULL,
+  name TEXT,
+  -- Whether an app wrote it and the person did not look at it yet.
+  is_new INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  -- The last column, so that a list reads past no text.
+  text TEXT NOT NULL,
+  UNIQUE (item_id, version)
+) STRICT;
+
 -- A link has no direction, so each pair stands here in one order alone.
 CREATE TABLE links (
   number INTEGER PRIMARY KEY,
@@ -375,7 +392,7 @@ CREATE TABLE changes (
   -- The project that the record is in, or is.
   project_id TEXT,
   -- `workspace`, `project`, `folder`, `item`, `link`, `reminder`, `pinnednote`, `pin`, `question`, `codebase`, `linkedfolder`, `review`, `reviewcomment`, `tracker`, `column`, `sprint`, `ticket`,
-  -- `criterion`, `comment`, `attachment`, `reference` or `aiaccess`.
+  -- `criterion`, `comment`, `attachment`, `reference`, `aiaccess` or `version`.
   record TEXT NOT NULL,
   -- For a link the first of its two items, and for a reference the ticket. Null for the top level, whose order can change.
   record_id TEXT,

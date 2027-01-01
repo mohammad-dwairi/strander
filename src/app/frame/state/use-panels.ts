@@ -19,6 +19,7 @@ interface Panels {
   readonly isDetails: boolean
   readonly isActivity: boolean
   readonly isQuestions: boolean
+  readonly isVersions: boolean
   readonly isApps: boolean
   readonly isTerminal: boolean
   readonly isGit: boolean
@@ -28,6 +29,7 @@ const noPanels: Panels = {
   isDetails: false,
   isActivity: false,
   isQuestions: false,
+  isVersions: false,
   isApps: false,
   isTerminal: false,
   isGit: false
@@ -50,6 +52,8 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
   // The questions take turns with both in a project, and nothing else has any.
   const [areQuestionsOn, setQuestionsOn] = usePanelShown('questions', false)
   const areQuestionsShown = areQuestionsOn && hasProject
+  // So do the versions, which only a document has.
+  const [areVersionsShown, setVersionsShown] = usePanelShown('versions', false)
   // The apps take turns with all of them, everywhere.
   const [areAppsShown, showApps] = usePanelShown('apps', false)
   const sizes = {
@@ -58,6 +62,7 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
     ticket: usePanelWidth('ticket', 360),
     activity: usePanelWidth('activity', 320),
     questions: usePanelWidth('questions', 290),
+    versions: usePanelWidth('versions', 290),
     apps: usePanelWidth('apps', 290),
     terminal: usePanelHeight('terminal', 280),
     git: usePanelHeight('git', 348)
@@ -75,6 +80,7 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
     }
     if (isShown) {
       showApps(false)
+      setVersionsShown(false)
       if (hasProject) {
         setQuestionsOn(false)
       }
@@ -103,13 +109,22 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
     },
     switchTerminal: () => (terminal.isShown ? terminals.hide() : terminals.show()),
     setDetailsShown,
-    /** What is at the right: the apps before the questions, these before Activity, and Activity before the details. Home has no details. */
-    atRight: (isOfHome: boolean) => {
+    /** What is at the right: the apps before the questions, then the versions, Activity and the details. Home has no details. */
+    atRight: ({
+      isOfHome = false,
+      hasVersions = false
+    }: {
+      readonly isOfHome?: boolean
+      readonly hasVersions?: boolean
+    }) => {
       if (areAppsShown) {
         return 'apps'
       }
       if (areQuestionsShown) {
         return 'questions'
+      }
+      if (areVersionsShown && hasVersions) {
+        return 'versions'
       }
       if (isOfHome ? isActivityShown : isWorkShown) {
         return 'activity'
@@ -121,6 +136,14 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
     /** Shows or hides the questions, which take the place of the others. */
     showQuestions: (areShown: boolean) => {
       setQuestionsOn(areShown)
+      showApps(false)
+    },
+    /** Shows or hides the versions of a document, which take the place of the others. */
+    showVersions: (areShown: boolean) => {
+      setVersionsShown(areShown)
+      if (hasProject) {
+        setQuestionsOn(false)
+      }
       showApps(false)
     },
     showApps,
@@ -136,6 +159,7 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
       setDetailsShown(isShown)
       setWorkShown(false)
       setQuestionsOn(false)
+      setVersionsShown(false)
       showApps(false)
     },
     /** Hides every panel, or shows the ones again that were there before. */
@@ -144,12 +168,14 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
       readonly hasDetails: boolean
       readonly areDetailsShown: boolean
       readonly isActivityThere: boolean
+      readonly areVersionsThere: boolean
     }) => {
       const now: Panels = {
         left,
         isDetails: at.areDetailsShown,
         isActivity: at.isActivityThere,
         isQuestions: areQuestionsShown,
+        isVersions: at.areVersionsThere,
         isApps: areAppsShown,
         isTerminal: terminal.isShown,
         isGit: isGitShown
@@ -164,6 +190,7 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
         setDetailsShown(next.isDetails)
       }
       showActivity(at.isOwnHome, next.isActivity)
+      setVersionsShown(next.isVersions)
       if (hasProject) {
         setQuestionsOn(next.isQuestions)
       }

@@ -106,11 +106,13 @@ import type { NoticeChoices } from './types/notice-choices'
 import type { NotificationsState } from './types/notifications-state'
 import type { NumbersOfPullRequests } from './types/numbers-of-pull-requests'
 import type { OneAttachment } from './types/one-attachment'
+import type { OneDocument } from './types/one-document'
 import type { OnePlace } from './types/one-place'
 import type { OneProject } from './types/one-project'
 import type { OneQuestion } from './types/one-question'
 import type { OneTicket } from './types/one-ticket'
 import type { OneTracker } from './types/one-tracker'
+import type { OneVersion } from './types/one-version'
 import type { OneWorkspace } from './types/one-workspace'
 import type { OpenNow } from './types/open-now'
 import type { OpenTerminal } from './types/open-terminal'
@@ -178,9 +180,13 @@ import type { TrackerChange } from './types/tracker-change'
 import type { TrackerDeletion } from './types/tracker-deletion'
 import type { TrackerSummary } from './types/tracker-summary'
 import type { UpdateState } from './types/update-state'
+import type { VersionText } from './types/version-text'
 import type { VersionToInstall } from './types/version-to-install'
+import type { VersionToSave } from './types/version-to-save'
+import type { Versions } from './types/versions'
 import type { ViewedFile } from './types/viewed-file'
 import type { ViewedMark } from './types/viewed-mark'
+import type { WayBack } from './types/way-back'
 import type { WindowNews } from './types/window-news'
 import type { WindowOf } from './types/window-of'
 import type { WindowSought } from './types/window-sought'
@@ -365,6 +371,11 @@ export interface Commands {
   switch_branch: { args: BranchOfCodebase; result: null }
   unlink_codebase: { args: CodebaseOfProject; result: null }
   unlink_items: { args: ItemLink; result: null }
+  list_versions: { args: OneDocument; result: Versions }
+  read_version: { args: OneVersion; result: VersionText }
+  save_version: { args: VersionToSave; result: Versions }
+  go_back_to_version: { args: WayBack; result: Item }
+  note_versions_seen: { args: OneVersion; result: null }
   write_code_file: { args: CodeFileChange; result: string }
   write_log: { args: PageLine; result: null }
   write_terminal: { args: TerminalInput; result: null }
@@ -573,6 +584,11 @@ export const changesRecords: Record<CommandName, boolean> = {
   switch_branch: false,
   unlink_codebase: true,
   unlink_items: true,
+  list_versions: false,
+  read_version: false,
+  save_version: true,
+  go_back_to_version: true,
+  note_versions_seen: true,
   write_code_file: false,
   write_log: false,
   write_terminal: false,

@@ -1,0 +1,28 @@
+.line {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 6px 8px 6px 14px;
+  border-bottom: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-panel));
+}
+
+.words {
+  flex: 1;
+  min-width: 160px;
+  margin: 0;
+}
+
+.name {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.about {
+  margin-left: 10px;
+  color: var(--text-muted);
+}

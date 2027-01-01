@@ -12,6 +12,8 @@ const reasons: Record<string, string> = {
   'item.not-found': 'This does not exist any more. Copy what you still need from here.',
   'item.changed': 'This changed after you opened it. Try again to keep what you wrote here.',
   'item.other-kind': 'An item stays of the kind it was created as.',
+  'item.no-document': 'Only a document has versions.',
+  'item.no-version': 'This version does not exist any more.',
   'item.already-there': 'It is there already.',
   'item.elsewhere': 'Scratches and reminders are in Home alone.',
   'item.tour-without-project': 'A tour is in a project, because only a project has code.',

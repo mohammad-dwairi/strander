@@ -14,6 +14,7 @@ export type Panel =
   | 'activity'
   | 'work'
   | 'questions'
+  | 'versions'
   | 'apps'
 
 export const keepPanelShown = (panel: Panel, isShown: boolean) =>

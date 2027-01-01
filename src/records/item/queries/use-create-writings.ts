@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { call } from '@ipc/commands'
 import { noteSaved } from '@records/saving'
 import { createWritings } from '../writing'
-import { readAfterDeletion, write } from './cache'
+import { readAfterDeletion, writeItem } from './cache'
 
 /** What is being written in the window, which its views come and go without. */
 export const useCreateWritings = () => {
@@ -15,7 +15,7 @@ export const useCreateWritings = () => {
       save: async (change) => {
         const item = await call('change_item', change)
         noteSaved(cache, change.workspaceId)
-        await write(cache, change.workspaceId, item)
+        await writeItem(cache, change.workspaceId, item)
         return item
       },
       discard: (scratch) =>

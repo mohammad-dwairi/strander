@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { call } from '@ipc/commands'
 import { noteSaved } from '@records/saving'
-import { type Copy, write } from './cache'
+import { type Copy, writeItem } from './cache'
 
 /** Creates another item that says the same. Its links are its own, so it starts without any. */
 export const useCopyItem = () => {
@@ -22,7 +22,7 @@ export const useCopyItem = () => {
     },
     onSuccess: (created, { from: { workspaceId } }) => {
       noteSaved(cache, workspaceId)
-      return write(cache, workspaceId, created)
+      return writeItem(cache, workspaceId, created)
     }
   })
 }

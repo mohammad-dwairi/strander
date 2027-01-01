@@ -11,7 +11,8 @@ export {
   useItem,
   useItems,
   useRecentItems,
-  useToursOfPullRequest
+  useToursOfPullRequest,
+  writeItem
 } from './queries'
 export { useWriting } from './use-writing'
 export {

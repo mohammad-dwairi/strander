@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 import { codeThemes } from '@components/appearance/appearance'
 import bannerCss from '@components/controls/banner/banner.module.css?raw'
 import buttonCss from '@components/controls/button/button.module.css?raw'
+import markdownCss from '@components/markdown/markdown.module.css?raw'
 import changeCss from '@features/activity/change/change-page.module.css?raw'
 import codeCss from '../code-themes.css?raw'
 import css from '../tokens.css?raw'
@@ -254,9 +255,12 @@ it.each(Object.keys(both))(
 it.each(Object.keys(both))(
   'should have words that are easy to read on what a change added or removed in the %s theme',
   (theme) => {
-    const tints = [...changeCss.matchAll(/color-mix\(in srgb, var\(--(text-\w+)\) (\d+)%, transparent\)/g)]
+    const tintsIn = (css: string) => [
+      ...css.matchAll(/color-mix\(in srgb, var\(--(text-(?:added|removed))\) (\d+)%, transparent\)/g)
+    ]
+    const tints = [changeCss, markdownCss].flatMap(tintsIn)
 
-    expect(tints.map(([, tone]) => tone)).toEqual(['text-added', 'text-removed'])
+    expect(tints.map(([, tone]) => tone)).toEqual(['text-added', 'text-removed', 'text-added', 'text-removed'])
     for (const [, tone, share] of tints) {
       const tinted = withMixed(both[theme], tone, Number(share) / 100, 'bg-raised')
       for (const ink of [tone, 'text-strong', 'text-default', 'text-muted']) {

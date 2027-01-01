@@ -7,6 +7,6 @@ const WIDEST = 640
 
 /** How wide the person made a panel at a side on this Mac, or its first width. */
 export const usePanelWidth = (
-  panel: 'contents' | 'details' | 'ticket' | 'activity' | 'questions' | 'apps',
+  panel: 'contents' | 'details' | 'ticket' | 'activity' | 'questions' | 'versions' | 'apps',
   first: number
 ) => useKeptSize(`width-${panel}`, first, NARROWEST, WIDEST)

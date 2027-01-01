@@ -79,6 +79,7 @@ const recent = (last: string, kind: ItemKind, title: string, projectId: string |
     title,
     revision: 1,
     linked: [],
+    hasNewVersion: false,
     updatedAt: at.toISOString()
   }
 })

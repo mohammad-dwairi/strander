@@ -719,3 +719,34 @@
     margin: 0;
   }
 }
+
+/* What was changed from one text to another. A line says it too, for whoever does not tell the two colours apart. */
+.text [data-change='added'] {
+  background: color-mix(in srgb, var(--text-added) 13%, transparent);
+  text-decoration: underline;
+  text-decoration-color: var(--text-added);
+  text-underline-offset: 0.2em;
+}
+
+.text [data-change='removed'] {
+  background: color-mix(in srgb, var(--text-removed) 13%, transparent);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-removed);
+}
+
+/* The two would read as one word. */
+.text del + ins {
+  margin-left: 0.25em;
+}
+
+/* A block that is drawn as one, such as code, has them around it. */
+.text div[data-change] {
+  margin-bottom: 0.9333em;
+  padding: 8px;
+  border-radius: 9px;
+  text-decoration: none;
+}
+
+.text div[data-change] > :last-child {
+  margin-bottom: 0;
+}

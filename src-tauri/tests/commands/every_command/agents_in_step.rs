@@ -40,6 +40,8 @@ enum Why {
     IsInTheText,
     /// The page tells the core what is on screen, or what went wrong in it, and the windows are the person's own.
     IsOfThePage,
+    /// What an app changes in a document is a version by itself. The person alone saves others and goes back to one.
+    KeepsVersions,
     /// The person alone says which version of Strander runs.
     ReplacesStrander,
 }
@@ -47,8 +49,8 @@ enum Why {
 use Has::{Actions, Nothing};
 use Why::{
     ChangesWhoSees, DecidesOnApps, DecidesQuestions, Deletes, HasItsOwnTools, HomePage,
-    IsInTheText, IsOfThePage, ReachesTheMac, ReplacesStrander, RunsCode, SpeaksForThePerson,
-    Workspace,
+    IsInTheText, IsOfThePage, KeepsVersions, ReachesTheMac, ReplacesStrander, RunsCode,
+    SpeaksForThePerson, Workspace,
 };
 
 const HAS: &[(&str, Has)] = &[
@@ -255,6 +257,11 @@ const HAS: &[(&str, Has)] = &[
     ("unlink_pull_request", Actions(&["link_pull_request"])),
     ("unlink_codebase", Nothing(ReachesTheMac)),
     ("unlink_items", Actions(&["link"])),
+    ("list_versions", Actions(&["read_items"])),
+    ("read_version", Actions(&["read_change"])),
+    ("save_version", Nothing(KeepsVersions)),
+    ("go_back_to_version", Nothing(KeepsVersions)),
+    ("note_versions_seen", Nothing(IsOfThePage)),
     ("watch_agents", Nothing(IsOfThePage)),
     ("watch_window", Nothing(IsOfThePage)),
     ("write_code_file", Nothing(HasItsOwnTools)),

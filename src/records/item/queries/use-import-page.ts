@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { call } from '@ipc/commands'
 import type { PageToImport } from '@ipc/types/page-to-import'
 import { noteSaved } from '@records/saving'
-import { write } from './cache'
+import { writeItem } from './cache'
 
 /** Creates a page of a file of HTML that the person chooses, or gives nothing when they choose none. */
 export const useImportPage = () => {
@@ -15,7 +15,7 @@ export const useImportPage = () => {
         return
       }
       noteSaved(cache, workspaceId)
-      await write(cache, workspaceId, created)
+      await writeItem(cache, workspaceId, created)
     }
   })
 }

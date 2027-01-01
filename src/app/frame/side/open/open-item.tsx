@@ -57,7 +57,10 @@ export const OpenItem: FC<PageSideProps> = ({ side }) => {
       {item.kind === 'tour' ? (
         <TourPage place={place} {...tourPropsOf(state, place.id)} onOpenPull={onScreen.pulls.openAt} />
       ) : (
-        <ItemPage place={place} writings={writings} />
+        <>
+          <ItemPage place={place} writings={writings} isAway={onScreen.versions.isLooking(place.id)} />
+          {onScreen.versions.pageOf(place, item.title)}
+        </>
       )}
     </ItemLinks>
   )

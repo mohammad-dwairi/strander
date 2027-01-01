@@ -16,4 +16,8 @@ place: number, kind: ItemKind, title: string, revision: number,
 /**
  * The items it is linked to, each of which names it too.
  */
-linked: Array<string>, updatedAt: string, };
+linked: Array<string>, 
+/**
+ * Whether an app wrote a version of it that the person did not look at yet.
+ */
+hasNewVersion: boolean, updatedAt: string, };

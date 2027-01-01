@@ -13,14 +13,16 @@ import { RightPanel } from './right-panel'
 export const Middle: FC = () => {
   const { state, onScreen } = useFrameModel()
   const { sizes, left, isTerminalShown, isGitShown } = state.panels
-  const { sides, areDetailsShown, questions, agents } = onScreen
+  const { sides, areDetailsShown, questions, versions, agents } = onScreen
   const upper = useRef<HTMLDivElement>(null)
   const main = () => upper.current?.querySelector(':scope > main')
   useSlideIn({ side: 'left', find: () => main()?.previousElementSibling, isThere: left !== undefined })
   useSlideIn({
     side: 'right',
     find: () => upper.current?.querySelector(':scope > main ~ :not([role="separator"])'),
-    isThere: Boolean(sides.beside || areDetailsShown || questions.panel || agents.panel || agents.apps),
+    isThere: Boolean(
+      sides.beside || areDetailsShown || questions.panel || versions.panel || agents.panel || agents.apps
+    ),
     beside: onScreen.openId
   })
   useSlideIn({
@@ -38,6 +40,7 @@ export const Middle: FC = () => {
     '--width-ticket': `${sizes.ticket.size}px`,
     '--width-activity': `${sizes.activity.size}px`,
     '--width-questions': `${sizes.questions.size}px`,
+    '--width-versions': `${sizes.versions.size}px`,
     '--width-apps': `${sizes.apps.size}px`
   } as CSSProperties
   return (

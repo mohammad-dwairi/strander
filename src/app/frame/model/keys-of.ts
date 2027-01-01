@@ -57,7 +57,7 @@ export const keysOf = (model: Omit<FrameModel, 'isCovered'>): KeyActions => {
   const { state, onScreen, ways } = model
   const { panels, asks, terminals } = state
   const others = state.workspaces.filter(({ isPersonal }) => !isPersonal)
-  const { sides, blocked, agents, areDetailsShown } = onScreen
+  const { sides, blocked, agents, versions, areDetailsShown } = onScreen
   const { item, tracker } = sides.used
   return {
     searchAll: () => ways.search('all'),
@@ -92,7 +92,8 @@ export const keysOf = (model: Omit<FrameModel, 'isCovered'>): KeyActions => {
         isOwnHome: sides.isOwnHome,
         hasDetails: sides.detailed !== undefined,
         areDetailsShown,
-        isActivityThere: Boolean(agents.panel)
+        isActivityThere: Boolean(agents.panel),
+        areVersionsThere: Boolean(versions.panel)
       }),
     ...tabKeys(model),
     ...((item?.kind === 'document' || item?.kind === 'tour') && { present: () => ways.present(item.id) }),

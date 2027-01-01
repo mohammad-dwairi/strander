@@ -34,11 +34,11 @@ pub use code::{
     Review, ReviewAt, ReviewComment, ReviewSpot,
 };
 pub use content::{
-    Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Document, Folder,
-    GroupNode, Item, ItemDetails, ItemKind, ItemNode, ItemSummary, LineEnd, LineStyle, Look,
-    MOST_FOLDERS, MOST_ITEMS, Page, PageNode, Paper, RecentItem, Scratch, Screens, Shape,
+    Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Document, DocumentAt,
+    Folder, GroupNode, Item, ItemDetails, ItemKind, ItemNode, ItemSummary, LineEnd, LineStyle,
+    Look, MOST_FOLDERS, MOST_ITEMS, Page, PageNode, Paper, RecentItem, Scratch, Screens, Shape,
     ShapeNode, Side, TextNode, Tour, TourCode, TourLines, TourOfPullRequest, TourPull, TourStep,
-    Width,
+    Version, VersionOrigin, VersionText, Versions, Width,
 };
 pub use database::{Actor, AppName, VERSION as DATABASE_VERSION};
 use database::{Hooks, Store};
