@@ -1,6 +1,7 @@
 import { find, mix, smooth } from '../scroll/timeline'
 import { type Act } from '../stage'
 import { type Room, running } from '../strands'
+import { startParts } from './parts'
 
 /** The strand that leads to each of the things that agents do. */
 const STRAND_OF_DEED = [2, 3, 1, 4, 5, 0]
@@ -34,6 +35,9 @@ const startExample = () => {
   })
 }
 
+/** The cable beside pictures and words is thinner than the one on the first screen. */
+const thinner = (room: Room): Room => ({ ...room, thick: room.thick * (room.isNarrow ? 0.62 : 0.8) })
+
 /** A cable leads from the document of the example down past all that agents do, and each picture has a strand of it. */
 export const startAgents = (): Act[] => {
   startExample()
@@ -41,7 +45,6 @@ export const startAgents = (): Act[] => {
   const deeds = [...document.querySelectorAll<HTMLElement>('.deeds > li')]
   const pictures = deeds.map((deed) => find('picture', deed))
 
-  const thinner = (room: Room): Room => ({ ...room, thick: room.thick * (room.isNarrow ? 0.62 : 0.8) })
   const spineOf = ({ width }: Room) => {
     const { left } = pictures[0].getBoundingClientRect()
     return width < 860 ? left / 2 : left - width * 0.028
@@ -69,6 +72,7 @@ export const startAgents = (): Act[] => {
   }
 
   return [
+    ...startParts(thinner),
     lead,
     ...deeds.map((deed, index): Act => ({
       section: deed,
@@ -90,7 +94,7 @@ export const startAgents = (): Act[] => {
               bottom: isLast ? leave : bottom,
               from: beginning()
             },
-            { isOf: (strand) => isLast || strand === STRAND_OF_DEED[index], to: picture.left + 50, share }
+            [{ isOf: (strand) => isLast || strand === STRAND_OF_DEED[index], to: picture.left + 50, share }]
           )
         }
       }

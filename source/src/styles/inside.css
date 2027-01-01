@@ -1,37 +1,59 @@
 /* The pictures of what is in the app, beside one another, the chosen one in the middle. */
 .inside {
+  /* The names, the picture in the middle and the words below it all have this width. */
+  --wide: min(76vw, 1240px, calc((100vh - 250px) * 1.5696));
+
   padding-block: clamp(110px, 20vh, 220px) clamp(80px, 12vh, 140px);
 }
 
 .inside .beat {
-  max-width: calc(var(--side) + 62vw);
+  text-align: center;
 }
 
+/* The names of the pictures, as the tabs of the window below them. */
 .kinds {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 28px;
+  gap: 4px;
+  width: var(--wide);
+  margin: 32px auto 0;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg-frame);
+  box-shadow: 0 0 0 1px var(--line-control);
+}
+
+.kinds li {
+  flex: 1;
 }
 
 .kinds .choice {
+  justify-content: center;
+  padding-inline: 6px;
+  border-color: transparent;
+  background: none;
   font-size: 16px;
 }
 
-.choice.choice {
-  &::after {
-    display: none;
-  }
+.kinds .choice::after {
+  display: none;
+}
+
+.kinds .choice:hover,
+.kinds .choice[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--bg-row-selected);
+}
+
+.kinds .choice[aria-pressed='true'] {
+  border-color: var(--accent);
 }
 
 .slides {
-  --wide: min(76vw, 1240px, calc((100vh - 250px) * 1.5696));
-
   position: relative;
   display: flex;
   gap: clamp(14px, 2.4vw, 40px);
-  margin-top: 40px;
-  padding: 0 calc((100% - var(--wide)) / 2) 30px;
+  margin-top: 14px;
+  padding: 1px calc((100% - var(--wide)) / 2) 30px;
   overflow: auto hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
@@ -77,7 +99,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  width: min(76vw, 1240px, calc((100vh - 250px) * 1.5696));
+  width: var(--wide);
   margin-inline: auto;
 }
 
@@ -104,22 +126,19 @@
 }
 
 @media (max-width: 859px) {
-  .slides {
+  .inside {
     --wide: min(84vw, 640px);
-
-    margin-top: 28px;
   }
+}
 
-  .below {
-    width: 84vw;
-  }
-
+/* All names do not fit in one line. */
+@media (max-width: 600px) {
   .kinds {
-    justify-content: center;
+    flex-wrap: wrap;
   }
 
-  .inside .beat {
-    max-width: none;
+  .kinds li {
+    flex: 1 1 auto;
   }
 }
 

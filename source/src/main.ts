@@ -18,11 +18,5 @@ startName()
 startDownload()
 startInside()
 startCompare()
-startStage(startStrands(find('.strands')), [
-  startOpen(),
-  startTour(),
-  ...startAgents(),
-  startSwitch(),
-  startList(),
-  startLast()
-])
+startTour()
+startStage(startStrands(find('.strands')), [startOpen(), ...startAgents(), startSwitch(), startList(), startLast()])

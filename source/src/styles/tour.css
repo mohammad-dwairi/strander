@@ -1,6 +1,6 @@
-/* A tour as it is in the app: over the whole window, the words large at the left and the lines beside them. */
+/* A window of Strander to use. Over a picture of a project, a tour opens as it does in the app. */
 .tour {
-  padding-top: clamp(90px, 13vh, 130px);
+  padding-block: clamp(90px, 13vh, 130px) 40px;
 }
 
 .tour .beat {
@@ -12,28 +12,135 @@
   margin-inline: auto;
 }
 
-.kinds-of-tour {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 28px;
+.frame {
+  position: relative;
+  container: tour / size;
+  width: min(100% - 2 * var(--side), 1240px, max(720px, (100vh - 150px) * 1.5696));
+  margin: 28px auto 0;
+  aspect-ratio: 1984 / 1264;
+  border-radius: 12px;
+  background: var(--bg-frame);
+  box-shadow:
+    0 0 0 1px var(--line-control),
+    0 30px 80px rgb(8 11 26 / 50%);
+  overflow: clip;
 }
 
-.led {
+.project,
+.shown-tour {
+  position: absolute;
+  inset: 0;
+}
+
+.project img {
+  width: 100%;
+}
+
+/* The names of the tours are in the picture, and can be pressed there. */
+.project button {
+  position: absolute;
+  left: 3.87%;
+  width: 19.52%;
+  height: 3.04%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.project button:nth-of-type(1) {
+  top: 35.95%;
+}
+
+.project button:nth-of-type(2) {
+  top: 38.99%;
+}
+
+.project button:nth-of-type(3) {
+  top: 42.03%;
+}
+
+.project button:hover {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.project button:focus-visible {
+  outline-offset: 0;
+}
+
+/* A project has a colour of its own in the app. That of this one is teal. */
+.shown-tour {
+  --accent: #63c0c7;
+  --action: #23757a;
+  --action-hover: #307d82;
+  --strand: #565f7c;
+
   display: flex;
   flex-direction: column;
-  min-height: min(100vh, 1100px);
-  min-height: min(100svh, 1100px);
-  padding: 84px var(--side) 34px;
-  /* Every size follows the window, as in the app. */
-  font-size: clamp(16px, min(1.55vw, 2.3vh), 28px);
+  background: #171a21;
+  font-size: clamp(14px, 2.55cqmin, 40px);
+  transition:
+    opacity 220ms var(--ease),
+    visibility 220ms;
+}
+
+.frame:not([data-is='tour']) .shown-tour {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.head-of-tour {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 52px;
+  padding: 0 12px 0 20px;
+}
+
+.lights {
+  display: flex;
+  gap: 8px;
+  margin-right: 28px;
+}
+
+.lights i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+
+.lights i:nth-child(2) {
+  background: #febc2e;
+}
+
+.lights i:nth-child(3) {
+  background: #28c840;
 }
 
 .name-of-tour {
-  min-height: 1.5em;
+  flex: 1;
   color: var(--text-muted);
-  font-size: 15px;
+  font-size: 13px;
+}
+
+.head-of-tour button,
+.lead > button {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-default);
+  cursor: pointer;
+}
+
+.shown-tour button:hover:not(:disabled) {
+  background: var(--bg-row-selected);
 }
 
 .slide {
@@ -41,43 +148,34 @@
   flex: 1;
   grid-template-columns: minmax(0, 0.76fr) minmax(0, 1fr);
   align-items: center;
-  gap: 32px 8vw;
-}
-
-.words-of-step > div {
-  animation: come 480ms var(--ease);
+  gap: 3.4em;
+  min-height: 0;
+  padding: 0 3.4em 0 4.6em;
 }
 
 .words-of-step h3 {
-  font-size: 2.1em;
-  line-height: 1.12;
+  font-size: 2.2em;
+  line-height: 1.15;
 }
 
 [data-is='opening'] .words-of-step h3 {
-  font-size: 3em;
-  line-height: 1.06;
+  font-size: 3.4em;
+  line-height: 1.08;
 }
 
 .words-of-step p {
-  max-width: 30em;
-  margin-top: 1em;
+  margin-top: 1.1em;
 }
 
 .words-of-step u {
   color: var(--text-strong);
-  text-decoration: underline 2px var(--strand-3);
+  text-decoration: underline 2px var(--accent);
   text-underline-offset: 5px;
 }
 
 .words-of-step .size-of-tour {
   color: var(--text-muted);
-  font-size: 15px;
-}
-
-.words-of-step .button {
-  margin-top: 1.6em;
-  border: 0;
-  cursor: pointer;
+  font-size: 13px;
 }
 
 [data-is='opening'] .file,
@@ -87,9 +185,8 @@
 
 .contents button {
   display: flex;
-  min-height: 44px;
-  align-items: baseline;
   gap: 1em;
+  align-items: baseline;
   width: 100%;
   padding: 0.55em 0.8em;
   border: 0;
@@ -100,20 +197,15 @@
   text-align: left;
 }
 
-.contents button:hover {
-  background: var(--bg-row-selected);
-}
-
 .contents span {
-  min-width: 1em;
+  min-width: 1.2em;
   color: var(--text-muted);
 }
 
 .file {
-  border: 1px solid var(--line-control);
   border-radius: 12px;
   background: #171a21;
-  box-shadow: 0 24px 60px rgb(8 11 26 / 38%);
+  box-shadow: var(--shadow-raised);
   overflow: clip;
 }
 
@@ -162,7 +254,7 @@
 }
 
 .code [data-is='lit'] {
-  background: rgb(169 179 255 / 9%);
+  background: none;
 }
 
 .code i {
@@ -211,10 +303,25 @@
 
 .lead {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  margin-top: 24px;
+  gap: 10px;
+  padding-bottom: 16px;
+}
+
+.lead > button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.shown-tour [data-go='next']:not(:disabled) {
+  background: var(--action);
+  color: var(--on-colour);
+}
+
+.shown-tour [data-go='next']:hover:not(:disabled) {
+  background: var(--action-hover);
 }
 
 /* The steps as beads on a strand. */
@@ -224,7 +331,7 @@
 
 .dots li {
   position: relative;
-  width: 44px;
+  width: 36px;
 }
 
 .dots li:not(:last-child)::before {
@@ -233,96 +340,205 @@
   left: 50%;
   width: 100%;
   height: 2px;
-  background: var(--strand-6);
+  background: var(--strand);
   content: '';
 }
 
-.dots [data-was]::before {
-  background: var(--strand-3) !important;
+.dots [data-was]:not(:last-child)::before {
+  background: var(--accent);
 }
 
 .dots button {
   position: relative;
   display: grid;
   width: 100%;
-  height: 48px;
+  height: 44px;
   place-items: center;
   padding: 0;
   border: 0;
-  background: none;
+  background: none !important;
   cursor: pointer;
 }
 
 .dots button::before {
-  width: 13px;
-  height: 13px;
-  border: 2px solid var(--strand-6);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--strand);
   border-radius: 50%;
-  background: var(--stage);
+  background: #171a21;
   content: '';
 }
 
 .dots button:hover::before,
 .dots [data-was] button::before {
-  border-color: var(--strand-3);
+  border-color: var(--accent);
 }
 
 .dots [data-was] button::before {
-  background: var(--strand-3);
+  background: var(--accent);
 }
 
 .dots [aria-current]::before {
-  width: 15px;
-  height: 15px;
-  border-color: var(--strand-3);
-  background: var(--strand-3);
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--strand-3) 28%, transparent);
+  width: 12px;
+  height: 12px;
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
-@media (max-width: 859px) {
-  .led {
-    padding: 92px 14px 34px var(--side);
-    font-size: 16px;
+.thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
+  pointer-events: none;
+}
+
+.thread[data-away] {
+  display: none;
+}
+
+.thread path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  stroke-width: 2px;
+}
+
+.thread rect {
+  fill: currentcolor;
+}
+
+.draws path {
+  animation: draw 620ms var(--ease) both;
+}
+
+.draws rect {
+  animation: come 260ms 460ms var(--ease) both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* What uses the window, until the person does. */
+.pointer {
+  position: absolute;
+  z-index: 2;
+  top: -3px;
+  left: -5px;
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 50%));
+  opacity: 0;
+  pointer-events: none;
+  translate: 50cqw 70cqh;
+  transition:
+    translate 900ms cubic-bezier(0.45, 0.05, 0.2, 1),
+    opacity 300ms;
+}
+
+[data-plays] .pointer {
+  opacity: 1;
+}
+
+.presses {
+  animation: press 260ms ease-out;
+}
+
+@keyframes press {
+  40% {
+    scale: 0.8;
+  }
+}
+
+.plays-itself {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+  padding-inline: var(--side);
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.plays {
+  min-width: 86px;
+  min-height: 44px;
+  border: 0;
+  cursor: pointer;
+}
+
+/* The window is high and narrow, and the code is below what is said of it. */
+@media (max-width: 640px), (max-width: 859px) and (orientation: portrait) {
+  .frame {
+    width: min(100% - 28px, 420px);
+    min-height: 670px;
+    aspect-ratio: 1 / 2;
+  }
+
+  /* On the smallest phones the window is higher than its picture would be, so its right edge is cut off. */
+  .project {
+    right: auto;
+    aspect-ratio: 1 / 2;
+  }
+
+  .project button {
+    left: 14.54%;
+    width: 73.3%;
+    height: 3.64%;
+  }
+
+  .project button:nth-of-type(1) {
+    top: 43%;
+  }
+
+  .project button:nth-of-type(2) {
+    top: 46.67%;
+  }
+
+  .project button:nth-of-type(3) {
+    top: 50.3%;
+  }
+
+  .shown-tour {
+    font-size: 15px;
   }
 
   .name-of-tour {
-    display: none;
+    text-align: left;
   }
 
   .slide {
     grid-template-columns: minmax(0, 1fr);
-    align-content: center;
-  }
-
-  /* As high as the longest words, so that the code stays where it is. */
-  .words-of-step {
-    display: flex;
-    align-items: end;
-    justify-content: center;
-    min-height: 270px;
+    grid-template-rows: 1fr auto;
+    gap: 20px;
+    padding: 0 14px;
   }
 
   .words-of-step h3 {
-    font-size: 26px;
+    font-size: 24px;
   }
 
   [data-is='opening'] .words-of-step h3 {
-    font-size: 34px;
+    font-size: 32px;
   }
 
-  /* The strands go up in the room at the left. */
   .shown {
-    min-height: 396px;
-    padding-left: 22px;
+    align-self: start;
+    min-height: 330px;
   }
 
   .code {
-    font-size: clamp(11px, 3vw, 15px);
+    font-size: 11px;
   }
 
   .code li {
-    gap: 12px;
-    padding-inline: 12px;
+    gap: 10px;
+    padding-inline: 8px;
   }
 
   .code code {
@@ -330,21 +546,15 @@
     text-indent: -2ch;
   }
 
-  .lead {
-    gap: 4px;
-  }
-
   .dots li {
-    width: 34px;
+    width: 30px;
   }
 }
 
-@media (max-width: 859px) and (orientation: portrait) {
-  .words-of-step {
-    text-align: center;
-  }
-
-  .words-of-step p {
-    margin-inline: auto;
+/* A phone on its side. */
+@container tour (max-height: 500px) and (min-width: 600px) {
+  .code {
+    font-size: 0.68em;
+    line-height: 1.55;
   }
 }

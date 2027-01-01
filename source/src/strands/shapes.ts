@@ -138,11 +138,12 @@ export interface Leave {
 
 /** A cable from the top to the bottom, of which a strand can go behind something beside it. */
 export const running =
-  (room: Room, { at, top, bottom, from }: Line, leave?: Leave): Shape =>
+  (room: Room, { at, top, bottom, from }: Line, leaves: readonly Leave[] = []): Shape =>
   (strand, along, into) => {
     const y = mix(top, bottom, along)
     const { aside, up } = aroundCable(strand, turnAt(y - from, room), room.thick)
-    const gone = leave?.isOf(strand) ? leave.share(y) : 0
+    const leave = leaves.find(({ isOf, share }) => isOf(strand) && share(y) > 0)
+    const gone = leave?.share(y) ?? 0
     // Across the cable, also where it goes aside.
     const lean = (at(y + 1) - at(y - 1)) / 2
     const across = aside / Math.hypot(1, lean)
@@ -164,37 +165,6 @@ export const between =
     into.x = mix(from.x, to.x, isDown ? smooth(along) : along) + (isDown ? aside : 0)
     into.y = mix(from.y, to.y, isDown ? along : smooth(along)) + (isDown ? 0 : aside)
     into.z = up
-  }
-
-/** All of them as one from below some words, past the end of these, and then apart to the lines that are meant. */
-export const opened =
-  ({ thick }: Room, start: End, bend: number, edge: number, upper: number, lower: number): Shape =>
-  (strand, along, into) => {
-    into.x = mix(start.x, edge, along)
-    const apart = smooth((into.x - bend) / (edge - bend))
-    into.y = mix(start.y, mix(upper, lower, strand / 6), apart)
-    into.z = (3 - Math.abs(strand - 3)) * thick * 2 * (1 - apart)
-  }
-
-/** Up from below as a cable, beside a sheet, and then into the lines of it that are read, each strand at its own height. */
-export const holding =
-  (room: Room, foot: End, edge: number, upper: number, lower: number): Shape =>
-  (strand, along, into) => {
-    const { thick } = room
-    // The strand at the left goes highest, so that none crosses another.
-    const lane = foot.x + (strand - 3) * thick * 1.6
-    const y = mix(upper, lower, strand / 6)
-    const radius = edge - lane
-    const straight = Math.max(0, foot.y - y - radius)
-    const gone = along * (straight + (radius * PI) / 2)
-    const { aside, up } = aroundCable(strand, turnAt(gone, room), thick)
-    const wound = smooth((straight - gone) / (thick * 34))
-    const turn = Math.max(0, gone - straight) / radius
-    // It comes in from the edge of the window.
-    const from = 70 * (1 - smooth(gone / 150))
-    into.x = mix(lane, foot.x + aside, wound) + radius * (1 - cos(turn)) - from
-    into.y = foot.y - Math.min(gone, straight) - radius * sin(turn)
-    into.z = up * wound
   }
 
 /** A cable that comes down at the left, and gives each row of a list the strand that is the line below it. */

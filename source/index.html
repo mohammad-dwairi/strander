@@ -66,16 +66,16 @@
         <section class="act inside" id="inside" aria-label="What is inside">
           <div class="beat">
             <h2>Now it is side by side.</h2>
-            <ul class="kinds">
-              <li><button type="button" class="choice">Documents</button></li>
-              <li><button type="button" class="choice">Canvases</button></li>
-              <li><button type="button" class="choice">Trackers</button></li>
-              <li><button type="button" class="choice">Pages</button></li>
-              <li><button type="button" class="choice">Code</button></li>
-              <li><button type="button" class="choice">Git</button></li>
-              <li><button type="button" class="choice">Terminal</button></li>
-            </ul>
           </div>
+          <ul class="kinds">
+            <li><button type="button" class="choice">Documents</button></li>
+            <li><button type="button" class="choice">Canvases</button></li>
+            <li><button type="button" class="choice">Trackers</button></li>
+            <li><button type="button" class="choice">Pages</button></li>
+            <li><button type="button" class="choice">Code</button></li>
+            <li><button type="button" class="choice">Git</button></li>
+            <li><button type="button" class="choice">Terminal</button></li>
+          </ul>
           <div class="slides" tabindex="0" role="group" aria-label="Pictures of Strander">
             <picture
               ><source media="(max-width: 600px)" srcset="./images/doc-dark-narrow.webp" width="1118" height="1208" />
@@ -186,301 +186,367 @@
         <div class="beat">
           <h2>Understand what your agents built.</h2>
           <p>
-            A code tour leads you through it, one step at a time, with the words large and the lines beside them. Ask
-            your agent for one, or write it yourself.
+            A code tour leads you through a feature, a codebase or a pull request, one step at a time. Ask your agent
+            for one, or write it yourself.
           </p>
-          <ul class="kinds-of-tour" aria-label="Tours to try">
-            <li><button type="button" class="choice">Of a feature</button></li>
-            <li><button type="button" class="choice">Of a codebase</button></li>
-            <li><button type="button" class="choice">Of a pull request</button></li>
-          </ul>
         </div>
-        <div class="led" role="group" aria-label="An example of a code tour">
-          <p class="name-of-tour"></p>
-          <div class="slide">
-            <div class="words-of-step" aria-live="polite"></div>
-            <div class="shown">
-              <ol class="contents" aria-label="All steps"></ol>
-              <div class="file">
-                <p class="path"></p>
-                <ol class="code"></ol>
-              </div>
-            </div>
-          </div>
-          <div class="lead">
-            <button type="button" class="round" data-go="back" aria-label="Previous step">
-              <svg
-                viewBox="0 0 16 16"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m10 3-5 5 5 5" />
-              </svg>
-            </button>
-            <ol class="dots"></ol>
-            <button type="button" class="round main" data-go="next" aria-label="Next step">
-              <svg
-                viewBox="0 0 16 16"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m6 3 5 5-5 5" />
-              </svg>
-            </button>
-          </div>
+        <div class="plays-itself">
+          <button type="button" class="button second plays">Play</button>
+          <p>It plays by itself. Press anything in the window to use it yourself.</p>
         </div>
-      </section>
-
-      <section class="sheet parts">
-        <article class="part wide">
-          <div>
-            <h2>Documents that say it in the right form.</h2>
-            <p>
-              Key numbers, charts, decisions and phases that follow the tickets. You write, and Strander makes it look
-              right. Present it when it is done.
-            </p>
-          </div>
-          <picture
-            ><source media="(max-width: 600px)" srcset="./images/part-chart-narrow.webp" width="1118" height="1208" />
-            <img
-              src="./images/part-chart.webp"
-              width="1860"
-              height="1185"
-              alt="A document in Strander, with three key numbers and a chart of bars"
-              loading="lazy"
-          /></picture>
-        </article>
-        <article class="part beside">
-          <div>
-            <h3>Review a pull request where the plan is.</h3>
-            <p>
-              Comments stand right at the lines. Mark what you have viewed, and GitHub knows it too. Send your review
-              when you are ready.
-            </p>
-          </div>
-          <picture
-            ><source media="(max-width: 600px)" srcset="./images/part-files-narrow.webp" width="1118" height="1208" />
-            <img
-              src="./images/part-files.webp"
-              width="1860"
-              height="1185"
-              alt="A pull request in Strander, with its files in folders, two of them marked as viewed, and a comment at a line"
-              loading="lazy"
-          /></picture>
-        </article>
-        <div class="pair">
-          <article class="part">
-            <div>
-              <h3>Keep the folders that you have.</h3>
-              <p>
-                Link a folder of your Mac to a project. Its images open right there, and the rest in their own apps.
-              </p>
-            </div>
+        <div class="frame" role="group" aria-label="Strander, with three code tours to open">
+          <div class="project">
             <picture
               ><source
-                media="(max-width: 600px)"
-                srcset="./images/part-folders-narrow.webp"
-                width="1118"
-                height="1208" />
+                media="(max-width: 640px), (max-width: 859px) and (orientation: portrait)"
+                srcset="./images/tour-window-narrow.webp"
+                width="990"
+                height="1980" />
               <img
-                src="./images/part-folders.webp"
-                width="1860"
-                height="1185"
-                alt="An image from a linked folder in Strander, beside the names of the other files"
+                src="./images/tour-window.webp"
+                width="1984"
+                height="1264"
+                alt="A project in Strander, with its documents and tours at the left"
                 loading="lazy"
             /></picture>
-          </article>
-          <article class="part">
-            <div>
-              <h3>Begin the day at Home.</h3>
-              <p>See your reminders, what waits in each workspace, and what you worked on last.</p>
-            </div>
-            <picture
-              ><source media="(max-width: 600px)" srcset="./images/part-home-narrow.webp" width="1118" height="1208" />
-              <img
-                src="./images/part-home.webp"
-                width="1860"
-                height="1185"
-                alt="Home in Strander, with reminders, three workspaces and what was changed last"
-                loading="lazy"
-            /></picture>
-          </article>
-        </div>
-      </section>
-
-      <section class="sheet agents" id="agents">
-        <div class="first">
-          <div class="words">
-            <h2>Your agents work here too.</h2>
-            <p>They read the plan, take a ticket and write down what was decided. When they need you, they ask.</p>
-            <p class="quiet">
-              AI access is off until you turn it on, and each app asks you once before it can do anything.
-            </p>
-            <p class="quiet">Try it: press an answer. This is an example, and no AI runs on this page.</p>
+            <button type="button" aria-label="Open the tour How a price is found"></button
+            ><button type="button" aria-label="Open the tour Where to start in the shop"></button
+            ><button type="button" aria-label="Open the tour Keep the price with the basket"></button>
           </div>
-          <div class="try" data-state="asks">
-            <div class="card">
-              <p class="who"><span class="dot"></span><b>Claude Code</b> <span class="state">Waits for you</span></p>
-              <p class="question">Should a failed card keep the basket?</p>
-              <div class="answers">
-                <button
-                  type="button"
-                  data-answer="A basket is kept for a day after a card fails, so nobody has to fill it again."
+          <div class="shown-tour">
+            <div class="head-of-tour">
+              <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <p class="name-of-tour"></p>
+              <button type="button" data-go="close" aria-label="Close the tour">
+                <svg
+                  viewBox="0 0 16 16"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
                 >
-                  Keep it for a day
-                </button>
-                <button
-                  type="button"
-                  data-answer="A basket is emptied when a card fails. The shop writes to the person instead."
-                >
-                  Empty it
-                </button>
-              </div>
-              <p class="done" role="status"></p>
+                  <path d="m4 4 8 8m0-8-8 8" />
+                </svg>
+              </button>
             </div>
-            <article class="paper">
-              <h3>How checkout gets faster</h3>
-              <p>Take the slowest three calls out of the way of paying, and measure after each one.</p>
-              <h4>What we decided</h4>
-              <p>The price is asked for once and kept with the basket.</p>
-              <div class="written">
-                <div>
-                  <p class="text"></p>
-                  <p class="by">
-                    Claude Code, just now
-                    <button type="button" class="undo">Undo</button>
-                  </p>
+            <div class="slide">
+              <div class="words-of-step"></div>
+              <div class="shown">
+                <ol class="contents" aria-label="All steps"></ol>
+                <div class="file">
+                  <p class="path"></p>
+                  <ol class="code"></ol>
                 </div>
               </div>
+            </div>
+            <div class="lead">
+              <button type="button" data-go="back" aria-label="Previous step">
+                <svg
+                  viewBox="0 0 16 16"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m10 3-5 5 5 5" />
+                </svg>
+              </button>
+              <ol class="dots"></ol>
+              <button type="button" data-go="next" aria-label="Next step">
+                <svg
+                  viewBox="0 0 16 16"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 3 5 5-5 5" />
+                </svg>
+              </button>
+            </div>
+            <svg class="thread" aria-hidden="true">
+              <path pathLength="1" />
+              <rect width="3" />
+            </svg>
+          </div>
+          <svg class="pointer" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+            <path
+              d="M5 2.5v16.2l4.3-4 2.6 6.1 3-1.3-2.6-6h6z"
+              fill="#0d0f14"
+              stroke="#fff"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+      </section>
+
+      <div class="tied">
+        <section class="sheet parts">
+          <article class="part wide">
+            <div>
+              <h2>Documents that say it in the right form.</h2>
+              <p>
+                Key numbers, charts, decisions and phases that follow the tickets. You write, and Strander makes it look
+                right. Present it when it is done.
+              </p>
+            </div>
+            <picture
+              ><source media="(max-width: 600px)" srcset="./images/part-chart-narrow.webp" width="1118" height="1208" />
+              <img
+                src="./images/part-chart.webp"
+                width="1860"
+                height="1185"
+                alt="A document in Strander, with three key numbers and a chart of bars"
+                loading="lazy"
+            /></picture>
+          </article>
+          <article class="part beside">
+            <div>
+              <h3>Review a pull request where the plan is.</h3>
+              <p>
+                Comments stand right at the lines. Mark what you have viewed, and GitHub knows it too. Send your review
+                when you are ready.
+              </p>
+            </div>
+            <picture
+              ><source media="(max-width: 600px)" srcset="./images/part-files-narrow.webp" width="1118" height="1208" />
+              <img
+                src="./images/part-files.webp"
+                width="1860"
+                height="1185"
+                alt="A pull request in Strander, with its files in folders, two of them marked as viewed, and a comment at a line"
+                loading="lazy"
+            /></picture>
+          </article>
+          <div class="pair">
+            <article class="part">
+              <div>
+                <h3>Keep the folders that you have.</h3>
+                <p>
+                  Link a folder of your Mac to a project. Its images open right there, and the rest in their own apps.
+                </p>
+              </div>
+              <picture
+                ><source
+                  media="(max-width: 600px)"
+                  srcset="./images/part-folders-narrow.webp"
+                  width="1118"
+                  height="1208" />
+                <img
+                  src="./images/part-folders.webp"
+                  width="1860"
+                  height="1185"
+                  alt="An image from a linked folder in Strander, beside the names of the other files"
+                  loading="lazy"
+              /></picture>
+            </article>
+            <article class="part">
+              <div>
+                <h3>Begin the day at Home.</h3>
+                <p>See your reminders, what waits in each workspace, and what you worked on last.</p>
+              </div>
+              <picture
+                ><source
+                  media="(max-width: 600px)"
+                  srcset="./images/part-home-narrow.webp"
+                  width="1118"
+                  height="1208" />
+                <img
+                  src="./images/part-home.webp"
+                  width="1860"
+                  height="1185"
+                  alt="Home in Strander, with reminders, three workspaces and what was changed last"
+                  loading="lazy"
+              /></picture>
             </article>
           </div>
-        </div>
-        <ul class="deeds">
-          <li>
-            <div>
-              <h3>They write it down.</h3>
-              <p>
-                Plans, decisions and what is left to do, in your documents. A mark at the side shows what is new and who
-                wrote it.
+        </section>
+
+        <section class="sheet agents" id="agents">
+          <div class="first">
+            <div class="words">
+              <h2>Your agents work here too.</h2>
+              <p>They read the plan, take a ticket and write down what was decided. When they need you, they ask.</p>
+              <p class="quiet">
+                AI access is off until you turn it on, and each app asks you once before it can do anything.
               </p>
+              <p class="quiet">Try it: press an answer. This is an example, and no AI runs on this page.</p>
             </div>
-            <picture
-              ><source
-                media="(max-width: 600px)"
-                srcset="./images/agent-write-narrow.webp"
-                width="1118"
-                height="1208" />
-              <img
-                src="./images/agent-write.webp"
-                width="1800"
-                height="1152"
-                alt="A document in Strander, with three parts marked as written by Claude Code"
-                loading="lazy"
-            /></picture>
-          </li>
-          <li>
-            <div>
-              <h3>They draw it.</h3>
-              <p>Flows, diagrams and small pages with charts. You can move and change every shape afterwards.</p>
+            <div class="try" data-state="asks">
+              <div class="card">
+                <p class="who"><span class="dot"></span><b>Claude Code</b> <span class="state">Waits for you</span></p>
+                <p class="question">Should a failed card keep the basket?</p>
+                <div class="answers">
+                  <button
+                    type="button"
+                    data-answer="A basket is kept for a day after a card fails, so nobody has to fill it again."
+                  >
+                    Keep it for a day
+                  </button>
+                  <button
+                    type="button"
+                    data-answer="A basket is emptied when a card fails. The shop writes to the person instead."
+                  >
+                    Empty it
+                  </button>
+                </div>
+                <p class="done" role="status"></p>
+              </div>
+              <article class="paper">
+                <h3>How checkout gets faster</h3>
+                <p>Take the slowest three calls out of the way of paying, and measure after each one.</p>
+                <h4>What we decided</h4>
+                <p>The price is asked for once and kept with the basket.</p>
+                <div class="written">
+                  <div>
+                    <p class="text"></p>
+                    <p class="by">
+                      Claude Code, just now
+                      <button type="button" class="undo">Undo</button>
+                    </p>
+                  </div>
+                </div>
+              </article>
             </div>
-            <picture
-              ><source media="(max-width: 600px)" srcset="./images/agent-draw-narrow.webp" width="1118" height="1208" />
-              <img
-                src="./images/agent-draw.webp"
-                width="1800"
-                height="1152"
-                alt="A canvas in Strander, with two new shapes marked with the name of Claude Code"
-                loading="lazy"
-            /></picture>
-          </li>
-          <li>
-            <div>
-              <h3>They take a ticket.</h3>
-              <p>
-                They plan the sprint and move the cards. Each card says which agent has it, so two never start the same
-                one.
-              </p>
-            </div>
-            <picture
-              ><source
-                media="(max-width: 600px)"
-                srcset="./images/agent-tickets-narrow.webp"
-                width="1118"
-                height="1208" />
-              <img
-                src="./images/agent-tickets.webp"
-                width="1800"
-                height="1152"
-                alt="A board in Strander, with tickets that Claude Code and Codex have"
-                loading="lazy"
-            /></picture>
-          </li>
-          <li>
-            <div>
-              <h3>They ask you.</h3>
-              <p>When a decision is yours, the question waits beside your work. Press an answer, or write your own.</p>
-            </div>
-            <picture
-              ><source media="(max-width: 600px)" srcset="./images/agent-ask-narrow.webp" width="822" height="1008" />
-              <img
-                src="./images/agent-ask.webp"
-                width="1800"
-                height="1152"
-                alt="The panel of the AI apps in Strander, where Claude Code asks a question with three answers"
-                loading="lazy"
-            /></picture>
-          </li>
-          <li>
-            <div>
-              <h3>They prepare a review.</h3>
-              <p>
-                They read the pull request that you have open and draft comments on its lines. Nothing goes to GitHub
-                until you send it.
-              </p>
-            </div>
-            <picture
-              ><source
-                media="(max-width: 600px)"
-                srcset="./images/agent-review-narrow.webp"
-                width="984"
-                height="1086" />
-              <img
-                src="./images/agent-review.webp"
-                width="1800"
-                height="1152"
-                alt="A pull request in Strander, with a comment by Claude Code that is not sent"
-                loading="lazy"
-            /></picture>
-          </li>
-          <li>
-            <div>
-              <h3>You see it all, and can undo it.</h3>
-              <p>Look at each change before and after, and take it back with one press.</p>
-            </div>
-            <picture
-              ><source media="(max-width: 600px)" srcset="./images/agent-undo-narrow.webp" width="1118" height="1208" />
-              <img
-                src="./images/agent-undo.webp"
-                width="1800"
-                height="1152"
-                alt="A change by Claude Code in Strander, before and after, with a button to undo it"
-                loading="lazy"
-            /></picture>
-          </li>
-        </ul>
-      </section>
+          </div>
+          <ul class="deeds">
+            <li>
+              <div>
+                <h3>They write it down.</h3>
+                <p>
+                  Plans, decisions and what is left to do, in your documents. A mark at the side shows what is new and
+                  who wrote it.
+                </p>
+              </div>
+              <picture
+                ><source
+                  media="(max-width: 600px)"
+                  srcset="./images/agent-write-narrow.webp"
+                  width="1118"
+                  height="1208" />
+                <img
+                  src="./images/agent-write.webp"
+                  width="1800"
+                  height="1152"
+                  alt="A document in Strander, with three parts marked as written by Claude Code"
+                  loading="lazy"
+              /></picture>
+            </li>
+            <li>
+              <div>
+                <h3>They draw it.</h3>
+                <p>Flows, diagrams and small pages with charts. You can move and change every shape afterwards.</p>
+              </div>
+              <picture
+                ><source
+                  media="(max-width: 600px)"
+                  srcset="./images/agent-draw-narrow.webp"
+                  width="1118"
+                  height="1208" />
+                <img
+                  src="./images/agent-draw.webp"
+                  width="1800"
+                  height="1152"
+                  alt="A canvas in Strander, with two new shapes marked with the name of Claude Code"
+                  loading="lazy"
+              /></picture>
+            </li>
+            <li>
+              <div>
+                <h3>They take a ticket.</h3>
+                <p>
+                  They plan the sprint and move the cards. Each card says which agent has it, so two never start the
+                  same one.
+                </p>
+              </div>
+              <picture
+                ><source
+                  media="(max-width: 600px)"
+                  srcset="./images/agent-tickets-narrow.webp"
+                  width="1118"
+                  height="1208" />
+                <img
+                  src="./images/agent-tickets.webp"
+                  width="1800"
+                  height="1152"
+                  alt="A board in Strander, with tickets that Claude Code and Codex have"
+                  loading="lazy"
+              /></picture>
+            </li>
+            <li>
+              <div>
+                <h3>They ask you.</h3>
+                <p>
+                  When a decision is yours, the question waits beside your work. Press an answer, or write your own.
+                </p>
+              </div>
+              <picture
+                ><source media="(max-width: 600px)" srcset="./images/agent-ask-narrow.webp" width="822" height="1008" />
+                <img
+                  src="./images/agent-ask.webp"
+                  width="1800"
+                  height="1152"
+                  alt="The panel of the AI apps in Strander, where Claude Code asks a question with three answers"
+                  loading="lazy"
+              /></picture>
+            </li>
+            <li>
+              <div>
+                <h3>They prepare a review.</h3>
+                <p>
+                  They read the pull request that you have open and draft comments on its lines. Nothing goes to GitHub
+                  until you send it.
+                </p>
+              </div>
+              <picture
+                ><source
+                  media="(max-width: 600px)"
+                  srcset="./images/agent-review-narrow.webp"
+                  width="984"
+                  height="1086" />
+                <img
+                  src="./images/agent-review.webp"
+                  width="1800"
+                  height="1152"
+                  alt="A pull request in Strander, with a comment by Claude Code that is not sent"
+                  loading="lazy"
+              /></picture>
+            </li>
+            <li>
+              <div>
+                <h3>You see it all, and can undo it.</h3>
+                <p>Look at each change before and after, and take it back with one press.</p>
+              </div>
+              <picture
+                ><source
+                  media="(max-width: 600px)"
+                  srcset="./images/agent-undo-narrow.webp"
+                  width="1118"
+                  height="1208" />
+                <img
+                  src="./images/agent-undo.webp"
+                  width="1800"
+                  height="1152"
+                  alt="A change by Claude Code in Strander, before and after, with a button to undo it"
+                  loading="lazy"
+              /></picture>
+            </li>
+          </ul>
+        </section>
+      </div>
 
       <section class="act switch" aria-label="Which AI you can use">
         <div class="beat apps">
