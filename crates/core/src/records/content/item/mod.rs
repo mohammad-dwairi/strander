@@ -1,5 +1,6 @@
 //! The items of each project and of each workspace itself: documents, canvases, pages, tours and scratches.
 
+mod comment;
 mod formats;
 mod operations;
 mod store;
@@ -12,6 +13,7 @@ use ts_rs::TS;
 use crate::foundation::values::{Id, Line};
 use crate::records::RecordError;
 use crate::records::database::changes::AppName;
+pub use comment::{AnswerChange, CommentAnswer, DocumentComment, MOST_DOCUMENT_COMMENTS, Words};
 pub use formats::{
     Background, Bend, Canvas, CanvasColour, CanvasEdge, CanvasNode, Content, Document, GroupNode,
     ItemNode, LineEnd, LineStyle, Look, Page, PageNode, Paper, Scratch, Screens, Shape, ShapeNode,
@@ -80,6 +82,8 @@ pub struct ItemSummary {
     pub linked: Vec<Id>,
     /// Whether an app wrote a version of it that the person did not look at yet.
     pub has_new_version: bool,
+    /// Whether an app answered a comment of it and the person did not look yet.
+    pub has_new_answer: bool,
     #[serde(with = "time::serde::rfc3339")]
     #[ts(type = "string")]
     pub updated_at: OffsetDateTime,

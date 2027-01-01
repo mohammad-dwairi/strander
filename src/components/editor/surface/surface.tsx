@@ -3,6 +3,7 @@ import { type FC, type MouseEvent, use, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { LiveContext } from '@components/links'
+import { useComments } from '../comments'
 import styles from '../editor.module.css'
 import { FieldTools } from '../menus'
 import { mark, writeBelow } from '../plugins'
@@ -30,6 +31,7 @@ export const Surface: FC<SurfaceProps> = (props) => {
   useLinked(view, state, live)
   usePointing(view, state)
   const options = useLinkOptions(view, state, hasLive)
+  const onComment = useComments(view, props.comments)
 
   const run = (command: Command) => {
     if (!view) {
@@ -58,7 +60,10 @@ export const Surface: FC<SurfaceProps> = (props) => {
       data-page={isPage || undefined}
       data-in-card={isInCard || isField || undefined}
       onMouseDown={onMouseDown}
-      onClick={options.onClick}
+      onClick={(event) => {
+        options.onClick(event)
+        onComment(event)
+      }}
       onKeyDown={options.onKeyDown}
     >
       {isField && <FieldTools label={label} view={view} state={state} run={run} onLink={() => setLinking(true)} />}

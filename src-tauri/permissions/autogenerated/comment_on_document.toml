@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-comment-on-document"
+description = "Enables the comment_on_document command without any pre-configured scope."
+commands.allow = ["comment_on_document"]
+
+[[permission]]
+identifier = "deny-comment-on-document"
+description = "Denies the comment_on_document command without any pre-configured scope."
+commands.deny = ["comment_on_document"]

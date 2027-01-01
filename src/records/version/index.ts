@@ -1,4 +1,7 @@
+export { type ChangeOfVersion, undoHunk, type Undone } from './hunks'
 export { type Beside, lookAt, type Looking } from './looking'
 export { type News, newsIn } from './news'
 export { useVersions, useVersionTask, useVersionText } from './queries'
+export { useChangedApart } from './use-changed-apart'
+export { type ChangesOfVersion, useChangesOfVersion } from './use-changes-of-version'
 export { aboutOf, authorOf, versionName } from './words'

@@ -37,7 +37,9 @@ export const ContentsRow: FC<ContentsRowProps> = ({ row, ...shared }) => {
         <Chevron isOpen={inner.length > 0 ? isOpen(id) : undefined} />
         {row.folder ? <Icon name="folder" /> : <KindIcon kind={row.item.kind} />}
         <span className={treeStyles.name}>{name}</span>
-        {!row.folder && row.item.hasNewVersion && <span role="img" aria-label="New version" className={styles.news} />}
+        {!row.folder && (row.item.hasNewVersion || row.item.hasNewAnswer) && (
+          <span role="img" aria-label={row.item.hasNewVersion ? 'New version' : 'New answer'} className={styles.news} />
+        )}
         {!row.folder && <AgentHere id={id} />}
         <span className={styles.actions}>
           <Button slot="drag" aria-label={`Drag ${name}`} className={`${styles.action} ${styles.grip}`}>

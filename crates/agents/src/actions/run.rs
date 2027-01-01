@@ -3,7 +3,7 @@ use strander_core::records::Records;
 use super::around::Around;
 use super::done::Done;
 use super::given::Nothing;
-use super::items::{canvases, documents, linking, pages, reading, tours};
+use super::items::{answering, canvases, documents, linking, pages, reading, tours};
 use super::list::Action;
 use super::pull_requests::commenting;
 use super::refusal::Refusal;
@@ -53,6 +53,8 @@ pub(crate) async fn run(
         Action::ChangeCriterion(takes) => criteria::change(records, open, takes).await,
         Action::FinishSprint(takes) => sprints::finish(records, takes).await,
         Action::CreateDocument(takes) => documents::create(records, takes).await,
+        Action::ReadComments(takes) => answering::read(records, takes).await,
+        Action::AnswerComment(takes) => answering::answer(records, takes).await,
         Action::CreatePage(takes) => pages::create(records, takes).await,
         Action::ChangePage(takes) => pages::change(records, takes).await,
         Action::CreateScratch(takes) => documents::create_scratch(records, takes).await,

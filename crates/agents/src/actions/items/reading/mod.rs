@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use strander_core::records::{Content, Item, ItemKind, Records, Screens};
 
-use super::{canvases, tours, versions};
+use super::{answering, canvases, tours, versions};
 use crate::actions::done::{Done, moment};
 use crate::actions::places;
 use crate::actions::refusal::Refusal;
@@ -62,6 +62,7 @@ async fn whole(records: &Records, id: &str) -> Result<Value, Refusal> {
     says["workspace"] = json!(at.workspace);
     if item.details.content.kind() == ItemKind::Document {
         says["version"] = json!(versions::last(records, at).await?);
+        says["open_comments"] = json!(answering::count_open(records, at).await?);
     }
 
     let items = records.list_items(at.workspace, at.project).await?;

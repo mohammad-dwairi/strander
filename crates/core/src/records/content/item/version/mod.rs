@@ -1,6 +1,6 @@
 //! The versions of a document: whole copies of its text, each with who wrote it and what it is called, as long as the document
 //! is there. They are one line from the first to the last. What an app changes becomes one by itself and the person makes
-//! the others, so that typing makes none. Whatever somebody typed is a version before an app or an older version takes its
+//! the others, so that typing makes none. What an app writes after the person commented is another version. Whatever somebody typed is a version before an app or an older version takes its
 //! place, so that no text is ever lost.
 
 mod operations;
@@ -12,7 +12,7 @@ use ts_rs::TS;
 
 use crate::foundation::values::{Id, Line, Text};
 use crate::records::database::changes::AppName;
-pub(super) use store::{begin, follow, remove_all_of};
+pub(super) use store::{begin, check_document, follow, last_number, remove_all_of};
 
 /// A version as a list has it, without its text.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]

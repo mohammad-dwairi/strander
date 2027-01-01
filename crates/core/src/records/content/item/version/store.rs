@@ -170,6 +170,7 @@ pub(in crate::records::content::item) fn follow(
         && last.origin == VersionOrigin::Written
         && last.app.as_ref() == Some(app)
         && said == *was
+        && !commented_since(transaction, id, last.at)?
         // A clock that was set back makes a version of its own.
         && (Duration::ZERO..ONE_VERSION).contains(&(now - last.at))
     {
@@ -191,6 +192,29 @@ pub(in crate::records::content::item) fn follow(
     let number = keep_typed(transaction, before, was)?;
     let version = written(number, app.clone(), now);
     Ok(insert(transaction, id, transaction.actor, &version, is)?)
+}
+
+/// Whether the person wrote in a comment of the document since then, so that an app goes on with something else.
+fn commented_since(
+    transaction: &Transaction<'_>,
+    item: Id,
+    since: OffsetDateTime,
+) -> rusqlite::Result<bool> {
+    transaction
+        .prepare_cached(
+            "SELECT EXISTS (SELECT 1 FROM document_comments WHERE item_id = ?1 AND person_at > ?2)",
+        )?
+        .query_row(params![item, Moment(since)], |row| row.get(0))
+}
+
+/// The number of the last version, or nothing when there is none.
+pub(in crate::records::content::item) fn last_number(
+    transaction: &Transaction<'_>,
+    item: Id,
+) -> rusqlite::Result<Option<u32>> {
+    transaction
+        .prepare_cached("SELECT max(version) FROM versions WHERE item_id = ?1")?
+        .query_row([item], |row| row.get(0))
 }
 
 /// What an app wrote. The first version is the whole document, which Activity tells of already.
@@ -238,7 +262,11 @@ fn text_in(item: &Item) -> Option<&DocumentText> {
     }
 }
 
-fn check_document(transaction: &Transaction<'_>, at: Place, id: Id) -> Result<(), RecordError> {
+pub(in crate::records::content::item) fn check_document(
+    transaction: &Transaction<'_>,
+    at: Place,
+    id: Id,
+) -> Result<(), RecordError> {
     match kind_of(transaction, at, id)? {
         ItemKind::Document => Ok(()),
         _ => Err(RecordError::NoDocument),

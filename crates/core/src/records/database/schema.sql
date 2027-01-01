@@ -90,6 +90,39 @@ CREATE TABLE versions (
   UNIQUE (item_id, version)
 ) STRICT;
 
+-- What the person said about words of a document. An app answers it, and the person alone closes it.
+CREATE TABLE document_comments (
+  number INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  item_id TEXT NOT NULL REFERENCES items (id),
+  -- The words that it is about and what stood around them, as JSON, or null for the whole document.
+  words TEXT,
+  text TEXT NOT NULL,
+  -- The last version of the document when it was written.
+  version INTEGER,
+  is_closed INTEGER NOT NULL,
+  -- The first app that read it since the person wrote in it last.
+  read_by TEXT,
+  read_at INTEGER,
+  -- Whether an app answered and the person did not look yet.
+  is_new INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  -- When the person wrote in it last, or closed it.
+  person_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX document_comments_by_item ON document_comments (item_id);
+
+CREATE TABLE comment_answers (
+  number INTEGER PRIMARY KEY,
+  comment_id TEXT NOT NULL REFERENCES document_comments (id),
+  author_id TEXT NOT NULL REFERENCES people (id),
+  text TEXT,
+  -- What an app changed in the document for it, as JSON.
+  change TEXT,
+  at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX comment_answers_by_comment ON comment_answers (comment_id);
+
 -- A link has no direction, so each pair stands here in one order alone.
 CREATE TABLE links (
   number INTEGER PRIMARY KEY,

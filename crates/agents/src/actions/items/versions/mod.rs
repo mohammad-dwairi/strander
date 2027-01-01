@@ -29,7 +29,13 @@ pub(super) async fn note(records: &Records, at: ItemAt, revision: u32, note: Lin
         .await;
 }
 
-fn document(at: ItemAt) -> DocumentAt {
+/// The number of the last version of a document.
+pub(super) async fn last_number(records: &Records, at: ItemAt) -> Option<u32> {
+    let versions = records.list_versions(document(at)).await.ok()?;
+    versions.versions.first().map(|last| last.number)
+}
+
+pub(super) fn document(at: ItemAt) -> DocumentAt {
     DocumentAt {
         workspace: at.workspace,
         project: at.project,

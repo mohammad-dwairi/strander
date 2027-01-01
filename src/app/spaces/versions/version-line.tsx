@@ -3,8 +3,9 @@ import type { FC } from 'react'
 import { Banner } from '@components/controls'
 import { LookingLine, NewsLine } from '@features/versions'
 import type { OneDocument } from '@ipc/types/one-document'
+import { useDocumentComments } from '@records/document-comment'
 import type { Writings } from '@records/item'
-import { type Looking, newsIn, useVersions, useVersionTask } from '@records/version'
+import { type Looking, newsIn, useChangedApart, useVersions, useVersionTask } from '@records/version'
 import { errorWords } from '@records/words'
 
 export interface VersionLineProps {
@@ -19,7 +20,9 @@ export interface VersionLineProps {
 export const VersionLine: FC<VersionLineProps> = ({ document, writings, now, looking, onLook }) => {
   const { data: list } = useVersions(document)
   const { mutate, isPending, error, reset } = useVersionTask(document, writings)
+  const { data: comments = [] } = useDocumentComments(document)
   const versions = list?.versions ?? []
+  const isBeyond = useChangedApart(document, versions, comments) !== undefined
   const news = newsIn(versions)
   const see = () => news && mutate({ do: 'see', number: news.last.number })
   const goBackTo = (number: number) => mutate({ do: 'go back', number }, { onSuccess: () => onLook() })
@@ -41,7 +44,7 @@ export const VersionLine: FC<VersionLineProps> = ({ document, writings, now, loo
       ) : (
         news && (
           <NewsLine
-            {...{ document, news }}
+            {...{ document, news, isBeyond }}
             isBusy={isPending}
             onSee={() => onLook({ number: news.last.number, beside: news.known.number, areSides: false })}
             onGoBack={() => goBackTo(news.known.number)}

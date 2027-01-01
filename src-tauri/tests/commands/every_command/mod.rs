@@ -135,6 +135,36 @@ pub const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
+        name: "list_document_comments",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "comment_on_document",
+        valid_args: r#"{"document": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1", "words": {"said": "four seconds", "before": "takes", "after": "today"}, "text": "Measured?"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "answer_document_comment",
+        valid_args: r#"{"comment": {"document": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1"}, "text": "Yes"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "close_document_comment",
+        valid_args: r#"{"comment": {"document": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1"}, "isClosed": true}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "delete_document_comment",
+        valid_args: r#"{"document": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0"}, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb1"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "note_answers_seen",
+        valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null, "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0"}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
         name: "change_item",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8eb0", "revision": 1, "details":
             {"title": "Raft in one page", "content": {"kind": "document", "text": "One leader", "screens": "headings"}}}"#,

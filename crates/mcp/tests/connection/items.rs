@@ -1,6 +1,8 @@
 //! What an app writes: documents, pages and canvases.
 
 use serde_json::{Value, json};
+use strander_core::foundation::values::Id;
+use strander_core::records::DocumentAt;
 
 use super::support::*;
 
@@ -138,6 +140,52 @@ async fn should_make_a_version_of_what_it_changes_and_say_what_that_was() {
     let noted = json!({ "id": scratch["id"], "revision": 1, "text": "Ask", "note": "Shorter" });
     let (is_done, text) = call(&app, "change_document", noted).await;
     assert!(!is_done && text.contains("versions"), "{text}");
+}
+
+#[tokio::test]
+async fn should_answer_the_comments_of_the_person_and_say_which_one_a_change_is_for() {
+    let mac = mac().await;
+    mac.agents.turn(true).await.unwrap();
+    let app = start(mac.folder.path(), "claude-code").await;
+    let takes = json!({ "project": mac.project, "title": "Speed", "text": "It takes four seconds. So be it." });
+    let (document, ()) = tokio::join!(
+        done(&app, "create_document", takes),
+        allow(&mac.agents, "Claude Code")
+    );
+    let id = &document["id"];
+    let at = DocumentAt {
+        workspace: mac.workspace,
+        project: Some(mac.project),
+        id: serde_json::from_value(id.clone()).unwrap(),
+    };
+    let comment = Id::new();
+    let words = json!({ "said": "four seconds", "before": "It takes", "after": ". So be it." });
+    let words = serde_json::from_value(words).unwrap();
+    let text = serde_json::from_value(json!("Measured?")).unwrap();
+    (mac.records
+        .comment_on_document(at, comment, Some(words), text)
+        .await)
+        .unwrap();
+
+    assert_eq!(read_item(&app, id).await["open_comments"], 1);
+    let read = done(&app, "read_comments", json!({ "id": id })).await;
+    assert_eq!(read["open"][0]["about"]["words"], "four seconds");
+    let answer = json!({ "id": id, "comment": comment, "text": "In May. Shall I do it again?" });
+    done(&app, "answer_comment", answer).await;
+    let change = |comment: Id, find: &str| json!({ "id": id, "revision": 1, "replace": [{ "find": find, "with": "two", "comment": comment }] });
+    let (is_done, text) = call(&app, "change_document", change(Id::new(), "four")).await;
+    assert!(!is_done && text.contains("no such comment"), "{text}");
+    done(&app, "change_document", change(comment, "four")).await;
+
+    let answers = &mac.records.list_document_comments(at).await.unwrap()[0].answers;
+    assert_eq!(answers.len(), 2);
+    let change = answers[1].change.as_ref().unwrap();
+    assert_eq!((change.version, change.is.as_str()), (2, "two"));
+
+    (mac.records.close_document_comment(at, comment, true).await).unwrap();
+    let late = json!({ "id": id, "comment": comment, "text": "Done" });
+    let (is_done, text) = call(&app, "answer_comment", late).await;
+    assert!(!is_done && text.contains("closed"), "{text}");
 }
 
 #[tokio::test]

@@ -9,6 +9,7 @@ use super::changes::{ListChanges, OneChange};
 use super::contents::ListContents;
 use super::folders::{CreateFolder, Move, RenameFolder};
 use super::given::Nothing;
+use super::items::answering::{AnswerComment, ReadComments};
 use super::items::canvases::{ChangeCanvas, CreateCanvas};
 use super::items::documents::{ChangeDocument, CreateDocument, CreateScratch};
 use super::items::linking::LinkRecords;
@@ -127,6 +128,10 @@ actions! {
         "Creates a scratch: a quick note of the person, in Personal. Nothing else has any.";
     ChangeDocument(ChangeDocument), "change_document", "Change a document or a scratch", false,
         "Changes a document or a scratch. To change a part of it, prefer `replace`, which leaves everything else as it was written. Read it first and name its revision. What you change in a document becomes a version of it, which the person sees beside the one before and can go back from: say in `note` what you changed.";
+    ReadComments(ReadComments), "read_comments", "Read the comments on a document", true,
+        "Reads what the person says about a document: each open comment with the words that it is about, what stands around them, and what was answered. Read them when the person asks you to look at their comments. Then change the document with change_document and name in each part of `replace` the comment that asked for it, and answer with answer_comment what you did not do, or do not understand. Change only what a comment asks for.";
+    AnswerComment(AnswerComment), "answer_comment", "Answer a comment on a document", false,
+        "Answers a comment of the person on a document, or asks back. Say in it what you did not change and why. What you did change for a comment stands there by itself when change_document named it, so do not say it again. Only the person closes a comment.";
     CreatePage(CreatePage), "create_page", "Create a page", false,
         "Creates a page of HTML, which the person sees as one finished thing, for what a document cannot say: a comparison side by side, a chart drawn as SVG, a report with a layout of its own. It has Strander's typefaces and colors where it says nothing itself. It is sealed: nothing is loaded, so a picture is SVG or a data: address, and code in a <script> runs only once the person presses Run. Prefer create_document for a text that somebody goes on writing. The guide write-documents has the names of the colors and an example.";
     ChangePage(ChangePage), "change_page", "Change a page", false,

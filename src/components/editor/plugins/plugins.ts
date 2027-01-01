@@ -3,6 +3,7 @@ import { keymap } from 'prosemirror-keymap'
 import { Plugin, Selection } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 
+import { commented } from '../comments'
 import type { Offer } from '../kinds'
 import { aimed, links } from '../links'
 import { boxLooks, codeColours } from '../looks'
@@ -49,6 +50,7 @@ export const pluginsFor = ({ level, hasScreens, hasLive, keepsLines, placeholder
   history(),
   focus,
   marked,
+  commented,
   boxLooks,
   codeColours,
   ...(hasLive ? [linesOfStep] : []),

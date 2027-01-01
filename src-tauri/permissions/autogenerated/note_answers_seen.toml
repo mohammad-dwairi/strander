@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-note-answers-seen"
+description = "Enables the note_answers_seen command without any pre-configured scope."
+commands.allow = ["note_answers_seen"]
+
+[[permission]]
+identifier = "deny-note-answers-seen"
+description = "Denies the note_answers_seen command without any pre-configured scope."
+commands.deny = ["note_answers_seen"]

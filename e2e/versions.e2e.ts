@@ -31,8 +31,12 @@ describe('the versions of a document in the built app', () => {
   const name = `Checkout ${newId()}`
   const id = newId()
   const app = new AiApp()
-  const panel = () => $('section[aria-label=Versions]')
+  const panel = () => $('section[aria-label="Comments and versions"]')
   const editor = () => $('main [role=textbox][aria-label=Text]')
+  const showVersions = async () => {
+    await showPanel('Comments and versions')
+    await panel().$('button*=Versions').click()
+  }
   const row = (number: number) => panel().$(`button*=Version ${number}`)
 
   before(async () => {
@@ -79,7 +83,7 @@ describe('the versions of a document in the built app', () => {
     await line.$('button=See changes').click()
     await expect($('main').$('del=four')).toBeDisplayed()
     await expect($('main').$('ins=two')).toBeDisplayed()
-    await showPanel('Versions')
+    await showVersions()
     await picture('versions-in-the-text')
 
     await $('main').$('button=Side by side').click()
@@ -108,7 +112,7 @@ describe('the versions of a document in the built app', () => {
     await reload()
     await enter(workspace)
     await $('main').$(`//*[@role='option'][contains(., '${name}')]`).click()
-    await showPanel('Versions')
+    await showVersions()
     await expect(row(4)).toBeDisplayed()
     await expect(editor()).toHaveText(expect.stringContaining('Paying takes four seconds today.'))
   })

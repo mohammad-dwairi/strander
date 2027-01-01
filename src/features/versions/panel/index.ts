@@ -1,1 +1,2 @@
-export { VersionsPanel, type VersionsPanelProps } from './versions-panel'
+export { DocumentPanel, type PanelTab } from './document-panel'
+export { VersionList } from './version-list'

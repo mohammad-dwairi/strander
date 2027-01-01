@@ -73,9 +73,13 @@ export const sidesOf = (options: SidesOptions) => {
     both,
     /** The first that has something to say of its record in the panel at the right. */
     detailed: both.find(({ hasDetails }) => hasDetails),
-    /** The document that the panel with the versions is about. */
+    /** The document that the panel with the comments and the versions is about. */
     document: documentSide?.item &&
-      documentSide.place && { place: documentSide.place, hasNews: documentSide.item.hasNewVersion },
+      documentSide.place && {
+        place: documentSide.place,
+        hasNewVersion: documentSide.item.hasNewVersion,
+        hasNewAnswer: documentSide.item.hasNewAnswer
+      },
     /** The ticket that is open beside a board. */
     beside: both.find(({ tracker }) => tracker.beside)?.tracker.beside
   }

@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 
-import { VersionsPanel } from '@features/versions'
+import { VersionList } from '@features/versions'
 import type { OneDocument } from '@ipc/types/one-document'
 import type { Writings } from '@records/item'
 import { lookAt, type Looking, useVersions, useVersionTask } from '@records/version'
@@ -11,16 +11,15 @@ export interface DocumentVersionsProps {
   readonly now: Date
   readonly looking?: Looking
   readonly onLook: (looking: Looking) => void
-  readonly onHide: () => void
 }
 
-/** The panel with the versions of a document. */
-export const DocumentVersions: FC<DocumentVersionsProps> = ({ document, writings, now, looking, onLook, onHide }) => {
+/** The versions of a document. */
+export const DocumentVersions: FC<DocumentVersionsProps> = ({ document, writings, now, looking, onLook }) => {
   const { data: list, error, refetch } = useVersions(document)
   const { mutate, isPending, error: refusal } = useVersionTask(document, writings)
   return (
-    <VersionsPanel
-      {...{ list, now, onHide }}
+    <VersionList
+      {...{ list, now }}
       error={error ?? refusal}
       onRetry={error ? () => void refetch() : undefined}
       openNumber={looking?.number}

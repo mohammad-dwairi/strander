@@ -5,7 +5,7 @@ import { Face } from '@components/face'
 import type { Version } from '@ipc/types/version'
 import { aboutOf, authorOf, versionName } from '@records/version'
 import { nearMoment } from '@records/words'
-import styles from './versions-panel.module.css'
+import styles from './panel.module.css'
 
 export interface VersionRowProps {
   readonly version: Version

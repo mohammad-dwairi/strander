@@ -10,7 +10,7 @@ export interface ContentFormProps extends ItemFormProps {
 }
 
 /** What an item says without its name. A canvas, a page of HTML and a tour have views of their own. */
-export const ContentForm: FC<ContentFormProps> = ({ draft, fresh, onChange, isInCard = false }) => {
+export const ContentForm: FC<ContentFormProps> = ({ draft, fresh, comments, onChange, isInCard = false }) => {
   const { content } = draft
   // One that has nothing written in it is there to be written.
   const [wasBlank] = useState(() => isBlank(content))
@@ -33,6 +33,7 @@ export const ContentForm: FC<ContentFormProps> = ({ draft, fresh, onChange, isIn
       isInCard={isInCard}
       autoFocus={wasBlank || isScratch || isInCard}
       marked={fresh?.get(textWord)}
+      comments={comments}
     />
   )
 }

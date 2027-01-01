@@ -46,6 +46,8 @@ const reasons: Record<string, string> = {
   'criterion.too-many': 'An item has 100 acceptance criteria at most.',
   'comment.not-found': 'This comment does not exist any more.',
   'comment.changed': 'This comment changed after you opened it. Try again to keep what you wrote here.',
+  'comment.closed': 'This comment is closed.',
+  'comment.too-many-in-document': 'A document has 500 comments at most. Delete some that are closed.',
   'comment.too-many': 'An item has 1000 comments at most.',
   'web.no-browser': 'No app on your Mac opened this page. Copy the link instead.',
   'page.unreadable': 'Strander could not read this file. Choose another one.',

@@ -4,7 +4,8 @@ use rusqlite::{OptionalExtension, Row, Transaction, params};
 use time::OffsetDateTime;
 
 use super::{
-    Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecentItem, TourOfPullRequest, version,
+    Item, ItemDetails, ItemKind, ItemSummary, MOST_ITEMS, RecentItem, TourOfPullRequest, comment,
+    version,
 };
 use crate::foundation::values::{GitHubRepository, Id};
 use crate::records::RecordError;
@@ -20,7 +21,8 @@ use crate::records::places::workspace::check_personal;
 
 /// What a list says of an item, so all but what is written in it.
 const SUMMARY: &str = "id, project_id, folder_id, place, kind, title, revision, updated_at,
-     EXISTS (SELECT 1 FROM versions WHERE item_id = items.id AND is_new) AS has_new_version";
+     EXISTS (SELECT 1 FROM versions WHERE item_id = items.id AND is_new) AS has_new_version,
+     EXISTS (SELECT 1 FROM document_comments WHERE item_id = items.id AND is_new) AS has_new_answer";
 
 impl Store {
     pub(super) fn move_item(
@@ -307,6 +309,7 @@ pub(super) fn put(
 /// Deletes an item to which nothing is linked any more, with its versions. What the changes say of it is forgotten by whoever calls.
 pub(in crate::records) fn remove(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<()> {
     version::remove_all_of(transaction, id)?;
+    comment::remove_all_of(transaction, id)?;
     transaction
         .prepare_cached("DELETE FROM items WHERE id = ?1")?
         .execute([id])?;
@@ -403,6 +406,7 @@ fn summary_of(row: &Row<'_>) -> rusqlite::Result<ItemSummary> {
         revision: row.get("revision")?,
         linked: Vec::new(),
         has_new_version: row.get("has_new_version")?,
+        has_new_answer: row.get("has_new_answer")?,
         updated_at,
     })
 }

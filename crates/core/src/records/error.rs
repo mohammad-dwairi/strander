@@ -42,6 +42,10 @@ pub enum RecordError {
     NoDocument,
     #[error("The document has no such version.")]
     VersionNotFound,
+    #[error("The comment is closed.")]
+    CommentClosed,
+    #[error("The document has as many comments as it can have.")]
+    TooManyDocumentComments,
     #[error("An item keeps its kind.")]
     ItemOfOtherKind,
     #[error("Scratches and reminders are in Personal alone, and in none of its projects.")]

@@ -187,6 +187,12 @@ async fn is_kept_from(app: &Running, mac: &Mac, mine: Id, there: &Value) {
             json!({ "revision": 1, "text": "New" }),
             "id",
         ),
+        ("read_comments", json!({}), "id"),
+        (
+            "answer_comment",
+            json!({ "comment": Id::new(), "text": "New" }),
+            "id",
+        ),
         (
             "change_reminder",
             json!({ "revision": 1, "text": "New" }),
