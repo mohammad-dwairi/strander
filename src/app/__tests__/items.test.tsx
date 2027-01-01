@@ -2,7 +2,7 @@ import { mockIPC } from '@tauri-apps/api/mocks'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start/app'
 import type * as StatusBarModule from '@app/status-bar/status-bar'
@@ -116,6 +116,8 @@ const summaryOf = ({ id, folderId, place, revision, details, updatedAt }: Item):
 })
 
 beforeEach(() => {
+  // The day of a date is told without its year only in that year.
+  vi.useFakeTimers({ now: new Date(2026, 11, 10, 9), toFake: ['Date'] })
   localStorage.clear()
   kept = [goals, raft]
   links = []
@@ -204,6 +206,8 @@ beforeEach(() => {
 
 // Nothing is laid out here, so nothing is at the pointer. The editor asks for it.
 document.elementFromPoint = () => null
+
+afterEach(() => void vi.useRealTimers())
 
 const user = userEvent.setup()
 

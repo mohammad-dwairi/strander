@@ -2,7 +2,7 @@ import { mockIPC } from '@tauri-apps/api/mocks'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start/app'
 import type { Commands } from '@ipc/commands'
@@ -114,6 +114,7 @@ beforeEach(() => {
   localStorage.clear()
   vi.stubGlobal('innerWidth', 1440)
   calls = []
+  vi.useFakeTimers({ now: new Date(2026, 11, 10, 9), toFake: ['Date'] })
   questions = [
     question('q1', 'How long may a price stay the same?', {
       details: {
@@ -143,6 +144,8 @@ beforeEach(() => {
     return answer(command, args)
   })
 })
+
+afterEach(() => void vi.useRealTimers())
 
 const user = userEvent.setup()
 

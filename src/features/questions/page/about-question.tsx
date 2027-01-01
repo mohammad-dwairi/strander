@@ -61,7 +61,7 @@ export const AboutQuestion: FC<AboutQuestionProps> = ({ details, tickets, isDeci
               placement="bottom start"
               trigger={
                 <Button kind="quiet" icon="plus">
-                  What waits for the answer
+                  Add what waits for it
                 </Button>
               }
               rows={rows}

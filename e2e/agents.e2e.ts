@@ -135,6 +135,31 @@ describe('an AI app that uses the built app', () => {
     await $('button[aria-label=Contents]').click()
   })
 
+  it('should suggest an answer to a question, which the person alone decides', async () => {
+    const question = {
+      ...{ project: projectId, question: 'How long may a price stay the same?', labels: ['prices'] },
+      answers: [
+        { answer: 'One hour', means: 'A wrong price is gone after an hour.' },
+        { answer: 'A day', means: 'Nothing changes.' }
+      ],
+      suggestion: { answer: 'One hour', why: 'The server has room for it.' }
+    }
+    const { id } = await app.do('add_question', question)
+
+    await showPanel('Questions')
+    const panel = $('section[aria-label=Questions]')
+    await panel.$('button*=Claude Code suggests: One hour').click()
+    await expect($('main [role=radiogroup]')).toHaveText(expect.stringContaining('The server has room for it.'))
+    await picture('question-suggested')
+    await $('main [role=radiogroup]').$('label*=One hour').click()
+    await $('main').$('button=Decide').click()
+    await expect($('main section[aria-label=Decision]')).toBeDisplayed()
+
+    const { decided } = await app.do('read_question', { project: projectId, question: id })
+    expect(JSON.stringify(decided)).toContain('One hour')
+    await showPanel('Activity')
+  })
+
   it('should draw on a canvas that is open, and have that undone', async () => {
     const { id } = await app.do('create_canvas', {
       ...{ project: projectId, title: 'How checkout works' },

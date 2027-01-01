@@ -17,7 +17,7 @@ export const QuestionNotes: FC<QuestionNotesProps> = (props) => {
   const { question, now, isInPanel } = props
   const { decision } = question
   if (decision) {
-    return !isInPanel && <span className={styles.notes}>{nearMoment(decision.at, now)}</span>
+    return !isInPanel && <span className={styles.notes}>{`Decided ${nearMoment(decision.at, now)}`}</span>
   }
   const suggested = suggestedWords(question)
   const notes = isInPanel ? (suggested ? [] : notesOf(question, props).slice(-1)) : notesOf(question, props)
