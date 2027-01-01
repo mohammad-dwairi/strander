@@ -1,0 +1,88 @@
+/* Which AI: the names at the left, and at the right the work that stays, with the card of the one that is chosen. */
+.switch {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: 60px 8vw;
+  padding: clamp(90px, 16vh, 170px) var(--side) clamp(90px, 16vh, 170px) 0;
+}
+
+.apps h2 span {
+  display: block;
+}
+
+.apps ul {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 300px);
+  margin-top: 28px;
+}
+
+.apps .hint {
+  margin-top: 24px;
+}
+
+.apps .choice {
+  font-size: 17px;
+}
+
+.desk {
+  position: relative;
+  padding-left: 40px;
+}
+
+.desk .paper {
+  padding-top: 170px;
+}
+
+.desk .card {
+  width: min(100%, 440px);
+  min-height: 150px;
+  margin-bottom: -124px;
+}
+
+.says {
+  margin-top: 12px;
+  color: var(--text-strong);
+  font-size: 17px;
+}
+
+.desk .dot {
+  background: var(--done);
+}
+
+.desk .state {
+  color: var(--done);
+}
+
+.stays {
+  margin-top: 28px !important;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+@media (max-width: 859px) {
+  .switch {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .apps ul {
+    margin-inline: auto;
+  }
+
+  .desk {
+    padding-inline: var(--side);
+  }
+
+  .desk .card {
+    margin-inline: auto;
+  }
+
+  .desk .paper {
+    padding-inline: 26px;
+  }
+}

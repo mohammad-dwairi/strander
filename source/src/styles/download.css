@@ -1,0 +1,76 @@
+dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 32px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--bg-card);
+  box-shadow:
+    0 0 0 1px var(--line-control),
+    0 30px 90px rgb(8 11 26 / 60%);
+  color: var(--text-default);
+  text-align: center;
+}
+
+dialog::backdrop {
+  background: rgb(16 18 25 / 62%);
+  backdrop-filter: blur(5px);
+}
+
+dialog[open] {
+  animation: come 220ms var(--ease);
+}
+
+dialog img {
+  margin: 0 auto 18px;
+}
+
+dialog h2 {
+  font-size: 26px;
+}
+
+dialog p {
+  margin-top: 10px;
+  font-size: 16px;
+}
+
+dialog .buttons {
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+dialog .button {
+  min-width: 130px;
+  min-height: 44px;
+  padding-block: 11px;
+  border: 0;
+  cursor: pointer;
+}
+
+dialog ol {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+  counter-reset: step;
+  font-size: 16px;
+  text-align: left;
+}
+
+dialog li {
+  position: relative;
+  padding-left: 30px;
+  counter-increment: step;
+}
+
+dialog li::before {
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  content: counter(step);
+  font: 700 22px/1.2 var(--font-display);
+}
+
+[data-state='asks'] > .gets,
+[data-state='gets'] > .asks {
+  display: none;
+}

@@ -1,9 +1,11 @@
 import { isCalm } from './scroll/timeline'
 import { type Room, type Scene, type Strands } from './strands'
 
-/** A dark part of the page, in which the strands do something. It moves with the page like any other. */
+/** A part of the page in which the strands do something. It moves with the page like any other. */
 export interface Act {
   readonly section: HTMLElement
+  /** Whether its strands are there from the start, because they go on from those of another act. */
+  readonly isWhole?: boolean
   /** Puts what hangs on the strands where it is now, and says what they do. */
   readonly at: (room: Room) => Scene
 }
@@ -45,7 +47,7 @@ export const startStage = (strands: Strands, acts: readonly Act[]) => {
       }
       const since = seconds - (seen.get(act) ?? seconds)
       const scene = act.at(room)
-      strands.draw(room, scene, isCalm() ? 1 : since / 2.4)
+      strands.draw(room, scene, isCalm() || act.isWhole ? 1 : since / 2.4)
     }
   }
   requestAnimationFrame(draw)

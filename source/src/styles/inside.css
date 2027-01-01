@@ -1,0 +1,130 @@
+/* The pictures of what is in the app, beside one another, the chosen one in the middle. */
+.inside {
+  padding-block: clamp(110px, 20vh, 220px) clamp(80px, 12vh, 140px);
+}
+
+.inside .beat {
+  max-width: calc(var(--side) + 62vw);
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.kinds .choice {
+  font-size: 16px;
+}
+
+.choice.choice {
+  &::after {
+    display: none;
+  }
+}
+
+.slides {
+  --wide: min(76vw, 1240px, calc((100vh - 250px) * 1.5696));
+
+  position: relative;
+  display: flex;
+  gap: clamp(14px, 2.4vw, 40px);
+  margin-top: 40px;
+  padding: 0 calc((100% - var(--wide)) / 2) 30px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.slides::-webkit-scrollbar {
+  display: none;
+}
+
+.slides:focus-visible {
+  outline-offset: -4px;
+}
+
+.slides picture {
+  flex: none;
+  width: var(--wide);
+  border-radius: 12px;
+  background: var(--stage);
+  box-shadow:
+    0 0 0 1px var(--line-control),
+    0 14px 30px rgb(8 11 26 / 40%);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  overflow: clip;
+}
+
+.slides img {
+  width: 100%;
+  transition: opacity 380ms var(--ease);
+}
+
+.slides [data-is='away'] {
+  cursor: pointer;
+}
+
+.slides [data-is='away'] img {
+  opacity: 0.38;
+}
+
+.below {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: min(76vw, 1240px, calc((100vh - 250px) * 1.5696));
+  margin-inline: auto;
+}
+
+/* All of them lie over each other, so that nothing below moves. */
+.said {
+  display: grid;
+}
+
+.said p {
+  grid-area: 1 / 1;
+  max-width: 56ch;
+  transition: opacity 380ms var(--ease);
+}
+
+.said [data-is='away'],
+.said p:not([data-is]) ~ p {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.ways {
+  display: flex;
+  gap: 10px;
+}
+
+@media (max-width: 859px) {
+  .slides {
+    --wide: min(84vw, 640px);
+
+    margin-top: 28px;
+  }
+
+  .below {
+    width: 84vw;
+  }
+
+  .kinds {
+    justify-content: center;
+  }
+
+  .inside .beat {
+    max-width: none;
+  }
+}
+
+@media (max-width: 859px) and (orientation: portrait) {
+  .below {
+    flex-direction: column;
+  }
+}

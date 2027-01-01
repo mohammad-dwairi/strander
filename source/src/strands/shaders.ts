@@ -1,7 +1,7 @@
 /** The strands on screen: a middle one and six around it, as in a real cable. */
 export const STRANDS = 7
 /** How many points the middle line of a strand has. */
-export const POINTS = 220
+export const POINTS = 300
 /** How many corners a strand has around it. */
 export const SIDES = 12
 

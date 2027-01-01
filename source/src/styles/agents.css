@@ -1,4 +1,4 @@
-.agents {
+.first {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   align-items: center;
@@ -44,10 +44,10 @@
   margin: 0 0 -110px -40px;
   padding: 18px 20px 20px;
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--bg-card);
   box-shadow:
     0 0 0 1px var(--line-control),
-    0 20px 56px rgb(8 11 26 / 18%);
+    0 20px 56px rgb(8 11 26 / 50%);
   font-size: 15px;
 }
 
@@ -156,27 +156,21 @@
   min-height: 44px;
 }
 
-/* What agents do, each with a picture of it. */
-.deeds,
-.bounds {
-  grid-column: 1 / -1;
-}
-
-.deeds {
-  display: grid;
-  gap: clamp(64px, 11vh, 120px);
-  margin-top: clamp(40px, 8vh, 90px);
-}
-
+/* What agents do, each with a picture of it. The cable goes down between the words and the pictures. */
 .deeds li {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
   align-items: center;
-  gap: 24px 5vw;
+  gap: 24px 9vw;
+  padding-block: clamp(36px, 6vh, 64px);
+}
+
+.deeds li:first-child {
+  padding-top: clamp(130px, 24vh, 240px);
 }
 
 .deeds h3 {
-  font-size: clamp(22px, 1.9vw, 30px);
+  font-size: clamp(22px, 2vw, 32px);
   line-height: 1.1;
 }
 
@@ -185,52 +179,24 @@
   margin-top: 12px;
 }
 
-.deeds img {
-  width: 100%;
+.deeds picture,
+.part picture {
   border-radius: 12px;
+  background: var(--bg-frame);
   box-shadow:
     0 0 0 1px var(--line-control),
-    0 24px 60px rgb(30 34 50 / 18%);
+    0 24px 60px rgb(8 11 26 / 40%);
+  overflow: clip;
 }
 
-.bounds {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 40px 7vw;
-  margin-top: 40px;
-  padding: clamp(28px, 4vw, 56px);
-  border-radius: 12px;
-  background: var(--bg-raised);
-}
-
-.bounds h3 {
-  font-size: 24px;
-}
-
-.bounds ul {
-  margin-top: 16px;
-}
-
-.bounds li {
-  padding: 8px 0 8px 30px;
-  background: no-repeat 0 13px / 17px;
-}
-
-.bounds div:first-child li {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17' fill='none' stroke='%2312716a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 9 4 4 8-9'/%3E%3C/svg%3E");
-}
-
-.bounds div:last-child li {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17' fill='none' stroke='%23a33a2c' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m4 4 9 9m0-9-9 9'/%3E%3C/svg%3E");
+.deeds img,
+.part img {
+  width: 100%;
 }
 
 @media (max-width: 859px) {
   .deeds li,
-  .bounds {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .agents {
+  .first {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -238,19 +204,11 @@
     padding-left: 0;
   }
 
-  .card {
+  .try .card {
     margin-left: 0;
   }
 
-  .paper {
+  .try .paper {
     padding: 140px 24px 32px 32px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition: none !important;
   }
 }

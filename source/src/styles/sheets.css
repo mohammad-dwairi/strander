@@ -1,11 +1,8 @@
-/* A light part between the dark ones. */
+/* A part of the page without a scene of its own. */
 .sheet {
   position: relative;
-  z-index: 2;
+  z-index: 1;
   padding: clamp(88px, 15vh, 170px) var(--side);
-  border-radius: clamp(24px, 3vw, 44px);
-  background: var(--bg-panel);
-  color: var(--text-default);
 }
 
 .sheet .words {
@@ -39,7 +36,7 @@
   border-radius: 12px;
   box-shadow:
     0 0 0 1px var(--line-control),
-    0 30px 70px rgb(30 34 50 / 24%);
+    0 30px 70px rgb(8 11 26 / 45%);
   overflow: clip;
 }
 
@@ -94,93 +91,37 @@
   outline-offset: 4px;
 }
 
-.yours {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 48px 8vw;
-  padding-top: clamp(100px, 18vh, 190px);
-}
-
-.yours dl > div + div {
-  margin-top: 34px;
-}
-
-.yours dt {
-  color: var(--text-strong);
-  font: 600 clamp(20px, 1.8vw, 26px) / 1.2 var(--font-display);
-  letter-spacing: -0.015em;
-}
-
-.yours dd {
-  max-width: 54ch;
-  margin-top: 6px;
-}
-
-.yours a,
-footer nav a:not(.name) {
-  color: var(--accent);
-  font-weight: 500;
-  text-underline-offset: 4px;
-}
-
-footer.sheet {
-  min-height: 0;
-  padding-bottom: 40px;
-  border-radius: clamp(24px, 3vw, 44px) clamp(24px, 3vw, 44px) 0 0;
-}
-
-footer h2 {
-  font-size: clamp(25px, 2.4vw, 36px);
-}
-
-footer ol {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px 5vw;
-  margin: 36px 0;
-  counter-reset: step;
-}
-
-footer li {
-  counter-increment: step;
-}
-
-footer li::before {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--accent);
-  content: counter(step);
-  font: 700 28px/1 var(--font-display);
+footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 6vw;
+  padding: 30px var(--side) 40px;
+  border-top: 1px solid var(--line-soft);
 }
 
 footer .quiet {
-  max-width: 70ch;
-}
-
-footer nav a {
-  padding-block: 11px;
+  max-width: 56ch;
 }
 
 footer nav {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 32px;
-  margin-top: 72px;
+  gap: 4px 28px;
   font-size: 15px;
 }
 
-footer nav .name {
-  margin-right: auto;
-  color: var(--text-strong);
+footer nav a {
+  padding-block: 11px;
+  color: var(--accent);
+  font-weight: 500;
+  text-underline-offset: 4px;
 }
 
 @media (max-width: 859px) {
-  .yours,
-  footer ol {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .compare {
     margin-top: 44px;
   }

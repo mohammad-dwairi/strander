@@ -1,28 +1,28 @@
 import './styles/index.css'
 
 import { startAgents } from './acts/agents'
-import { startBar } from './acts/bar'
 import { startCompare } from './acts/compare'
-import { startIndex } from './acts/index-of-all'
+import { startDownload } from './acts/download'
+import { startInside } from './acts/inside'
 import { startLast } from './acts/last'
+import { startList } from './acts/list'
+import { startName } from './acts/name'
 import { startOpen } from './acts/open'
 import { startSwitch } from './acts/switch'
 import { startTour } from './acts/tour'
-import { startWind } from './acts/wind'
-import { startWithin } from './acts/within'
 import { find } from './scroll/timeline'
 import { startStage } from './stage'
 import { startStrands } from './strands'
 
-startAgents()
+startName()
+startDownload()
+startInside()
 startCompare()
-startIndex()
-startBar()
 startStage(startStrands(find('.strands')), [
   startOpen(),
-  startWind(),
-  startWithin(),
   startTour(),
+  ...startAgents(),
   startSwitch(),
+  startList(),
   startLast()
 ])

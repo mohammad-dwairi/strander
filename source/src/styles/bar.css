@@ -7,21 +7,64 @@
   justify-content: space-between;
   padding: 18px var(--side);
   color: var(--text-strong);
-  transition: color 200ms var(--ease);
 }
 
-.bar[data-on='sheet'] {
-  color: #171b26;
+/* The place of the name in the bar. The name is drawn large and made smaller there, so that it is sharp at both sizes. */
+.bar .name {
+  position: relative;
+  display: block;
+  width: 134px;
+  height: 34px;
+  color: inherit;
+  text-decoration: none;
 }
 
-.name {
+.mark {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: inherit;
-  font: 700 22px/1 var(--font-display);
+  gap: 16px;
+  font: 700 48px/1 var(--font-display);
   letter-spacing: -0.02em;
-  text-decoration: none;
+  transform: scale(0.46);
+  transform-origin: 0 0;
+}
+
+.mark img {
+  flex: none;
+  width: 74px;
+  max-width: none;
+}
+
+.room-of-name {
+  display: none;
+}
+
+/* With the page at its top the name stands above the first words. It goes to the bar as fast as the page moves. */
+[data-name='moves'] .room-of-name {
+  display: block;
+  height: 74px;
+  margin-bottom: 34px;
+}
+
+@supports (animation-timeline: scroll()) {
+  [data-name='moves'] .mark {
+    animation: rise linear both;
+    animation-range: 0 var(--y);
+    animation-timeline: scroll();
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translate(var(--x), var(--y)) scale(1);
+  }
+
+  to {
+    transform: scale(0.46);
+  }
 }
 
 .bar nav {
@@ -54,10 +97,6 @@
   pointer-events: none;
 }
 
-.bar[data-on='sheet']::before {
-  background: linear-gradient(#fdfdff 65%, transparent);
-}
-
 @media (max-width: 859px) {
   .bar {
     padding: 12px var(--side);
@@ -67,11 +106,25 @@
     padding-block: 12px;
   }
 
-  .bar .name {
-    padding-block: 5px;
-  }
-
   .bar nav {
     display: none;
+  }
+
+  [data-name='moves'] .room-of-name {
+    height: 66px;
+    margin-bottom: 26px;
+  }
+}
+
+/* A phone on its side has no room above the words. */
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-name='moves'] .room-of-name {
+    height: 0;
+    margin: 0;
+    visibility: hidden;
+  }
+
+  [data-name='moves'] .mark {
+    animation: none;
   }
 }

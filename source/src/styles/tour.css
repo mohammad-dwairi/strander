@@ -1,56 +1,112 @@
-/* An example of a tour: the words of a step at the left, its lines at the right, and the strands between them. */
+/* A tour as it is in the app: over the whole window, the words large at the left and the lines beside them. */
 .tour {
-  padding-block: clamp(90px, 13vh, 130px);
-  scroll-margin-top: -72px;
+  padding-top: clamp(90px, 13vh, 130px);
+}
+
+.tour .beat {
+  text-align: center;
 }
 
 .tour .beat p {
-  max-width: 58ch;
+  max-width: 62ch;
+  margin-inline: auto;
+}
+
+.kinds-of-tour {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 28px;
 }
 
 .led {
+  display: flex;
+  flex-direction: column;
+  min-height: min(100vh, 1100px);
+  min-height: min(100svh, 1100px);
+  padding: 84px var(--side) 34px;
+  /* Every size follows the window, as in the app. */
+  font-size: clamp(16px, min(1.55vw, 2.3vh), 28px);
+}
+
+.name-of-tour {
+  min-height: 1.5em;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.slide {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  flex: 1;
+  grid-template-columns: minmax(0, 0.76fr) minmax(0, 1fr);
   align-items: center;
-  gap: 28px 10vw;
-  margin-top: clamp(36px, 5vh, 60px);
-  padding-inline: var(--side);
+  gap: 32px 8vw;
 }
 
-/* All of them lie over each other, so that nothing below moves from one step to the next. */
-.steps {
-  display: grid;
-}
-
-.steps li {
-  grid-area: 1 / 1;
-  align-self: center;
-}
-
-.steps [data-is='away'],
-.steps li:not([data-is]) ~ li {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.steps [data-is='here'] {
+.words-of-step > div {
   animation: come 480ms var(--ease);
 }
 
-.steps h3 {
-  font-size: clamp(25px, 2.5vw, 40px);
-  line-height: 1.08;
+.words-of-step h3 {
+  font-size: 2.1em;
+  line-height: 1.12;
 }
 
-.steps p {
-  max-width: 36ch;
-  margin-top: 18px;
-  font-size: clamp(17px, 1.35vw, 21px);
+[data-is='opening'] .words-of-step h3 {
+  font-size: 3em;
+  line-height: 1.06;
 }
 
-.steps b {
+.words-of-step p {
+  max-width: 30em;
+  margin-top: 1em;
+}
+
+.words-of-step u {
   color: var(--text-strong);
-  font-weight: 600;
+  text-decoration: underline 2px var(--strand-3);
+  text-underline-offset: 5px;
+}
+
+.words-of-step .size-of-tour {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.words-of-step .button {
+  margin-top: 1.6em;
+  border: 0;
+  cursor: pointer;
+}
+
+[data-is='opening'] .file,
+[data-is='step'] .contents {
+  display: none;
+}
+
+.contents button {
+  display: flex;
+  min-height: 44px;
+  align-items: baseline;
+  gap: 1em;
+  width: 100%;
+  padding: 0.55em 0.8em;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--text-strong);
+  cursor: pointer;
+  text-align: left;
+}
+
+.contents button:hover {
+  background: var(--bg-row-selected);
+}
+
+.contents span {
+  min-width: 1em;
+  color: var(--text-muted);
 }
 
 .file {
@@ -76,9 +132,8 @@
 .code {
   padding-block: 14px;
   color: #d0d4e2;
-  counter-reset: line;
   font:
-    clamp(12px, 1.05vw, 16px) / 1.75 ui-monospace,
+    0.74em / 1.75 ui-monospace,
     'SF Mono',
     Menlo,
     Consolas,
@@ -89,7 +144,6 @@
   display: flex;
   gap: 18px;
   padding-inline: 20px;
-  counter-increment: line;
   transition: background 380ms var(--ease);
 }
 
@@ -97,7 +151,7 @@
   flex: none;
   width: 2ch;
   color: #7f87a0;
-  content: counter(line);
+  content: attr(data-number);
   text-align: right;
 }
 
@@ -115,23 +169,23 @@
   font-style: normal;
 }
 
-.code .k {
+.code .keyword {
   color: #a9b3ff;
 }
 
-.code .s {
+.code .string {
   color: #7fd6c0;
 }
 
-.code .c {
+.code .comment {
   color: #929ab0;
 }
 
-.code .n {
+.code .number {
   color: #eeb48a;
 }
 
-.code .f {
+.code .call {
   color: #8fccf5;
 }
 
@@ -139,94 +193,127 @@
   color: #808698;
 }
 
+.code [data-is='lit'][data-kind='added'] {
+  background: color-mix(in srgb, var(--git-added) 22%, transparent);
+}
+
+.code [data-is='lit'][data-kind='removed'] {
+  background: color-mix(in srgb, var(--git-removed) 22%, transparent);
+}
+
+.code [data-kind='added'] {
+  background: color-mix(in srgb, var(--git-added) 9%, transparent);
+}
+
+.code [data-kind='removed'] {
+  background: color-mix(in srgb, var(--git-removed) 9%, transparent);
+}
+
 .lead {
   display: flex;
-  grid-column: 2;
   align-items: center;
-  justify-content: space-between;
-  gap: 18px;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 24px;
 }
 
-.lead .button {
-  min-width: 118px;
-  min-height: 44px;
-  border: 0;
-  cursor: pointer;
-}
-
-.lead .button:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-
-/* How far the tour is, as beads on a strand. */
+/* The steps as beads on a strand. */
 .dots {
   display: flex;
-  align-items: center;
 }
 
-.dots span {
-  width: 11px;
-  height: 11px;
-  border: 2px solid var(--strand-6);
-  border-radius: 50%;
-}
-
-.dots span + span {
-  margin-left: 26px;
+.dots li {
   position: relative;
+  width: 44px;
 }
 
-.dots span + span::before {
+.dots li:not(:last-child)::before {
   position: absolute;
-  top: 2.5px;
-  right: calc(100% + 2px);
-  width: 26px;
+  top: calc(50% - 1px);
+  left: 50%;
+  width: 100%;
   height: 2px;
   background: var(--strand-6);
   content: '';
 }
 
-.dots :is([data-is='before'], [data-is='here']) {
+.dots [data-was]::before {
+  background: var(--strand-3) !important;
+}
+
+.dots button {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 48px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.dots button::before {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--strand-6);
+  border-radius: 50%;
+  background: var(--stage);
+  content: '';
+}
+
+.dots button:hover::before,
+.dots [data-was] button::before {
+  border-color: var(--strand-3);
+}
+
+.dots [data-was] button::before {
+  background: var(--strand-3);
+}
+
+.dots [aria-current]::before {
+  width: 15px;
+  height: 15px;
   border-color: var(--strand-3);
   background: var(--strand-3);
-}
-
-.dots [data-is='here'] {
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--strand-3) 28%, transparent);
-}
-
-.dots :is([data-is='before'], [data-is='here'])::before {
-  background: var(--strand-3);
-}
-
-@media (max-width: 859px) and (orientation: portrait) {
-  .steps {
-    text-align: center;
-  }
-
-  .steps p {
-    margin-inline: auto;
-  }
-}
-
-@media (max-width: 359px) {
-  .dots {
-    display: none;
-  }
 }
 
 @media (max-width: 859px) {
   .led {
+    padding: 92px 14px 34px var(--side);
+    font-size: 16px;
+  }
+
+  .name-of-tour {
+    display: none;
+  }
+
+  .slide {
     grid-template-columns: minmax(0, 1fr);
-    padding-right: 14px;
+    align-content: center;
+  }
+
+  /* As high as the longest words, so that the code stays where it is. */
+  .words-of-step {
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    min-height: 270px;
+  }
+
+  .words-of-step h3 {
+    font-size: 26px;
+  }
+
+  [data-is='opening'] .words-of-step h3 {
+    font-size: 34px;
   }
 
   /* The strands go up in the room at the left. */
-  .file,
-  .lead {
-    grid-column: 1;
-    margin-left: 22px;
+  .shown {
+    min-height: 396px;
+    padding-left: 22px;
   }
 
   .code {
@@ -244,25 +331,20 @@
   }
 
   .lead {
-    gap: 10px;
+    gap: 4px;
   }
 
-  .lead .button {
-    min-width: 104px;
-    padding-inline: 12px;
-  }
-
-  .dots span + span {
-    margin-left: 12px;
-  }
-
-  .dots span + span::before {
-    width: 12px;
+  .dots li {
+    width: 34px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .steps [data-is='here'] {
-    animation: none;
+@media (max-width: 859px) and (orientation: portrait) {
+  .words-of-step {
+    text-align: center;
+  }
+
+  .words-of-step p {
+    margin-inline: auto;
   }
 }

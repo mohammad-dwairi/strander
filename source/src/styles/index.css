@@ -7,9 +7,12 @@
 @import './base.css';
 @import './bar.css';
 @import './acts.css';
-@import './window.css';
+@import './inside.css';
 @import './sheets.css';
 @import './agents.css';
 @import './tour.css';
 @import './parts.css';
+@import './switch.css';
+@import './list.css';
+@import './download.css';
 @import './centered.css';

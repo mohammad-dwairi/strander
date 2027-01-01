@@ -49,81 +49,6 @@
   margin-top: 14px;
 }
 
-.part img {
-  width: 100%;
-  border-radius: 12px;
-  box-shadow:
-    0 0 0 1px var(--line-control),
-    0 24px 60px rgb(30 34 50 / 18%);
-}
-
-/* Everything, in words. */
-.all {
-  padding-top: clamp(100px, 18vh, 190px);
-}
-
-.groups {
-  margin-top: 44px;
-  columns: 3;
-  column-gap: 5vw;
-}
-
-.groups details {
-  margin-bottom: 40px;
-  break-inside: avoid;
-}
-
-.groups summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  border-bottom: 1px solid var(--line-control);
-  cursor: pointer;
-  list-style: none;
-}
-
-.groups summary::-webkit-details-marker {
-  display: none;
-}
-
-.groups summary::after {
-  width: 8px;
-  height: 8px;
-  margin-right: 5px;
-  border: solid var(--accent);
-  border-width: 0 2px 2px 0;
-  content: '';
-  rotate: 45deg;
-}
-
-.groups [open] > summary::after {
-  rotate: 225deg;
-}
-
-.groups summary:hover {
-  border-color: var(--accent);
-}
-
-.groups h3 {
-  font-size: 22px;
-}
-
-.groups ul {
-  padding-top: 12px;
-  font-size: 16px;
-}
-
-.groups li {
-  padding-block: 4px;
-}
-
-@media (max-width: 1100px) {
-  .groups {
-    columns: 2;
-  }
-}
-
 @media (max-width: 859px) {
   .wide > div,
   .beside,
@@ -137,20 +62,5 @@
 
   .pair .part > div {
     min-height: 0;
-  }
-}
-
-@media (max-width: 600px) {
-  .groups {
-    margin-top: 28px;
-    columns: 1;
-  }
-
-  .groups details {
-    margin-bottom: 8px;
-  }
-
-  .groups [open] {
-    margin-bottom: 28px;
   }
 }

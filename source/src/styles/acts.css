@@ -49,18 +49,10 @@
   font-size: clamp(18px, 1.5vw, 22px);
 }
 
-.scattered {
-  padding-block: 40px clamp(80px, 14vh, 150px);
-}
-
-.scattered h2 {
-  max-width: 15ch;
-}
-
-/* The strands of the first screen end here, each with a note. */
+/* The strands of the first screen go by here, each with a note. */
 .notes {
   position: relative;
-  height: clamp(460px, 74vh, 760px);
+  height: clamp(420px, 66vh, 680px);
 }
 
 .notes li {
@@ -86,58 +78,26 @@
   font-weight: 600;
 }
 
-.winds {
-  padding-block: clamp(80px, 14vh, 150px);
-  text-align: center;
-}
-
-.machine h2 {
-  max-width: 17ch;
-  margin-inline: auto;
-}
-
-.winds .tile {
-  width: clamp(150px, 27vh, 280px);
-  margin: clamp(90px, 16vh, 170px) auto;
-}
-
-/* Which AI: the names at the left, and what stays at the right. */
-.switch .hold {
+/* The machine at the right, and what it does at the left. Above it the strands have room to come together. */
+.wound {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 100vh;
-  padding-block: 120px;
+  padding-top: clamp(140px, 30vh, 320px);
 }
 
-.apps {
-  max-width: calc(var(--side) + 48vw);
+.wound .beat {
+  max-width: calc(var(--side) + 50vw);
 }
 
-.apps ul {
-  margin: 14px 0 28px;
+.wound p {
+  max-width: 46ch;
 }
 
-.apps .choice {
-  width: min(100%, 320px);
-  font-size: 17px;
-}
-
-.apps li + li {
-  margin-top: 8px;
-}
-
-.apps h2 span {
-  display: block;
-}
-
-.apps p {
-  max-width: 44ch;
-}
-
-.switch .tile {
-  width: min(20vw, 30vh);
-  margin-right: 15vw;
+.wound .tile {
+  width: clamp(150px, 17vw, 270px);
+  margin-right: 26vw;
+  translate: 50%;
 }
 
 .last .hold {
@@ -196,27 +156,24 @@
     font-size: 15px;
   }
 
-  .switch .hold {
-    display: block;
-    padding-block: 90px 70px;
+  .notes {
+    height: clamp(460px, 74vh, 760px);
   }
 
-  .apps {
+  .wound {
+    flex-direction: column-reverse;
+    gap: 44px;
+    padding-top: 90px;
+  }
+
+  .wound .beat {
     max-width: none;
   }
 
-  .apps ul {
-    margin: 12px 0 20px;
-  }
-
-  .apps p {
-    max-width: 72vw;
-    font-size: 16px;
-  }
-
-  .switch .tile {
-    width: 30vw;
-    margin: 100px 24vw 40px auto;
+  .wound .tile {
+    width: 32vw;
+    margin: 0;
+    translate: none;
   }
 }
 

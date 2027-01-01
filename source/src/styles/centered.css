@@ -10,34 +10,28 @@
     text-wrap: balance;
   }
 
+  .kinds.kinds li,
+  .kinds-of-tour.kinds-of-tour li {
+    margin: 0;
+  }
+
+  .said {
+    text-align: center;
+  }
+
   .sheet .words {
     margin-inline: auto;
   }
 
   .buttons,
-  .kinds,
+  footer,
   footer nav {
     justify-content: center;
   }
 
-  .apps .choice {
-    width: min(88%, 270px);
-    margin-inline: auto;
-    font-size: 16px;
-  }
-
-  /* The strand from the chosen app goes by at the right. */
-  .apps ul + p {
-    max-width: 62vw;
-  }
-
-  .switch .tile {
-    margin-inline: auto;
-  }
-
   .try .card,
   .try .paper,
-  .bounds {
+  .desk {
     text-align: left;
   }
 
@@ -45,9 +39,7 @@
     margin-inline: auto;
   }
 
-  footer nav .name {
-    justify-content: center;
-    width: 100%;
-    margin-right: 0;
+  footer {
+    text-align: center;
   }
 }
