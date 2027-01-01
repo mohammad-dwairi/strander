@@ -7,13 +7,19 @@
 .part {
   display: grid;
   align-content: start;
-  gap: 32px 5vw;
+  gap: 32px min(5vw, 80px);
+}
+
+/* All of its picture is in sight at once, and the words above have its width. */
+.wide {
+  justify-self: center;
+  width: min(100%, max(760px, (100vh - 220px) * 1.5696));
 }
 
 .wide > div {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: 24px 6vw;
+  gap: 24px min(6vw, 90px);
 }
 
 .sheet .wide h2 + p {
@@ -32,7 +38,7 @@
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 80px 5vw;
+  gap: 80px min(5vw, 80px);
 }
 
 .pair .part > div {

@@ -2,7 +2,8 @@
 .sheet {
   position: relative;
   z-index: 1;
-  padding: clamp(88px, 15vh, 170px) var(--side);
+  /* On a large screen it gets no wider than a window of Strander, like the sections with one. */
+  padding: clamp(88px, 15vh, 170px) max(var(--side), (100% - 1240px) / 2);
 }
 
 .sheet .words {

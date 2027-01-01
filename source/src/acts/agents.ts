@@ -47,7 +47,7 @@ export const startAgents = (): Act[] => {
 
   const spineOf = ({ width }: Room) => {
     const { left } = pictures[0].getBoundingClientRect()
-    return width < 860 ? left / 2 : left - width * 0.028
+    return width < 860 ? left / 2 : left - Math.min(40, width * 0.028)
   }
 
   /** Where the straight part of the cable begins: beside the first picture, or above the first words where these are over it. */
