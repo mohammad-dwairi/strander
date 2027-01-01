@@ -125,7 +125,7 @@ The file of each area has them in full. This is what every change has to know.
 - Text is drawn as text, also Markdown, what GitHub or Git answers and what an AI app writes. HTML is drawn only in a sealed page. Of the
   tags in a text of GitHub, the few in `components/markdown/github/` become elements of ours.
 - The content policy, `freezePrototype`, the locks on a window and what seals a page of HTML are never loosened for a feature.
-- AI apps have the actions of `crates/agents` and nothing else. Nothing of Personal is told to one that the person did not open it to.
+- AI apps have the actions of `crates/agents` and nothing else. None is told anything of what the person closed to AI.
 - The log never gets what a person wrote, the name of a file, what is in one, what a program, Git or GitHub said, nor a secret.
 - The environment is read in `strander_core::foundation::config` alone. Launch arguments are not read.
 - A database or a file that a newer Strander wrote, or that does not parse, is refused and never written over.

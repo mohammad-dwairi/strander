@@ -29,6 +29,7 @@ describe('projects that are open in the built app', () => {
     await call('create_workspace', { id: workspaceId, name: workspace })
     for (const name of names) {
       await call('create_project', {
+        isOpenToAi: true,
         workspaceId,
         id: newId(),
         details: { name, description: '' },

@@ -143,6 +143,7 @@ export const useAgentSpace = ({
     apps: areAppsShown && (
       <AgentsPanel
         workspaceId={workspaceId}
+        projectId={projectId}
         now={now}
         onOpen={openPlace}
         added={added}

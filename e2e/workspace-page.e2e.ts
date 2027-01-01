@@ -43,7 +43,13 @@ describe('the page of a workspace in the built app', () => {
     await browser.switchToWindow('main')
     await call('create_workspace', { id: workspaceId, name: workspace })
     for (const { id, name, description } of projects) {
-      await call('create_project', { workspaceId, id, details: { name, description }, colour: 'blue' })
+      await call('create_project', {
+        workspaceId,
+        id,
+        details: { name, description },
+        colour: 'blue',
+        isOpenToAi: true
+      })
     }
     const tracker = { workspaceId, projectId: projects[0].id, id: newId() }
     await call('create_tracker', {

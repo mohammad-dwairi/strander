@@ -24,7 +24,7 @@ impl Store {
         to: Destination,
     ) -> Result<(), RecordError> {
         self.write_place(workspace, project, |transaction, from| {
-            let into = Place::find(transaction, to.workspace_id, to.project_id)?;
+            let into = self.find_place(transaction, to.workspace_id, to.project_id)?;
             if into == from {
                 return Err(RecordError::AlreadyThere);
             }

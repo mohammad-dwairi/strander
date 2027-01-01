@@ -40,7 +40,8 @@ impl Kept {
         let name = Line::parse("Acme").unwrap();
         (records.create_workspace(id(WORKSPACE), name, None).await).unwrap();
         let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
-        let project = records.create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue);
+        let project =
+            records.create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue, None);
         project.await.unwrap();
         let details = from_value(json!({"name": "Work", "usesSprints": false})).unwrap();
         let tracker = records.create_tracker(at(), TrackerKey::parse("PAY").unwrap(), details);

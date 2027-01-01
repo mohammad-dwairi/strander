@@ -3,7 +3,6 @@ use crate::foundation::values::Id;
 use crate::records::RecordError;
 use crate::records::database::Store;
 use crate::records::database::changes::{Record, changes_of, undone_by};
-use crate::records::places::place::Place;
 
 impl Store {
     pub(super) fn undo_change(&self, workspace: Id, id: u32) -> Result<(), RecordError> {
@@ -12,7 +11,8 @@ impl Store {
             if undone_by(transaction, id)?.is_some() {
                 return Err(RecordError::ChangeUndone);
             }
-            let at = Place::find(transaction, workspace, changes[0].project)
+            let at = self
+                .find_place(transaction, workspace, changes[0].project)
                 .map_err(|_| RecordError::ChangeNotFound)?;
             let mut operation = at.begin(transaction, time::OffsetDateTime::now_utc())?;
             operation.undoes(id.into())?;

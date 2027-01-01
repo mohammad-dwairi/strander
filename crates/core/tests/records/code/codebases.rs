@@ -21,7 +21,7 @@ pub async fn records() -> (tempfile::TempDir, Records) {
     for project in [PROJECT, OTHER] {
         let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
         (records
-            .create_project(id(WORKSPACE), id(project), details, Colour::Blue)
+            .create_project(id(WORKSPACE), id(project), details, Colour::Blue, None)
             .await)
             .unwrap();
     }

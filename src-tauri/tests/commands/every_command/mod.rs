@@ -32,11 +32,6 @@ pub const COMMANDS: &[Command] = &[
         fails_with: Some("workspace.not-found"),
     },
     Command {
-        name: "allow_personal",
-        valid_args: r#"{"app": "Claude Code", "usesPersonal": true}"#,
-        fails_with: None,
-    },
-    Command {
         name: "allow_pull_requests",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "repository": "acme/shop"}"#,
         fails_with: Some("workspace.not-found"),
@@ -212,7 +207,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "create_project",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "details":
-            {"name": "Checkout speed", "description": "Checkout answers in under 400 ms"}, "colour": "teal"}"#,
+            {"name": "Checkout speed", "description": "Checkout answers in under 400 ms"}, "colour": "teal", "isOpenToAi": true}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -248,7 +243,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "decide_agent",
-        valid_args: r#"{"app": "Claude Code", "isAllowed": true, "usesPersonal": false}"#,
+        valid_args: r#"{"app": "Claude Code", "isAllowed": true}"#,
         fails_with: None,
     },
     Command {
@@ -555,6 +550,21 @@ pub const COMMANDS: &[Command] = &[
         name: "open_on_github",
         valid_args: r#"{"codebase": {"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8ee0"}, "number": 7}"#,
         fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "open_new_to_ai",
+        valid_args: r#"{"isOpen": false}"#,
+        fails_with: None,
+    },
+    Command {
+        name: "open_to_ai",
+        valid_args: r#"{"places": [{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "projectId": null}], "isOpen": true}"#,
+        fails_with: Some("workspace.not-found"),
+    },
+    Command {
+        name: "read_ai_access",
+        valid_args: "{}",
+        fails_with: None,
     },
     Command {
         name: "open_terminal",

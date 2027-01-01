@@ -14,21 +14,25 @@ impl Records {
             .await
     }
 
-    /// Creates the project `id` in `workspace`. A second call with the same ids gives the project that is there.
+    /// Creates the project `id` in `workspace`. A second call with the same ids gives the project that is there. Without a word
+    /// of the person on whether it is open to AI it is as those that are created later, and closed in Personal.
     ///
     /// # Errors
     ///
     /// Fails when the workspace does not exist or has [`MOST_PROJECTS`](super::MOST_PROJECTS) already, when another workspace has a project of
-    /// that id, and when the records cannot be read or written.
+    /// that id, when an app would create one that is closed to it, and when the records cannot be read or written.
     pub async fn create_project(
         &self,
         workspace: Id,
         id: Id,
         details: ProjectDetails,
         colour: Colour,
+        is_open_to_ai: Option<bool>,
     ) -> Result<Project, RecordError> {
-        self.on_disk(move |store| store.create_project(workspace, id, details, colour))
-            .await
+        self.on_disk(move |store| {
+            store.create_project(workspace, id, details, colour, is_open_to_ai)
+        })
+        .await
     }
 
     /// Replaces the details and the colour of the project `id` of `workspace`, when it still is at `revision`.

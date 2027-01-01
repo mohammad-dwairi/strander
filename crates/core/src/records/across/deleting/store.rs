@@ -70,6 +70,7 @@ impl Store {
         revision: u32,
     ) -> Result<(), RecordError> {
         self.write(|transaction| {
+            self.check_open(transaction, workspace, Some(id))?;
             project_at(transaction, workspace, id, revision)?;
             let now = OffsetDateTime::now_utc();
             let operation = Operation::begin(transaction, workspace, Some(id), now)?;

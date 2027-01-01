@@ -22,7 +22,7 @@ async fn records() -> (tempfile::TempDir, Records) {
     (records.create_workspace(id(WORKSPACE), name, None).await).unwrap();
     let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
     (records
-        .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue)
+        .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue, None)
         .await)
         .unwrap();
     (folder, records)

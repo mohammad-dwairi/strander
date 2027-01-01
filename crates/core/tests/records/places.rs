@@ -113,13 +113,19 @@ async fn should_keep_the_projects_of_one_workspace_from_another() {
         .await
         .unwrap();
     let project = id(1);
-    let created = records.create_project(acme(), project, details("Checkout speed"), Colour::Blue);
+    let created = records.create_project(
+        acme(),
+        project,
+        details("Checkout speed"),
+        Colour::Blue,
+        None,
+    );
     created.await.expect("it is created");
 
     let not_found = Err(RecordError::ProjectNotFound);
     let change = records.change_project(home, project, 1, details("Mine"), Colour::Red);
     assert_eq!(change.await, not_found);
-    let creation = records.create_project(home, project, details("Mine"), Colour::Blue);
+    let creation = records.create_project(home, project, details("Mine"), Colour::Blue, None);
     assert_eq!(creation.await, not_found);
     let deletion = records.delete_project(home, project, 1).await;
     assert_eq!(deletion, Err(RecordError::ProjectNotFound));
@@ -135,7 +141,7 @@ async fn should_refuse_whatever_is_in_a_workspace_that_does_not_exist() {
 
     let error = RecordError::WorkspaceNotFound;
     assert_eq!(records.list_projects(nowhere).await.unwrap_err(), error);
-    let creation = records.create_project(nowhere, id(1), details("Lost"), Colour::Blue);
+    let creation = records.create_project(nowhere, id(1), details("Lost"), Colour::Blue, None);
     assert_eq!(creation.await.unwrap_err(), error);
 }
 
@@ -143,7 +149,8 @@ async fn should_refuse_whatever_is_in_a_workspace_that_does_not_exist() {
 async fn should_keep_a_project_for_the_next_launch() {
     let (folder, records) = records().await;
 
-    let created = records.create_project(acme(), id(1), details("Checkout speed"), Colour::Blue);
+    let created =
+        records.create_project(acme(), id(1), details("Checkout speed"), Colour::Blue, None);
 
     let created = created.await.expect("it is created");
     assert_eq!((created.revision, created.workspace_id), (1, acme()));
@@ -155,10 +162,11 @@ async fn should_keep_a_project_for_the_next_launch() {
 #[tokio::test]
 async fn should_create_a_project_once_however_often_it_is_asked() {
     let (_folder, records) = records().await;
-    let first = records.create_project(acme(), id(1), details("Checkout speed"), Colour::Blue);
+    let first =
+        records.create_project(acme(), id(1), details("Checkout speed"), Colour::Blue, None);
     let first = first.await;
 
-    let second = records.create_project(acme(), id(1), details("Another name"), Colour::Blue);
+    let second = records.create_project(acme(), id(1), details("Another name"), Colour::Blue, None);
 
     assert_eq!(first, second.await);
     assert_eq!(names(&records, acme()).await, ["Checkout speed"]);
@@ -169,7 +177,7 @@ async fn should_give_every_new_project_the_same_colour() {
     let (_folder, records) = records().await;
     for number in 0..3 {
         let created =
-            records.create_project(acme(), id(number), details("A project"), Colour::Blue);
+            records.create_project(acme(), id(number), details("A project"), Colour::Blue, None);
         assert_eq!(created.await.expect("it is created").colour, Colour::Blue);
     }
 }
@@ -177,7 +185,7 @@ async fn should_give_every_new_project_the_same_colour() {
 #[tokio::test]
 async fn should_change_a_project_only_at_the_revision_it_is_at() {
     let (_folder, records) = records().await;
-    let created = records.create_project(acme(), id(1), details("Before"), Colour::Blue);
+    let created = records.create_project(acme(), id(1), details("Before"), Colour::Blue, None);
     created.await.unwrap();
 
     let changed = records.change_project(acme(), id(1), 1, details("After"), Colour::Red);
@@ -196,7 +204,7 @@ async fn should_change_a_project_only_at_the_revision_it_is_at() {
 async fn should_delete_a_project_only_at_the_revision_it_is_at() {
     let (_folder, records) = records().await;
     for (number, name) in [(1, "One"), (2, "Two")] {
-        let created = records.create_project(acme(), id(number), details(name), Colour::Blue);
+        let created = records.create_project(acme(), id(number), details(name), Colour::Blue, None);
         created.await.unwrap();
     }
     let delete = |revision| records.delete_project(acme(), id(1), revision);
@@ -220,7 +228,7 @@ async fn should_lose_no_project_when_many_are_created_at_once() {
             tokio::spawn(async move {
                 let details = details("One of many");
                 records
-                    .create_project(acme(), id(number), details, Colour::Blue)
+                    .create_project(acme(), id(number), details, Colour::Blue, None)
                     .await
             })
         })
@@ -236,11 +244,18 @@ async fn should_lose_no_project_when_many_are_created_at_once() {
 async fn should_refuse_one_project_too_many() {
     let (_folder, records) = records().await;
     for number in 0..MOST_PROJECTS {
-        let created = records.create_project(acme(), id(number), details("One more"), Colour::Blue);
+        let created =
+            records.create_project(acme(), id(number), details("One more"), Colour::Blue, None);
         created.await.expect("it is created");
     }
 
-    let result = records.create_project(acme(), id(MOST_PROJECTS), details("Last"), Colour::Blue);
+    let result = records.create_project(
+        acme(),
+        id(MOST_PROJECTS),
+        details("Last"),
+        Colour::Blue,
+        None,
+    );
 
     assert_eq!(result.await, Err(RecordError::TooManyProjects));
 }
@@ -281,7 +296,8 @@ async fn should_refuse_a_database_that_a_newer_strander_wrote_and_leave_it_as_it
 #[tokio::test]
 async fn should_refuse_a_record_that_does_not_parse_without_telling_what_it_says() {
     let (folder, records) = records().await;
-    let created = records.create_project(acme(), id(1), details("Checkout speed"), Colour::Blue);
+    let created =
+        records.create_project(acme(), id(1), details("Checkout speed"), Colour::Blue, None);
     created.await.expect("it is created");
     let database = rusqlite::Connection::open(folder.path().join("strander.db")).unwrap();
     (database.execute("UPDATE projects SET colour = 'a secret'", [])).unwrap();
@@ -306,7 +322,7 @@ async fn should_wait_for_another_process_and_see_what_it_wrote() {
             tokio::spawn(async move {
                 let details = details("One of many");
                 records
-                    .create_project(acme(), id(number), details, Colour::Blue)
+                    .create_project(acme(), id(number), details, Colour::Blue, None)
                     .await
             })
         })

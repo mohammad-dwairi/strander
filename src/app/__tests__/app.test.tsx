@@ -151,6 +151,8 @@ beforeEach(() => {
         return kept.filter(({ workspaceId }) => workspaceId === (args as OneWorkspace).workspaceId)
       case 'list_workspaces':
         return workspaces
+      case 'read_ai_access':
+        return { opensNew: true, places: [] }
       case 'read_last_saved':
         return { at: null }
       case 'list_folders':
@@ -842,6 +844,10 @@ describe('a new project', () => {
     await user.type(field('Name'), 'First week')
     await user.type(description(), 'For new people.{Enter}{Enter}They ship.')
     await user.click(screen.getByRole('radio', { name: 'Gold' }))
+    // What is in Home is only the person's, until they say something else.
+    const forAi = screen.getByRole<HTMLInputElement>('switch', { name: 'AI can use this project' })
+    expect(forAi.checked).toBe(false)
+    await user.click(forAi)
     await expectAccessible()
 
     await user.click(screen.getByRole('button', { name: 'Create project' }))
@@ -856,10 +862,20 @@ describe('a new project', () => {
           name: 'First week',
           description: 'For new people.\n\nThey ship.'
         },
-        colour: 'gold'
+        colour: 'gold',
+        isOpenToAi: true
       }
     ])
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('should be open to AI outside of Home, where the person says so of projects they create later', async () => {
+    history.replaceState(null, '', `/?window=window-2&workspace=${acme.id}`)
+    render(<App />)
+    await startProject()
+
+    const forAi = await screen.findByRole<HTMLInputElement>('switch', { name: 'AI can use this project' })
+    await waitFor(() => expect(forAi.checked).toBe(true))
   })
 
   it('should need a name', async () => {

@@ -1,5 +1,4 @@
 export { useAgents } from './use-agents'
-export { useAllowPersonal } from './use-allow-personal'
 export { useAnswer } from './use-answer'
 export { useDecide } from './use-decide'
 export { useDismiss } from './use-dismiss'

@@ -5,4 +5,8 @@ import type { ProjectDetails } from "./project-details";
 /**
  * A project to create. The page makes the id and keeps it for "Try again", so one intent makes one project.
  */
-export type NewProject = { workspaceId: string, id: string, details: ProjectDetails, colour: Colour, };
+export type NewProject = { workspaceId: string, id: string, details: ProjectDetails, colour: Colour, 
+/**
+ * Whether AI apps can use it.
+ */
+isOpenToAi: boolean, };

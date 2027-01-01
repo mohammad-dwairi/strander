@@ -23,7 +23,7 @@ export const WorkspaceDialogs: FC = () => {
     case 'keymap':
       return <KeymapDialog onClose={close} />
     case 'ai-access':
-      return <AccessDialog now={now} onClose={close} />
+      return <AccessDialog projectId={records.project?.id} now={now} onClose={close} />
     default:
       return null
   }

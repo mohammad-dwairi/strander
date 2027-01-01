@@ -3,6 +3,7 @@ import { type FC, useState } from 'react'
 import { Frame } from '@app/frame'
 import { Entry } from '@app/opening'
 import { type Arrival, createKeptPlaces, keepLastWorkspace, lastWorkspace, onlyWorkspace } from '@app/places'
+import { useNow } from '@app/watching'
 import { ApprovalDialog } from '@features/agents'
 import { useWatchAgents } from '@records/agent'
 import { useNoteWindow } from '@records/window'
@@ -22,6 +23,7 @@ interface OpenWorkspace {
  */
 export const Window: FC<KeptOfWindow> = (kept) => {
   useWatchAgents()
+  const now = useNow()
   const workspaces = useWorkspaces()
   const [comesBack] = useState(beginWindow)
   const [open, setOpen] = useState<OpenWorkspace>(() => ({
@@ -62,7 +64,7 @@ export const Window: FC<KeptOfWindow> = (kept) => {
   return (
     <>
       {frame}
-      <ApprovalDialog />
+      <ApprovalDialog now={now} />
     </>
   )
 }

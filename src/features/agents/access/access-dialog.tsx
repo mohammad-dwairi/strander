@@ -1,78 +1,33 @@
 import type { FC } from 'react'
 
-import { Button, Dialog } from '@components/controls'
-import { useAgents, useAllowPersonal, useForget, useTurnAccess } from '@records/agent'
-import { errorWords, sentenceMoment } from '@records/words'
-import { AppMark } from '../mark'
+import { Dialog, Toggle } from '@components/controls'
+import { useAgents, useTurnAccess } from '@records/agent'
+import { errorWords } from '@records/words'
 import styles from './access.module.css'
-import { AccessSwitch } from './access-switch'
+import { AllowedApps } from './allowed-apps'
+import { Places, type PlacesProps } from './places'
 
-export interface AccessDialogProps {
+export interface AccessDialogProps extends PlacesProps {
   readonly now: Date
   readonly onClose: () => void
 }
 
-/** Whether apps on this Mac can use Strander, and which ones the person allowed. */
-export const AccessDialog: FC<AccessDialogProps> = ({ now, onClose }) => {
+/** Whether apps on this Mac can use Strander, which projects are open to them, and which apps the person allowed. */
+export const AccessDialog: FC<AccessDialogProps> = ({ now, onClose, ...places }) => {
   const state = useAgents()
   const turn = useTurnAccess()
-  const forget = useForget()
-  const allow = useAllowPersonal()
-  const problem = turn.error ?? forget.error ?? allow.error
   return (
-    <Dialog title="AI access" leave="Done" problem={errorWords(problem)} onClose={onClose}>
-      <AccessSwitch
-        isOn={state?.isOn ?? false}
-        isDisabled={!state || turn.isPending}
-        onChange={(isOn) => turn.mutate(isOn)}
-      >
+    <Dialog title="AI access" leave="Done" problem={errorWords(turn.error)} onClose={onClose}>
+      <Toggle isOn={state?.isOn ?? false} isDisabled={!state || turn.isPending} onChange={(isOn) => turn.mutate(isOn)}>
         <span className={styles.about}>
           <span className={styles.strong}>Let AI apps on this Mac connect</span>
           <span className={styles.muted}>
             Each new app asks you once. They can connect only while Strander is open.
           </span>
         </span>
-      </AccessSwitch>
-      {state?.isOn && (
-        <section className={styles.allowed}>
-          <h3 className={styles.heading}>Allowed apps</h3>
-          <p className={styles.muted}>
-            {state.allowed.length === 0
-              ? 'No app is allowed yet.'
-              : 'They can use all workspaces, but Home only if you turn it on.'}
-          </p>
-          {state.allowed.length > 0 && (
-            <ul aria-label="Allowed apps" className={styles.apps}>
-              {state.allowed.map(({ name, allowedAt, usesPersonal }) => (
-                <li key={name} className={styles.app}>
-                  <AppMark app={name} />
-                  <span className={styles.about}>
-                    <span className={styles.strong}>{name}</span>
-                    <span className={styles.muted}>Allowed {sentenceMoment(allowedAt, now)}</span>
-                  </span>
-                  <AccessSwitch
-                    isSmall
-                    label={`${name} can use Home`}
-                    isOn={usesPersonal}
-                    isDisabled={allow.isPending}
-                    onChange={(usesPersonal) => allow.mutate({ app: name, usesPersonal })}
-                  >
-                    Home
-                  </AccessSwitch>
-                  <Button
-                    kind="quiet"
-                    aria-label={`Remove ${name}`}
-                    isDisabled={forget.isPending}
-                    onPress={() => forget.mutate(name)}
-                  >
-                    Remove
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+      </Toggle>
+      <Places {...places} />
+      {state && state.allowed.length > 0 && <AllowedApps allowed={state.allowed} now={now} />}
     </Dialog>
   )
 }

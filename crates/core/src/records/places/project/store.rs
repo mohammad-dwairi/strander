@@ -7,15 +7,33 @@ use crate::records::RecordError;
 use crate::records::database::Store;
 use crate::records::database::changes::{Operation, Record};
 use crate::records::database::columns::{Moment, Word};
-use crate::records::places::workspace;
+use crate::records::places::{ai_access, workspace};
 
 impl Store {
+    /// Refuses an app what is closed to AI, as if it were not there: a project, or without one what belongs to none.
+    pub(in crate::records) fn check_open(
+        &self,
+        transaction: &Transaction<'_>,
+        workspace: Id,
+        project: Option<Id>,
+    ) -> Result<(), RecordError> {
+        if !self.is_for_ai() || ai_access::is_open(transaction, workspace, project)? {
+            return Ok(());
+        }
+        Err(match project {
+            Some(_) => RecordError::ProjectNotFound,
+            None => RecordError::WorkspaceNotFound,
+        })
+    }
+
     pub(super) fn list_projects(&self, workspace: Id) -> Result<Vec<Project>, RecordError> {
         self.read(|transaction| {
-            workspace::check(transaction, workspace)?;
-            let mut all = transaction
-                .prepare_cached("SELECT * FROM projects WHERE workspace_id = ?1 ORDER BY number")?;
-            let projects = all.query_map([workspace], project_of)?;
+            self.check_workspace(transaction, workspace)?;
+            let mut all = transaction.prepare_cached(
+                "SELECT * FROM projects WHERE workspace_id = ?1
+                 AND (NOT ?2 OR id IN (SELECT id FROM open_to_ai)) ORDER BY number",
+            )?;
+            let projects = all.query_map(params![workspace, self.is_for_ai()], project_of)?;
             Ok(projects.collect::<Result<_, _>>()?)
         })
     }
@@ -26,16 +44,29 @@ impl Store {
         id: Id,
         details: ProjectDetails,
         colour: Colour,
+        is_open_to_ai: Option<bool>,
     ) -> Result<Project, RecordError> {
         self.write(|transaction| {
-            workspace::check(transaction, workspace)?;
+            self.check_workspace(transaction, workspace)?;
             if let Some(project) = find(transaction, id)? {
                 // The project of another workspace is never told of.
                 return if project.workspace_id == workspace {
+                    self.check_open(transaction, workspace, Some(id))?;
                     Ok(project)
                 } else {
                     Err(RecordError::ProjectNotFound)
                 };
+            }
+            let is_open = match is_open_to_ai {
+                Some(is_open) => is_open,
+                None => {
+                    ai_access::opens_new(transaction)?
+                        && workspace::check_personal(transaction, workspace).is_err()
+                }
+            };
+            // An app would lose it at once, and the person would have one that nobody asked for.
+            if self.is_for_ai() && !is_open {
+                return Err(RecordError::ClosedToAi);
             }
             let count: usize = transaction
                 .prepare_cached("SELECT count(*) FROM projects WHERE workspace_id = ?1")?
@@ -54,6 +85,9 @@ impl Store {
                 updated_at: now,
             };
             insert(transaction, &project)?;
+            if is_open {
+                ai_access::open(transaction, id)?;
+            }
             let operation = Operation::begin(transaction, workspace, Some(id), now)?;
             operation.created(Record::Project, id, &project)?;
             Ok(project)
@@ -69,6 +103,7 @@ impl Store {
         colour: Colour,
     ) -> Result<Project, RecordError> {
         self.write(|transaction| {
+            self.check_open(transaction, workspace, Some(id))?;
             let before = project_at(transaction, workspace, id, revision)?;
             let now = OffsetDateTime::now_utc();
             let after = Project {
@@ -172,6 +207,7 @@ fn project_of(row: &Row<'_>) -> rusqlite::Result<Project> {
 
 /// Deletes a project in which nothing is any more.
 pub(in crate::records) fn remove(transaction: &Transaction<'_>, id: Id) -> rusqlite::Result<()> {
+    ai_access::close(transaction, id)?;
     transaction
         .prepare_cached("DELETE FROM projects WHERE id = ?1")?
         .execute([id])?;

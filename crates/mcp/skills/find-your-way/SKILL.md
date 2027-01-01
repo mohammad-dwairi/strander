@@ -7,7 +7,8 @@ description: Learn what a project in Strander is about and find what was decided
 
 A workspace has projects. A project has documents, canvases and tours of its code in folders, trackers with tickets, questions that are open or decided, and the folders of its
 code. What is in no project is in the workspace itself. One workspace is called Personal, which the
-person sees as Home. It is theirs alone and has their scratches and reminders, and you see it only when they let you.
+person sees as Home. It is theirs alone and has their scratches and reminders.
+The person opens each project to AI or keeps it closed, and what is closed is not here for you.
 
 1. Know your project. You are told of it when you start. If not, `list_projects` has the folders of the code of each: yours is the
    one that you work in, or that yours is a part or a worktree of. What `get_context` says is only what the person looks at.

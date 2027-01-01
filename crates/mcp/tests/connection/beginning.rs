@@ -26,7 +26,7 @@ async fn should_say_whose_code_is_in_a_folder_whatever_is_on_screen() {
     };
     let created = mac
         .records
-        .create_project(mac.workspace, other, details, Colour::Blue);
+        .create_project(mac.workspace, other, details, Colour::Blue, None);
     created.await.unwrap();
     let open = OpenNow {
         project_id: Some(other),
@@ -150,7 +150,7 @@ async fn should_tell_an_allowed_app_of_its_project_at_its_start_and_no_other_one
     };
     let created = mac
         .records
-        .create_project(mac.workspace, second, details, Colour::Blue);
+        .create_project(mac.workspace, second, details, Colour::Blue, None);
     created.await.unwrap();
     link_code(&mac, second, &shop).await;
     let told = told_in(&mac, &shop).await;

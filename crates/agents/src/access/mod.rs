@@ -19,7 +19,7 @@ pub(crate) use names::{agent_name, is_of};
 
 const FILE_NAME: &str = "agents.json";
 
-const VERSION: u64 = 3;
+const VERSION: u64 = 4;
 
 /// What an approval covers: all that apps can do in this Strander. With one more, every app is asked about once more, so an
 /// action that does more than the person was told gets a new number, a new list in the test below, and its words in
@@ -35,7 +35,7 @@ pub(crate) struct Access {
     pub(crate) allowed: Vec<AllowedApp>,
 }
 
-/// An app that the person let use Strander.
+/// An app that the person let use Strander: the places that are open to AI, whichever app it is.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
@@ -47,8 +47,6 @@ pub struct AllowedApp {
     pub allowed_at: OffsetDateTime,
     /// What the approval covers.
     pub covers: u32,
-    /// Whether the person let it use Personal too. Without a word of theirs it is told nothing of it, whatever else it may do.
-    pub uses_personal: bool,
 }
 
 /// An app that wants to use Strander, for the person to decide.
@@ -60,8 +58,6 @@ pub struct WaitingApp {
     pub name: AppName,
     /// What the person allowed it before, when it can do more by now.
     pub covered: Option<u32>,
-    /// Whether it could use Personal then.
-    pub used_personal: bool,
 }
 
 impl Default for Access {
@@ -95,11 +91,6 @@ impl Access {
         self.covered(name) >= Some(COVERS)
     }
 
-    /// Whether the person let this app use Personal.
-    pub(crate) fn uses_personal(&self, name: &AppName) -> bool {
-        (self.allowed.iter()).any(|app| app.name == *name && app.uses_personal)
-    }
-
     pub(crate) fn forget(&mut self, name: &AppName) {
         self.allowed.retain(|app| app.name != *name);
     }
@@ -127,7 +118,6 @@ mod tests {
                 name: name.clone(),
                 allowed_at: OffsetDateTime::now_utc(),
                 covers: COVERS,
-                uses_personal: false,
             }],
             ..first
         };
@@ -140,8 +130,8 @@ mod tests {
     #[test]
     fn should_know_that_an_older_approval_covers_less() {
         let folder = tempfile::tempdir().unwrap();
-        let old = r#"{"version": 3, "isOn": true, "allowed": [{"name": "Claude Code",
-            "allowedAt": "2026-12-20T10:00:00Z", "covers": 1, "usesPersonal": false}]}"#;
+        let old = r#"{"version": 4, "isOn": true, "allowed": [{"name": "Claude Code",
+            "allowedAt": "2026-12-20T10:00:00Z", "covers": 1}]}"#;
         std::fs::write(file(folder.path()), old).unwrap();
 
         let access = Access::read(folder.path()).unwrap();

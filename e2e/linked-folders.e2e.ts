@@ -73,6 +73,7 @@ describe('linked folders in the built app', () => {
     await browser.switchToWindow('main')
     await call('create_workspace', { id: workspaceId, name })
     await call('create_project', {
+      isOpenToAi: true,
       workspaceId,
       id: projectId,
       details: { name: 'Checkout speed', description: '' },

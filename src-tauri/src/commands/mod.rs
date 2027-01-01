@@ -18,13 +18,15 @@ use tauri::ipc::Invoke;
 /// Every command of the app, for `tauri::Builder::invoke_handler`.
 pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
-        app::agents::allow_personal,
         app::agents::answer_agent,
         app::agents::decide_agent,
         app::agents::dismiss_agent,
         app::agents::forget_agent,
         app::agents::note_open,
         app::agents::open_extension,
+        app::agents::open_new_to_ai,
+        app::agents::open_to_ai,
+        app::agents::read_ai_access,
         app::agents::save_extension,
         app::agents::turn_agent_access,
         app::agents::watch_agents,

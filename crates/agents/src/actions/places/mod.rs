@@ -11,9 +11,9 @@ pub use work::WorkPlace;
 pub(crate) use work::find_place;
 pub(super) use work::{name_of, of_item, of_ticket};
 
-/// What an app is told that asks for something of Personal and may not use it.
-pub(super) const KEPT_BACK: &str = "Personal is the person's own workspace, which they see as Home, and they have not let you use it: its projects, documents, scratches \
-and reminders. They can turn it on for you in Strander, under AI access in the menu of the gear. Ask them for it only when what they want needs it.";
+/// What an app is told when something can be there that is closed to it.
+pub(super) const KEPT_BACK: &str = "The person says of each project whether it is open to AI, and of what is in no project too. Nothing is said here of what is \
+closed, whatever its id. They can open it in Strander, under AI access in the menu of the gear. Ask them for it only when what they want needs it.";
 
 /// Where items are: in a project, or in a workspace itself.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -46,12 +46,20 @@ pub(super) fn optional(field: &str, given: Option<&str>) -> Result<Option<Id>, R
     given.map(|given| id(field, given)).transpose()
 }
 
-/// Personal, which the person has to have opened to the app.
+/// What is in Personal itself, which the person has to have opened to AI.
 pub(super) async fn personal(records: &Records) -> Result<Place, Refusal> {
     let workspaces = records.list_workspaces().await?;
-    let personal = workspaces.iter().find(|workspace| workspace.is_personal);
+    let access = records.read_ai_access().await?;
+    let personal = (workspaces.iter())
+        .find(|workspace| workspace.is_personal && access.is_open(workspace.id, None));
     Ok(Place {
-        workspace: personal.ok_or_else(|| Refusal::new(KEPT_BACK))?.id,
+        workspace: personal
+            .ok_or_else(|| {
+                Refusal(format!(
+                    "Scratches and reminders are closed to AI. {KEPT_BACK}"
+                ))
+            })?
+            .id,
         project: None,
     })
 }
@@ -70,10 +78,18 @@ pub(super) async fn place(
                 project: Some(id),
             })
         }
-        (None, Some(text)) => Ok(Place {
-            workspace: self::workspace(records, text).await?,
-            project: None,
-        }),
+        (None, Some(text)) => {
+            let workspace = self::workspace(records, text).await?;
+            if !records.read_ai_access().await?.is_open(workspace, None) {
+                return Err(Refusal(format!(
+                    "What is in no project of this workspace is closed to AI. {KEPT_BACK}"
+                )));
+            }
+            Ok(Place {
+                workspace,
+                project: None,
+            })
+        }
         _ => Err(Refusal::new(
             "Give either `project`, or `workspace` for what is in no project of it.",
         )),
@@ -89,7 +105,7 @@ pub(super) async fn project(
     match records.whereabouts(id(field, text)?).await? {
         Some(Whereabouts::Project { workspace, id }) => Ok((workspace, id)),
         _ => Err(Refusal::new(
-            "There is no project with this id that you may use. list_projects has them all. The id of a workspace goes into `workspace`.",
+            "There is no project with this id that is open to AI. list_projects has them all. The id of a workspace goes into `workspace`.",
         )),
     }
 }
@@ -100,7 +116,7 @@ pub(super) async fn workspace(records: &Records, text: &str) -> Result<Id, Refus
     match workspaces.iter().any(|workspace| workspace.id == id) {
         true => Ok(id),
         false => Err(Refusal::new(
-            "There is no workspace with this id that you may use. list_projects has them all. The id of a project goes into `project`.",
+            "There is no workspace with this id that is open to AI. list_projects has them all. The id of a project goes into `project`.",
         )),
     }
 }

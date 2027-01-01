@@ -10,8 +10,11 @@ import type { Activity } from '@ipc/types/activity'
 import type { ActivityOfPlace } from '@ipc/types/activity-of-place'
 import type { Agent } from '@ipc/types/agent'
 import type { AgentsState } from '@ipc/types/agents-state'
+import type { AiAccess } from '@ipc/types/ai-access'
 import type { Item } from '@ipc/types/item'
 import type { ItemDetails } from '@ipc/types/item-details'
+import type { PlaceForAi } from '@ipc/types/place-for-ai'
+import type { PlacesForAi } from '@ipc/types/places-for-ai'
 import type { Project } from '@ipc/types/project'
 import type { Workspace } from '@ipc/types/workspace'
 
@@ -75,6 +78,8 @@ const changed: Activity = {
 
 let state: AgentsState
 
+let access: AiAccess
+
 let activity: Activity[]
 
 let item: Item
@@ -109,6 +114,15 @@ beforeEach(() => {
     agents: [],
     claims: []
   }
+  access = {
+    opensNew: true,
+    places: [
+      { workspaceId: workspace.id, projectId: null, isOpen: false },
+      { workspaceId: workspace.id, projectId: project.id, isOpen: true },
+      { workspaceId: id('ea2'), projectId: null, isOpen: true },
+      { workspaceId: id('ea3'), projectId: null, isOpen: true }
+    ]
+  }
   activity = []
   item = {
     ...{ id: place.id, projectId: project.id, folderId: null, place: 1 },
@@ -134,7 +148,21 @@ beforeEach(() => {
           }))
         ]
       case 'list_projects':
-        return [project]
+        return args.workspaceId === workspace.id ? [project] : []
+      case 'read_ai_access':
+        return access
+      case 'open_to_ai': {
+        const { places, isOpen } = args as unknown as PlacesForAi
+        asked.push([command, args])
+        const isSaid = (place: PlaceForAi) =>
+          places.some((said) => said.workspaceId === place.workspaceId && said.projectId === place.projectId)
+        access = { ...access, places: access.places.map((place) => (isSaid(place) ? { ...place, isOpen } : place)) }
+        return access
+      }
+      case 'open_new_to_ai':
+        asked.push([command, args])
+        access = { ...access, opensNew: args.isOpen as boolean }
+        return access
       case 'read_last_saved':
         return { at: null }
       case 'list_items':
@@ -211,24 +239,28 @@ describe('an app that asks to use Strander', () => {
     await screen.findByRole('heading', { level: 1 })
 
     await become({
-      waiting: [{ name: 'Claude Code', covered: null, usedPersonal: false }]
+      waiting: [{ name: 'Claude Code', covered: null }]
     })
     const dialog = within(
       await screen.findByRole('alertdialog', {
         name: 'Let “Claude Code” use Strander?'
       })
     )
-    expect(dialog.getByText(/^It can read and change everything in Acme and Family\./)).toBeTruthy()
+    expect(dialog.getByText(/^It can read and change the projects that are open to AI\./)).toBeTruthy()
     expect(dialog.getByRole('region', { name: 'Where to start your agents' })).toBeTruthy()
-    // Nothing of Personal unless the person says so.
-    const personal = dialog.getByRole<HTMLInputElement>('switch', {
-      name: 'Claude Code can use Home'
-    })
-    expect(personal.checked).toBe(false)
+    expect(dialog.getByText('1 of 1 project open to AI')).toBeTruthy()
     await expectAccessible()
+
+    // Which ones these are is changed before the answer.
+    await user.click(dialog.getByRole('button', { name: 'Change…' }))
+    const places = within(screen.getByRole('dialog', { name: 'AI access' }))
+    await user.click(await places.findByRole('checkbox', { name: 'Checkout speed' }))
+    await user.click(places.getByRole('button', { name: 'Done' }))
+    expect(askedFor('decide_agent')).toEqual([])
+    expect(await dialog.findByText('0 of 1 project open to AI')).toBeTruthy()
     await user.click(dialog.getByRole('button', { name: 'Allow' }))
 
-    expect(askedFor('decide_agent')).toEqual([{ app: 'Claude Code', isAllowed: true, usesPersonal: false }])
+    expect(askedFor('decide_agent')).toEqual([{ app: 'Claude Code', isAllowed: true }])
     await become({ waiting: [] })
     expect(screen.queryByRole('alertdialog')).toBeNull()
   })
@@ -238,7 +270,7 @@ describe('an app that asks to use Strander', () => {
     await screen.findByRole('heading', { level: 1 })
 
     await become({
-      waiting: [{ name: 'Claude Code', covered: 1, usedPersonal: true }]
+      waiting: [{ name: 'Claude Code', covered: 1 }]
     })
     const dialog = within(
       await screen.findByRole('alertdialog', {
@@ -248,22 +280,21 @@ describe('an app that asks to use Strander', () => {
     expect(dialog.getByText('Strander was updated, and apps can now also:')).toBeTruthy()
     expect(dialog.getByText(/^Create and change projects/)).toBeTruthy()
     await expectAccessible()
-    // What the person said about Personal before stays, until they say something else.
     await user.click(dialog.getByRole('button', { name: 'Allow' }))
-    expect(askedFor('decide_agent')).toEqual([{ app: 'Claude Code', isAllowed: true, usesPersonal: true }])
+    expect(askedFor('decide_agent')).toEqual([{ app: 'Claude Code', isAllowed: true }])
   })
 
   it('should be refused by a dialog that is left', async () => {
     render(<App />)
     await screen.findByRole('heading', { level: 1 })
     await become({
-      waiting: [{ name: 'Codex', covered: null, usedPersonal: false }]
+      waiting: [{ name: 'Codex', covered: null }]
     })
     await screen.findByRole('alertdialog')
 
     await user.keyboard('{Escape}')
 
-    expect(askedFor('decide_agent')).toEqual([{ app: 'Codex', isAllowed: false, usesPersonal: false }])
+    expect(askedFor('decide_agent')).toEqual([{ app: 'Codex', isAllowed: false }])
   })
 })
 
@@ -285,17 +316,66 @@ describe('AI access', () => {
         {
           name: 'Claude Code',
           allowedAt: at(10, 28),
-          covers: 3,
-          usesPersonal: false
+          covers: 3
         }
       ]
     })
+    expect(dialog.queryByText('Claude Code')).toBeNull()
+    await user.click(dialog.getByRole('button', { name: /^Allowed apps/ }))
     expect(dialog.getByText('Allowed today at 10:28')).toBeTruthy()
     await expectAccessible()
-    await user.click(dialog.getByRole('switch', { name: 'Claude Code can use Home' }))
-    expect(askedFor('allow_personal')).toEqual([{ app: 'Claude Code', usesPersonal: true }])
     await user.click(dialog.getByRole('button', { name: 'Remove Claude Code' }))
     expect(askedFor('forget_agent')).toEqual([{ app: 'Claude Code' }])
+  })
+
+  it('should list every project, and open or close one or all of a workspace', async () => {
+    await openGoals()
+    await user.click(await button('Settings'))
+    await user.click(screen.getByRole('menuitem', { name: 'AI access…' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'AI access' }))
+    const box = (name: string) => dialog.getByRole<HTMLInputElement>('checkbox', { name })
+    await dialog.findByRole('checkbox', { name: 'Checkout speed' })
+    expect(dialog.getByText('Open now')).toBeTruthy()
+    expect(box('Checkout speed').checked).toBe(true)
+    expect(box('Scratches, reminders, and the rest').checked).toBe(false)
+    expect(box('Everything in Home').indeterminate).toBe(true)
+    expect(box('What belongs to all of Acme').checked).toBe(true)
+
+    await user.click(box('Everything in Home'))
+    await waitFor(() => expect(box('Scratches, reminders, and the rest').checked).toBe(true))
+    await user.click(box('Everything in Home'))
+    await waitFor(() => expect(box('Checkout speed').checked).toBe(false))
+    const all = [
+      { workspaceId: workspace.id, projectId: null },
+      { workspaceId: workspace.id, projectId: project.id }
+    ]
+    expect(askedFor('open_to_ai')).toEqual([
+      { places: all, isOpen: true },
+      { places: all, isOpen: false }
+    ])
+
+    await user.click(box('Projects you create later'))
+    expect(askedFor('open_new_to_ai')).toEqual([{ isOpen: false }])
+    await waitFor(() => expect(box('Projects you create later').checked).toBe(false))
+  })
+
+  it('should be closed for the project on screen in the panel, which says what that did to an app at work', async () => {
+    await openGoals()
+    await become({ agents: [claude] })
+    await user.click(await button(/^AI apps/))
+    const panel = within(screen.getByRole('region', { name: 'AI apps' }))
+    expect(panel.getByText('Working')).toBeTruthy()
+
+    await user.click(await panel.findByRole('switch', { name: 'AI can use Checkout speed' }))
+
+    expect(askedFor('open_to_ai')).toEqual([
+      { places: [{ workspaceId: workspace.id, projectId: project.id }], isOpen: false }
+    ])
+    expect(await panel.findByText('Can’t use Checkout speed')).toBeTruthy()
+    expect(panel.queryByText('Working')).toBeNull()
+    await expectAccessible()
+    await user.click(panel.getByRole('button', { name: 'All projects…' }))
+    expect(screen.getByRole('dialog', { name: 'AI access' })).toBeTruthy()
   })
 })
 
@@ -335,7 +415,7 @@ describe('connecting an app', () => {
     expect(panel.getByRole('region', { name: 'Codex' })).toBeTruthy()
     await user.click(panel.getByRole('switch', { name: 'AI apps can connect' }))
     expect(askedFor('turn_agent_access').at(-1)).toEqual({ isOn: false })
-    await user.click(panel.getByRole('button', { name: 'Allowed apps…' }))
+    await user.click(panel.getByRole('button', { name: 'All projects…' }))
     expect(screen.getByRole('dialog', { name: 'AI access' })).toBeTruthy()
   })
 })

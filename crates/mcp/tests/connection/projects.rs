@@ -88,10 +88,11 @@ async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes
     mac.agents.turn(true).await.unwrap();
     let app = start(mac.folder.path(), "claude-code").await;
     let mine = personal(&mac).await;
+    open_to_ai(&mac, mine, None, true).await;
     let takes = json!({ "text": "Call the bank", "day": "2027-01-11" });
     let (reminder, ()) = tokio::join!(
         done(&app, "create_reminder", takes),
-        allow_with(&mac.agents, "Claude Code", true)
+        allow(&mac.agents, "Claude Code")
     );
     let later = json!({ "reminder": reminder["id"], "revision": reminder["revision"], "day": "2027-01-12", "time": "09:30" });
     let later = done(&app, "change_reminder", later).await;
@@ -128,7 +129,7 @@ async fn should_keep_reminders_for_the_person_and_take_back_only_its_own_changes
     let undo = json!({ "change": first });
     let ((is_done, text), ()) = tokio::join!(
         call(&other, "undo_change", undo.clone()),
-        allow_with(&mac.agents, "other-app", true)
+        allow(&mac.agents, "other-app")
     );
     assert!(!is_done && text.contains("not yours"), "{text}");
     done(&app, "undo_change", undo).await;

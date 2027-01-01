@@ -4,7 +4,7 @@
 use serde::Deserialize;
 use strander_agents::{Agents, AgentsState, Answer, Extension, OpenNow};
 use strander_core::foundation::values::Id;
-use strander_core::records::{AppName, Records};
+use strander_core::records::{AiAccess, AppName, PlaceToOpen, Records};
 use tauri::{Runtime, State, WebviewWindow};
 use ts_rs::TS;
 
@@ -40,18 +40,23 @@ pub struct AgentDecision {
     #[ts(type = "string")]
     app: AppName,
     is_allowed: bool,
-    /// Whether it can use Personal too.
-    uses_personal: bool,
 }
 
-/// Whether an app that is allowed can use Personal.
+/// Places to open to AI apps, or to close.
 #[derive(Debug, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
-pub struct AgentInPersonal {
-    #[ts(type = "string")]
-    app: AppName,
-    uses_personal: bool,
+pub struct PlacesForAi {
+    places: Vec<PlaceToOpen>,
+    is_open: bool,
+}
+
+/// Whether the projects that are created later are open to AI apps.
+#[derive(Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct NewProjectsForAi {
+    is_open: bool,
 }
 
 /// An app that the person allowed once.
@@ -98,18 +103,37 @@ pub async fn decide_agent(
     args: Checked<AgentDecision>,
 ) -> Result<AgentsState, CommandError> {
     let Checked(args) = args;
-    let decided = agents.decide(args.app, args.is_allowed, args.uses_personal);
-    Ok(decided.await?)
+    Ok(agents.decide(args.app, args.is_allowed).await?)
 }
 
-/// Lets an app that is allowed use Personal, or keeps it from that.
+/// What is open to AI apps, and what is not.
 #[tauri::command]
-pub async fn allow_personal(
+pub async fn read_ai_access(
+    records: State<'_, Records>,
+    args: Checked<NoArguments>,
+) -> Result<AiAccess, CommandError> {
+    let Checked(NoArguments {}) = args;
+    Ok(records.read_ai_access().await?)
+}
+
+/// Opens places to AI apps, or closes them.
+#[tauri::command]
+pub async fn open_to_ai(
     agents: State<'_, Agents>,
-    args: Checked<AgentInPersonal>,
-) -> Result<AgentsState, CommandError> {
+    args: Checked<PlacesForAi>,
+) -> Result<AiAccess, CommandError> {
     let Checked(args) = args;
-    Ok(agents.allow_personal(&args.app, args.uses_personal).await?)
+    Ok(agents.open_to_ai(args.places, args.is_open).await?)
+}
+
+/// Says whether the projects that are created later are open.
+#[tauri::command]
+pub async fn open_new_to_ai(
+    records: State<'_, Records>,
+    args: Checked<NewProjectsForAi>,
+) -> Result<AiAccess, CommandError> {
+    let Checked(args) = args;
+    Ok(records.open_new_to_ai(args.is_open).await?)
 }
 
 /// Takes back that an app is allowed.
