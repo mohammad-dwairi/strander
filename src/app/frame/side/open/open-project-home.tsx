@@ -31,6 +31,7 @@ export const OpenProjectHome: FC<OpenProjectHomeProps> = ({ project }) => {
       project={project}
       now={now}
       onOpenPin={ways.openPin}
+      onShowInstructions={() => asks.setDialog('project-settings')}
       beginnings={
         isNew
           ? {

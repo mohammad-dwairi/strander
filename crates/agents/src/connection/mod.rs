@@ -3,8 +3,10 @@
 mod allowing;
 mod asking;
 mod claiming;
+mod instructing;
 
 use std::path::Path;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use serde_json::{Map, Value};
@@ -17,6 +19,7 @@ use crate::apps::Apps;
 use crate::open::OpenNow;
 use crate::sessions::{AgentStatus, Session};
 use crate::wire::Beginning;
+use instructing::{Given, ToGive};
 
 /// For how long an app waits for the person, whatever it says that it can.
 const LONGEST_PATIENCE: Duration = Duration::from_secs(1800);
@@ -31,6 +34,15 @@ pub(crate) struct Connection {
     id: Id,
     app: AppName,
     patience: Duration,
+    /// Who of this connection has the instructions of which project.
+    given: Mutex<Given>,
+}
+
+/// What an app gets for its call: the result, or why nothing was done.
+pub(crate) struct Answer {
+    pub(crate) result: Result<String, Refusal>,
+    /// The instructions of the person that the AI has to know with it.
+    pub(crate) instructions: Option<String>,
 }
 
 /// What the person has open, for one app.
@@ -58,6 +70,7 @@ impl Connection {
             id: Id::new(),
             app,
             patience: patience.min(LONGEST_PATIENCE),
+            given: Mutex::default(),
         }
     }
 
@@ -69,7 +82,12 @@ impl Connection {
         }
         let claims = self.apps.state().claims.by_ticket();
         match actions::begin(&self.records(&self.app), &claims, folder).await {
-            Ok(beginning) => Some(beginning),
+            Ok((beginning, instructed)) => {
+                if let Some(project) = instructed {
+                    self.given().note(self.id, &project);
+                }
+                Some(beginning)
+            }
             Err(refusal) => {
                 log::warn!("An app got no overview at its start: {}", refusal.0);
                 None
@@ -78,50 +96,86 @@ impl Connection {
     }
 
     /// Does what the app asked for, once the person allows it, and gives the words for its AI.
-    pub(crate) async fn call(
+    pub(crate) async fn call(&self, action: &str, arguments: Map<String, Value>) -> Answer {
+        let mut instructions = None;
+        let result = self.run(action, arguments, &mut instructions).await;
+        Answer {
+            result,
+            instructions,
+        }
+    }
+
+    async fn run(
         &self,
-        action: &str,
+        name: &str,
         mut arguments: Map<String, Value>,
+        instructions: &mut Option<String>,
     ) -> Result<String, Refusal> {
         let agent = arguments.remove(actions::AGENT);
-        let action = Action::parse(action, arguments)?;
+        let action = Action::parse(name, arguments.clone())?;
         self.wait_until_allowed().await?;
         let caller = self.caller(agent)?;
         self.with_session(&caller, Session::note_call);
         self.apps.changed();
+        let action = match action {
+            Action::ReportStatus(says) => return self.report(&caller, says).await,
+            Action::AskPerson(asks) => return self.ask(&caller, asks).await,
+            action => action,
+        };
+        let here = self.open().await;
+        let records = self.records(&caller.app);
+        let projects = actions::projects_of(&records, here.open.as_ref(), name, &arguments).await?;
+        // The app itself goes by the id of the connection, as it did at its start.
+        let to = if caller.app == self.app {
+            self.id
+        } else {
+            caller.id
+        };
+        let ToGive { words, is_new } = self.given().give(to, &projects);
+        // Nothing is changed by an AI that does not know yet how the person wants it.
+        if is_new && !action.is_reading() {
+            *instructions = words;
+            return Err(Refusal::new(
+                "Nothing was done yet, because you did not have these instructions of the person for this project. Call this again in the way \
+                 that they ask for.",
+            ));
+        }
+        let done = self.act(&caller, &records, &here, action).await;
+        match &done {
+            Ok(_) => *instructions = words,
+            Err(_) if words.is_some() => self.given().forget(to, &projects),
+            Err(_) => {}
+        }
+        Ok(self.note(&caller, done?))
+    }
+
+    async fn act(
+        &self,
+        caller: &Caller,
+        records: &Records,
+        here: &OpenFor,
+        action: Action,
+    ) -> Result<Done, Refusal> {
         match action {
-            Action::ReportStatus(says) => self.report(&caller, says).await,
-            Action::AskPerson(asks) => self.ask(&caller, asks).await,
-            Action::ClaimTicket(takes) => {
-                let done = self.claim(&caller, takes).await?;
-                Ok(self.note(&caller, done))
-            }
-            Action::ReleaseTicket(takes) => {
-                let done = self.release(&caller, takes).await?;
-                Ok(self.note(&caller, done))
-            }
+            Action::ClaimTicket(takes) => self.claim(caller, takes).await,
+            Action::ReleaseTicket(takes) => self.release(caller, takes).await,
             action => {
-                let OpenFor {
-                    open,
-                    elsewhere,
-                    is_kept_back,
-                } = self.open().await;
                 let claims = self.apps.state().claims.by_ticket();
                 let around = Around {
-                    open: open.as_ref(),
-                    elsewhere: &elsewhere,
-                    is_kept_back,
+                    open: here.open.as_ref(),
+                    elsewhere: &here.elsewhere,
+                    is_kept_back: here.is_kept_back,
                     app: &self.app,
                     claims: &claims,
                     github: self.apps.github(),
                 };
-                let done = actions::run(&self.records(&caller.app), &around, action).await?;
+                let done = actions::run(records, &around, action).await?;
                 for ticket in &done.finished {
                     if self.apps.state().claims.end(*ticket) {
                         self.apps.changed();
                     }
                 }
-                Ok(self.note(&caller, done))
+                Ok(done)
             }
         }
     }
@@ -163,6 +217,10 @@ impl Connection {
         let id = session.agent.id;
         state.sessions.push(session);
         Ok(Caller { id, app })
+    }
+
+    fn given(&self) -> MutexGuard<'_, Given> {
+        self.given.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// The records as whoever asks may see them.

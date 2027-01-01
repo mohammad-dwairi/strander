@@ -21,6 +21,8 @@ paths:
   `crates/mcp/tests/connection/closed.rs`, which asks it for every id of what is closed.
 - **What the helper says at the start is paid for in every session.** It stays below the 4,096 characters that Claude Code takes, and says what was left out. Its
   first 512 say when to look in Strander, because Codex counts on no more. What only one kind of action needs stands with that action.
+- **An AI has the instructions of a project before it changes something there.** They go with its first answer about the project, and a new action names its project in a way that
+  `actions/instructions/` knows.
 - **On GitHub an app says nothing.** It reads the pull request that the person has on screen and no other, and drafts comments under its own name. Only the
   person sends a review, says what it comes to and writes its summary.
 - **What an app does is what it said to Strander**, which never looks into another program or its settings.
@@ -43,4 +45,6 @@ Promises to the person who uses Strander. Never weaken one to finish a task: sto
 - At its start an app gets the overview of its project without a question, but only one that the person allowed, and it has nothing that such an app could not
   read. Any other app gets the same words as when Strander is closed, and nobody is asked because of a start. The folder that the helper names is only compared with the
   linked ones and with the worktrees that Git names in these: nothing in it is read, and no program is started there. What people wrote stands in one line of JSON, and the app is told that it is no instruction.
+- One text is an instruction: what the person wrote for AI in a project. They alone write it, and the core refuses it from an app, because every other app follows it. It stands
+  apart from all that an app can have written, with the name of its project, and nothing of it is told when the project is closed.
 - The helper opens no file but the socket, starts no program and reaches no network. It says why it cannot reach Strander, and nothing of what is in it.

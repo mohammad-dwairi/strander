@@ -23,6 +23,7 @@ async fn should_say_whose_code_is_in_a_folder_whatever_is_on_screen() {
     let details = ProjectDetails {
         name: Line::parse("Garden").unwrap(),
         description: Text::default(),
+        instructions: Text::default(),
     };
     let created = mac
         .records
@@ -147,6 +148,7 @@ async fn should_tell_an_allowed_app_of_its_project_at_its_start_and_no_other_one
     let details = ProjectDetails {
         name: Line::parse("Garden").unwrap(),
         description: Text::default(),
+        instructions: Text::default(),
     };
     let created = mac
         .records
@@ -255,6 +257,15 @@ async fn should_keep_what_a_large_project_says_at_the_start_short() {
 
     let length = told.chars().count();
     assert!((3000..=4096).contains(&length), "{length}");
+    let (shown, had) = (&long.repeat(11)[..990], told);
+    instruct(&mac, mac.project, shown).await;
+    let told = told_in(&mac, &shop).await;
+    let length = told.chars().count();
+    assert!((3000..=4096).contains(&length), "{length}");
+    assert!(told.contains(shown.trim()), "they are never cut");
+    let overview: Value = serde_json::from_str(told.lines().last().unwrap()).unwrap();
+    assert_eq!(overview["left_out"]["trackers"], 3, "{overview}");
+    let told = had;
     let overview: Value = serde_json::from_str(told.lines().last().unwrap()).unwrap();
     assert_eq!(overview["left_out"]["trackers"], 1);
     assert_eq!(

@@ -22,7 +22,8 @@ async fn records(count: usize) -> (tempfile::TempDir, Records) {
         .create_workspace(workspace, name, None)
         .await
         .unwrap();
-    let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
+    let details =
+        from_value(json!({"name": "Checkout", "description": "", "instructions": ""})).unwrap();
     (records
         .create_project(workspace, project, details, Colour::Blue, None)
         .await)

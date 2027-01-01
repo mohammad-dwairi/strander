@@ -32,6 +32,8 @@ pub enum RecordError {
     ProjectChanged,
     #[error("The workspace has {MOST_PROJECTS} projects already.")]
     TooManyProjects,
+    #[error("Only the person writes the instructions for AI.")]
+    OnlyPersonInstructs,
     #[error("The person keeps this closed to AI.")]
     ClosedToAi,
     #[error("The item does not exist in this place.")]

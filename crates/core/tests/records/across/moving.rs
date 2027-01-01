@@ -31,7 +31,8 @@ async fn records() -> (tempfile::TempDir, Records, Id) {
     let folder = tempfile::tempdir().unwrap();
     let records = Records::new(folder.path());
     (records.create_workspace(id(ACME), line("Acme"), None).await).unwrap();
-    let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
+    let details =
+        from_value(json!({"name": "Checkout", "description": "", "instructions": ""})).unwrap();
     (records
         .create_project(id(ACME), id(PROJECT), details, Colour::Blue, None)
         .await)

@@ -3,7 +3,7 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use strander_core::foundation::values::Id;
+use strander_core::foundation::values::{Id, Text};
 use strander_core::records::{
     ActivityOfPlace, Colour, Project, ProjectDetails, RecordError, Records, Workspace,
 };
@@ -80,6 +80,7 @@ pub(super) async fn create(records: &Records, takes: CreateProject) -> Result<Do
     let details = ProjectDetails {
         name: line("name", &takes.name)?,
         description: text("description", &takes.description.unwrap_or_default())?,
+        instructions: Text::default(),
     };
     let id = Id::new();
     let colour = takes.color.map_or(Colour::FIRST, Colour::from);

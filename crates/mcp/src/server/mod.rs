@@ -52,10 +52,16 @@ impl Server {
             None => Ok(None),
         };
         match begins.ok().flatten() {
-            Some(Beginning { place, overview }) => {
+            Some(Beginning {
+                place,
+                instructions,
+                overview,
+            }) => {
+                let instructions = instructions.map(|words| format!("\n\n{words}"));
+                let instructions = instructions.unwrap_or_default();
                 let overview = overview.map(|overview| format!("\n\n{OVERVIEW}{overview}"));
                 let overview = overview.unwrap_or_default();
-                format!("{WHAT_IT_IS}- {place}\n{RULES}{overview}")
+                format!("{WHAT_IT_IS}- {place}\n{RULES}{instructions}{overview}")
             }
             None => format!("{WHAT_IT_IS}- {BEGIN_BY_LOOKING}\n{RULES}"),
         }
@@ -130,17 +136,17 @@ impl ServerHandler for Server {
         let app = context.client_info().map(|app| App::new(&app));
         let arguments = request.arguments.unwrap_or_default();
         if request.name == skills::READ_GUIDE {
-            return Ok(result_of(skills::guide(&arguments)).into());
+            return Ok(result_of(skills::guide(&arguments), None).into());
         }
         let call = self
             .strander
             .call(app.unwrap_or_default(), &request.name, arguments);
-        let result = tokio::select! {
+        let (result, instructions) = tokio::select! {
             // Dropping the call tells Strander that nobody waits for it.
-            () = context.ct.cancelled() => Err("The call was cancelled.".to_owned()),
+            () = context.ct.cancelled() => (Err("The call was cancelled.".to_owned()), None),
             result = call => result,
         };
-        Ok(result_of(result).into())
+        Ok(result_of(result, instructions).into())
     }
 
     async fn list_skills(
@@ -178,10 +184,15 @@ impl ServerHandler for Server {
     }
 }
 
-fn result_of(says: Result<String, String>) -> CallToolResult {
+/// The instructions of the person are a part of their own before what Strander says, so that no text in it can pass for them.
+fn result_of(says: Result<String, String>, instructions: Option<String>) -> CallToolResult {
+    let with = |text| {
+        let parts = instructions.into_iter().chain([text]);
+        parts.map(ContentBlock::text).collect()
+    };
     match says {
-        Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
-        Err(why) => CallToolResult::error(vec![ContentBlock::text(why)]),
+        Ok(text) => CallToolResult::success(with(text)),
+        Err(why) => CallToolResult::error(with(why)),
     }
 }
 

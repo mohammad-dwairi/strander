@@ -127,14 +127,23 @@ async fn serve(stream: UnixStream, apps: Apps) {
                 let room = room.clone();
                 let call = calls.spawn(async move {
                     let _room = room.acquire().await;
-                    let (is_done, text) = match &connection {
-                        Ok(connection) => match connection.call(&action, arguments).await {
-                            Ok(text) => (true, text),
-                            Err(refusal) => (false, refusal.0),
-                        },
-                        Err(why) => (false, (*why).to_owned()),
+                    let (result, instructions) = match &connection {
+                        Ok(connection) => {
+                            let answer = connection.call(&action, arguments).await;
+                            let result = answer.result.map_err(|refusal| refusal.0);
+                            (result, answer.instructions)
+                        }
+                        Err(why) => (Err((*why).to_owned()), None),
                     };
-                    answer(&writer, &FromStrander { id, is_done, text }).await;
+                    let is_done = result.is_ok();
+                    let text = result.unwrap_or_else(|why| why);
+                    let says = FromStrander {
+                        id,
+                        is_done,
+                        text,
+                        instructions,
+                    };
+                    answer(&writer, &says).await;
                 });
                 running.push((id, call));
             }
@@ -149,7 +158,13 @@ async fn serve(stream: UnixStream, apps: Apps) {
                     };
                     let text = begins.and_then(|begins| serde_json::to_string(&begins).ok());
                     let (is_done, text) = (text.is_some(), text.unwrap_or_default());
-                    answer(&writer, &FromStrander { id, is_done, text }).await;
+                    let says = FromStrander {
+                        id,
+                        is_done,
+                        text,
+                        instructions: None,
+                    };
+                    answer(&writer, &says).await;
                 });
                 running.push((id, call));
             }

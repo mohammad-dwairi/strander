@@ -173,7 +173,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "change_project",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "revision": 1, "details":
-            {"name": "Checkout speed", "description": "Checkout answers in under 400 ms"}, "colour": "blue"}"#,
+            {"name": "Checkout speed", "description": "Checkout answers in under 400 ms", "instructions": ""}, "colour": "blue"}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {
@@ -262,7 +262,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "create_project",
         valid_args: r#"{"workspaceId": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e00", "id": "0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e9f", "details":
-            {"name": "Checkout speed", "description": "Checkout answers in under 400 ms"}, "colour": "teal", "isOpenToAi": true}"#,
+            {"name": "Checkout speed", "description": "Checkout answers in under 400 ms", "instructions": ""}, "colour": "teal", "isOpenToAi": true}"#,
         fails_with: Some("workspace.not-found"),
     },
     Command {

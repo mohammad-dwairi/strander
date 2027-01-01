@@ -15,6 +15,7 @@ async fn fill_closed(mac: &Mac, mine: Id) -> Value {
     let details = ProjectDetails {
         name: Line::parse("Secret house").unwrap(),
         description: Text::default(),
+        instructions: Text::default(),
     };
     (mac.records
         .create_project(mine, project, details, Colour::Blue, Some(false))

@@ -7,4 +7,8 @@ export type ProjectDetails = { name: string,
 /**
  * What the project is about, in the person's own words. It can be empty.
  */
-description: string, };
+description: string, 
+/**
+ * What the person asks of every AI app that works for the project. It can be empty, and no app writes it.
+ */
+instructions: string, };

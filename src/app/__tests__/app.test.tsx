@@ -45,7 +45,8 @@ const checkout: Project = {
   colour: 'teal',
   details: {
     name: 'Checkout speed',
-    description: 'Checkout answers in under 400 ms'
+    description: 'Checkout answers in under 400 ms',
+    instructions: ''
   },
   createdAt: '2026-12-01T08:00:00Z',
   updatedAt: '2026-12-20T08:00:00Z'
@@ -57,7 +58,8 @@ const teach: Project = {
   colour: 'red',
   details: {
     name: 'Teach consensus',
-    description: 'I can teach Raft without slides'
+    description: 'I can teach Raft without slides',
+    instructions: ''
   }
 }
 
@@ -65,7 +67,7 @@ const garden: Project = {
   ...checkout,
   id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e03',
   workspaceId: acme.id,
-  details: { name: 'Garden', description: 'Eat our own tomatoes in July' }
+  details: { name: 'Garden', description: 'Eat our own tomatoes in July', instructions: '' }
 }
 
 const dueReminder = (day: string): Reminder => ({
@@ -860,7 +862,8 @@ describe('a new project', () => {
         id: expect.any(String),
         details: {
           name: 'First week',
-          description: 'For new people.\n\nThey ship.'
+          description: 'For new people.\n\nThey ship.',
+          instructions: ''
         },
         colour: 'gold',
         isOpenToAi: true
@@ -920,6 +923,21 @@ describe('a project', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await (await mainAgain()).findByText('Raft, by hand.')
+  })
+
+  it('should have instructions for AI in its settings, and say on its page that there are some', async () => {
+    await show('Teach consensus')
+    expect(screen.queryByText('AI apps get your instructions for this project.')).toBeNull()
+    await pickSetting('Project settings…')
+    const instructions = () => field('Instructions for AI (optional)')
+    await user.type(instructions(), 'Ask first.{Enter}Be brief.')
+    expect(screen.getByText(/ 20 of 1,000 characters\.$/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await (await mainAgain()).findByText('AI apps get your instructions for this project.')
+    await expectAccessible()
+    await user.click(screen.getByRole('button', { name: 'Show instructions' }))
+    expect(instructions()).toHaveProperty('value', 'Ask first.\nBe brief.')
   })
 
   it('should get another colour in its settings, and keep the one it has on Cancel', async () => {
@@ -1101,7 +1119,7 @@ describe('hundreds of projects', () => {
     kept = Array.from({ length: 300 }, (_, at) => ({
       ...checkout,
       id: `0193b5e2-7c4a-7d3e-9f21-${String(at).padStart(12, '0')}`,
-      details: { name: nameOf(at), description: '' },
+      details: { name: nameOf(at), description: '', instructions: '' },
       updatedAt: new Date(Date.UTC(2026, 0, 1, at)).toISOString()
     }))
   })

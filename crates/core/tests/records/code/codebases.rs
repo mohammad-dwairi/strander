@@ -19,7 +19,8 @@ pub async fn records() -> (tempfile::TempDir, Records) {
     let name = Line::parse("Acme").unwrap();
     (records.create_workspace(id(WORKSPACE), name, None).await).unwrap();
     for project in [PROJECT, OTHER] {
-        let details = from_value(json!({"name": "Checkout", "description": ""})).unwrap();
+        let details =
+            from_value(json!({"name": "Checkout", "description": "", "instructions": ""})).unwrap();
         (records
             .create_project(id(WORKSPACE), id(project), details, Colour::Blue, None)
             .await)

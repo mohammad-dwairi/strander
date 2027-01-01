@@ -26,7 +26,9 @@ async fn records() -> (tempfile::TempDir, Records, Connection) {
         .create_workspace(id(WORKSPACE), line("Acme"), None)
         .await)
         .unwrap();
-    let details = from_value(json!({"name": "Checkout speed", "description": ""})).unwrap();
+    let details =
+        from_value(json!({"name": "Checkout speed", "description": "", "instructions": ""}))
+            .unwrap();
     (records
         .create_project(id(WORKSPACE), id(PROJECT), details, Colour::Blue, None)
         .await)

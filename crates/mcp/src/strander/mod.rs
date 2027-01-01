@@ -37,23 +37,28 @@ impl Strander {
         serde_json::from_str(&answer.text).ok()
     }
 
-    /// Has the open Strander do an action, and gives its words: the result, or why it did nothing.
+    /// Has the open Strander do an action, and gives its words, the result or why it did nothing, and the instructions of the
+    /// person that go with them.
     pub(crate) async fn call(
         &self,
         app: App,
         action: &str,
         arguments: Map<String, Value>,
-    ) -> Result<String, String> {
+    ) -> (Result<String, String>, Option<String>) {
         let action = action.to_owned();
         let call = |id| FromHelper::Call {
             id,
             action,
             arguments,
         };
-        match self.ask(&app, call).await?.wait().await {
-            Some(answer) if answer.is_done => Ok(answer.text),
-            Some(answer) => Err(answer.text),
-            None => Err("Strander was closed, or AI access was turned off, before it answered. What you asked for may be done or not: look before you do it again.".to_owned()),
+        let asked = match self.ask(&app, call).await {
+            Ok(asked) => asked,
+            Err(why) => return (Err(why), None),
+        };
+        match asked.wait().await {
+            Some(answer) if answer.is_done => (Ok(answer.text), answer.instructions),
+            Some(answer) => (Err(answer.text), answer.instructions),
+            None => (Err("Strander was closed, or AI access was turned off, before it answered. What you asked for may be done or not: look before you do it again.".to_owned()), None),
         }
     }
 

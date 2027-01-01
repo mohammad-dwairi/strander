@@ -76,7 +76,7 @@ describe('linked folders in the built app', () => {
       isOpenToAi: true,
       workspaceId,
       id: projectId,
-      details: { name: 'Checkout speed', description: '' },
+      details: { name: 'Checkout speed', description: '', instructions: '' },
       colour: 'blue'
     })
     const text = `[The logo](strander://code/${basename(FOLDER)}/logo.png)`

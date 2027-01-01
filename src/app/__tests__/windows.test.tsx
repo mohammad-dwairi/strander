@@ -62,7 +62,7 @@ const checkout: Project = {
   workspaceId: acme.id,
   revision: 1,
   colour: 'teal',
-  details: { name: 'Checkout speed', description: '' },
+  details: { name: 'Checkout speed', description: '', instructions: '' },
   createdAt: '2026-12-01T08:00:00Z',
   updatedAt: '2026-12-20T08:00:00Z'
 }
@@ -70,7 +70,7 @@ const checkout: Project = {
 const garden: Project = {
   ...checkout,
   id: '0193b5e2-7c4a-7d3e-9f21-4a5b6c7d8e02',
-  details: { name: 'Garden', description: '' }
+  details: { name: 'Garden', description: '', instructions: '' }
 }
 
 const shop: Codebase = {
@@ -265,7 +265,7 @@ describe('a window that was opened beside another one', () => {
   it('should read again what another window changed', async () => {
     await showBeside()
 
-    projects = [{ ...checkout, details: { name: 'Faster checkout', description: '' } }]
+    projects = [{ ...checkout, details: { name: 'Faster checkout', description: '', instructions: '' } }]
     tell({ changes: 1 })
 
     await waitFor(() => expect(title()).toBe('Faster checkout'))

@@ -10,7 +10,7 @@ const projectsOf = (...all: readonly Colour[]): readonly Project[] =>
     workspaceId: 'acme',
     revision: 1,
     colour,
-    details: { name: 'A project', description: '' },
+    details: { name: 'A project', description: '', instructions: '' },
     createdAt: '2026-12-30T10:00:00Z',
     updatedAt: '2026-12-30T10:00:00Z'
   }))

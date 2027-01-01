@@ -15,7 +15,7 @@ export const createProject = async ({ workspaceId, workspace, projectId, name = 
   await call('create_project', {
     workspaceId,
     id: projectId,
-    details: { name, description: '' },
+    details: { name, description: '', instructions: '' },
     colour: 'blue',
     isOpenToAi: true
   })

@@ -10,6 +10,7 @@ fn details(name: &str) -> Value {
     json!({
         "name": name,
         "description": "Checkout answers in under 400 ms.\n\nThe rest can wait.",
+        "instructions": "Start the title of a ticket with a verb.",
     })
 }
 
@@ -85,7 +86,8 @@ fn should_refuse_details_that_break_a_rule_and_create_nothing() {
         with("/description", json!("x".repeat(2001))),
         with("/description", json!("a\u{0}b")),
         with("/description", json!(null)),
-        json!({"name": "Checkout speed", "description": "", "goal": "Another field"}),
+        with("/instructions", json!("x".repeat(1001))),
+        json!({"name": "Checkout speed", "description": "", "instructions": "", "goal": "Another field"}),
     ] {
         let args = json!({ "args": {"workspaceId": WORKSPACE, "id": ID, "details": details, "colour": "blue", "isOpenToAi": true} });
 

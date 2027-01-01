@@ -11,10 +11,12 @@ use strander_core::foundation::values::Id;
 use strander_core::records::{Project, Records};
 use tokio::task::{self, JoinSet};
 
+use super::given::cut;
+use super::instructions;
 use super::refusal::Refusal;
 use crate::claims::Holders;
 use crate::wire::Beginning;
-use overview::{LONGEST_NAME, cut};
+use overview::LONGEST_NAME;
 
 /// The most projects of one folder that are named.
 const MOST_PROJECTS: usize = 5;
@@ -24,37 +26,49 @@ struct Of {
     project: Project,
 }
 
-/// What an app is told that works in `folder`.
+/// What an app is told that works in `folder`, and the project whose instructions are in it.
 pub(crate) async fn begin(
     records: &Records,
     claims: &Holders,
     folder: &Path,
-) -> Result<Beginning, Refusal> {
+) -> Result<(Beginning, Option<Project>), Refusal> {
     let given = folder.to_owned();
     let real = task::spawn_blocking(move || given.canonicalize().unwrap_or(given))
         .await
         .map_err(|error| Refusal(error.to_string()))?;
     let found = projects_of(records, &real).await?;
     let folder = cut(&folder.to_string_lossy(), 120);
-    Ok(match found.as_slice() {
+    let beginning = match found.as_slice() {
         [] => Beginning {
             place: format!(
                 "You were started in {}, which is in no project of Strander that is open to AI. So none of the projects there is yours: leave Strander \
                  alone unless you are asked. When you go on in another folder, list_projects says whose it is.",
                 json!(folder)
             ),
+            instructions: None,
             overview: None,
         },
-        [of] => Beginning {
-            place: format!(
+        [of] => {
+            let has_any = !of.project.details.instructions.as_str().is_empty();
+            let instructions = has_any.then(|| instructions::words(&of.project));
+            let length = instructions
+                .as_ref()
+                .map_or(0, |words| words.chars().count());
+            let overview = overview::overview(records, claims, of, length).await?;
+            let place = format!(
                 "You were started in {}, which belongs to the project {} in Strander, with the id {}. Its overview is at the end. \
                  list_contents says all that it has, also what the overview left out.",
                 json!(folder),
                 json!(cut(of.project.details.name.as_str(), LONGEST_NAME)),
                 of.project.id
-            ),
-            overview: Some(overview::overview(records, claims, of).await?),
-        },
+            );
+            let beginning = Beginning {
+                place,
+                instructions,
+                overview: Some(overview),
+            };
+            return Ok((beginning, has_any.then(|| of.project.clone())));
+        }
         several => {
             let named = several.iter().take(MOST_PROJECTS).map(|of| {
                 json!({ "id": of.project.id, "name": cut(of.project.details.name.as_str(), LONGEST_NAME) })
@@ -67,10 +81,12 @@ pub(crate) async fn begin(
                     several.len(),
                     Value::from_iter(named)
                 ),
+                instructions: None,
                 overview: None,
             }
         }
-    })
+    };
+    Ok((beginning, None))
 }
 
 /// The projects with the codebase that `folder` is in. When one codebase is in another one, the inner one counts. A worktree
