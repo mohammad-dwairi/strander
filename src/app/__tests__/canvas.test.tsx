@@ -107,6 +107,7 @@ beforeEach(() => {
       case 'list_folders':
       case 'list_recent_items':
       case 'list_pinned_notes':
+      case 'list_questions':
       case 'list_pins':
       case 'list_reminders':
         return []

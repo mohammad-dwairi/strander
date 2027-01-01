@@ -11,8 +11,8 @@ import { WindowError } from './window-error'
  */
 export const KeptWindow: FC = () => {
   const { onShow, isUpdating, endUpdating, ...kept } = useKeptOfWindow()
-  const { writings, codeFiles, ticketWritings, terminals } = kept
-  const ending = { writings, codeFiles, ticketWritings, terminals }
+  const { writings, codeFiles, ticketWritings, questionDrafts, terminals } = kept
+  const ending = { writings, codeFiles, ticketWritings, questionDrafts, terminals }
   return (
     <>
       <WindowError>

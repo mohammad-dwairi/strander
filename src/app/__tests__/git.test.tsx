@@ -3,7 +3,7 @@ import { mockIPC } from '@tauri-apps/api/mocks'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '@app/start/app'
 import type { Branch } from '@ipc/types/branch'
@@ -130,6 +130,8 @@ const committing = [
 ]
 
 beforeEach(() => {
+  // The day of a date is told without its year only in that year.
+  vi.useFakeTimers({ now: new Date(2026, 11, 10, 9), toFake: ['Date'] })
   localStorage.clear()
   state = {
     head: '1f3a5b7c9d',
@@ -279,6 +281,8 @@ beforeEach(() => {
     }
   })
 })
+
+afterEach(() => void vi.useRealTimers())
 
 const user = userEvent.setup()
 

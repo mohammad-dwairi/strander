@@ -1,6 +1,6 @@
 import { listedAt } from '@app/contents'
 import type { Places } from '@app/places'
-import type { LinkedFolderSpace, PullRequestSpace, TrackerSpace } from '@app/spaces'
+import type { LinkedFolderSpace, PullRequestSpace, QuestionSpace, TrackerSpace } from '@app/spaces'
 import { changeTabAt } from '@records/activity'
 import type { OpenCode, OpenRecords } from '../state'
 
@@ -9,25 +9,27 @@ export interface SidesOptions {
   readonly records: OpenRecords
   readonly code: OpenCode
   readonly trackers: TrackerSpace
+  readonly questions: QuestionSpace
   readonly pulls: PullRequestSpace
   readonly folders: LinkedFolderSpace
 }
 
 /** What is known of a side of the page, by the id of its tab on screen. Without one it has the home page. */
-const sideOf = ({ records, code, trackers, pulls, folders }: SidesOptions, itemId?: string) => {
+const sideOf = ({ records, code, trackers, questions, pulls, folders }: SidesOptions, itemId?: string) => {
   const { itemList, project, here } = records
   const { workspaceId } = here
   const item = itemList.find(({ id }) => id === itemId)
   const listed = listedAt(itemId)
   const file = code.fileAt(itemId)
   const tracker = trackers.viewOf(itemId)
+  const question = questions.viewOf(itemId)
   const pull = pulls.viewOf(itemId)
   const linked = folders.viewOf(itemId)
   const isKnown =
     item !== undefined ||
     listed !== undefined ||
     file !== undefined ||
-    [tracker, pull, linked].some(({ isOpen }) => isOpen)
+    [tracker, question, pull, linked].some(({ isOpen }) => isOpen)
   return {
     itemId,
     item,
@@ -35,6 +37,7 @@ const sideOf = ({ records, code, trackers, pulls, folders }: SidesOptions, itemI
     file,
     filePlace: project && file && { workspaceId, projectId: project.id, id: file.codebaseId },
     tracker,
+    question,
     pull,
     /** The file of a linked folder. */
     linked,

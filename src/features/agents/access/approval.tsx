@@ -18,7 +18,8 @@ const added: Readonly<Record<number, string>> = {
   6: 'Link items of a tracker to pull requests in the repositories you turned on, which Strander then asks GitHub about.',
   7: 'Create pages of HTML and change them. A page can’t reach the internet, your files, or anything else in Strander.',
   8: 'Put code into pages of HTML. It runs only when you press Run, and can’t reach the internet, your files, or anything else in Strander.',
-  9: 'Create tours of your code and change them. A tour says which files and lines to read, and why. Strander shows an app no code.'
+  9: 'Create tours of your code and change them. A tour says which files and lines to read, and why. Strander shows an app no code.',
+  10: 'See the questions of your projects and what you decided, ask new ones, and suggest answers. Only you decide.'
 }
 
 /** How many workspaces are named. */
@@ -103,8 +104,8 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
           </dt>
           <dd>
             Projects and folders, documents, canvases, pages, tours of code, trackers with their items and sprints,
-            pinned notes, links to pull requests, pins, and comments in your reviews of pull requests. Each change is in
-            Activity, where you can undo it. What it reads goes to the company behind its AI.
+            questions, pinned notes, links to pull requests, pins, and comments in your reviews of pull requests. Each
+            change is in Activity, where you can undo it. What it reads goes to the company behind its AI.
           </dd>
         </div>
         <div>
@@ -123,8 +124,8 @@ export const Approval: FC<WaitingApp> = ({ name: app, covered, usedPersonal }) =
             It can’t
           </dt>
           <dd>
-            Delete anything but what it created itself, send a review, change your workspaces, or use your settings,
-            terminal, Git, or code files through Strander.
+            Decide a question, delete anything but what it created itself, send a review, change your workspaces, or use
+            your settings, terminal, Git, or code files through Strander.
           </dd>
         </div>
       </dl>

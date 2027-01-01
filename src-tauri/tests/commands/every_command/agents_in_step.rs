@@ -25,6 +25,8 @@ enum Why {
     ReachesTheMac,
     /// The person alone lets an app in, answers it and sends it away.
     DecidesOnApps,
+    /// The person alone decides what is open in a project, and opens it again.
+    DecidesQuestions,
     /// The person alone moves something into another project or workspace: it changes who can see it, and which apps can.
     ChangesWhoSees,
     /// The person alone creates a pull request, sends a review, says what it comes to and marks what they
@@ -42,8 +44,8 @@ enum Why {
 
 use Has::{Actions, Nothing};
 use Why::{
-    ChangesWhoSees, DecidesOnApps, Deletes, HasItsOwnTools, IsInTheText, IsOfThePage,
-    ReachesTheMac, ReplacesStrander, RunsCode, SpeaksForThePerson, Workspace,
+    ChangesWhoSees, DecidesOnApps, DecidesQuestions, Deletes, HasItsOwnTools, IsInTheText,
+    IsOfThePage, ReachesTheMac, ReplacesStrander, RunsCode, SpeaksForThePerson, Workspace,
 };
 
 const HAS: &[(&str, Has)] = &[
@@ -56,6 +58,18 @@ const HAS: &[(&str, Has)] = &[
     ("answer_agent", Nothing(DecidesOnApps)),
     ("arrange_ticket", Actions(&["change_ticket"])),
     ("attach_files", Nothing(ReachesTheMac)),
+    ("ask_question", Actions(&["add_question"])),
+    (
+        "change_question",
+        Actions(&["change_question", "suggest_answer"]),
+    ),
+    ("decide_question", Nothing(DecidesQuestions)),
+    ("delete_question", Nothing(Deletes)),
+    (
+        "list_questions",
+        Actions(&["list_questions", "read_question"]),
+    ),
+    ("reopen_question", Nothing(DecidesQuestions)),
     ("change_pinned_note", Actions(&["change_pinned_note"])),
     ("change_comment", Actions(&["change_comment"])),
     (

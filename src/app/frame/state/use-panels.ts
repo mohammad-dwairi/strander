@@ -18,12 +18,20 @@ interface Panels {
   readonly left?: Left
   readonly isDetails: boolean
   readonly isActivity: boolean
+  readonly isQuestions: boolean
   readonly isApps: boolean
   readonly isTerminal: boolean
   readonly isGit: boolean
 }
 
-const noPanels: Panels = { isDetails: false, isActivity: false, isApps: false, isTerminal: false, isGit: false }
+const noPanels: Panels = {
+  isDetails: false,
+  isActivity: false,
+  isQuestions: false,
+  isApps: false,
+  isTerminal: false,
+  isGit: false
+}
 
 /** Which panels are there around the page, and how large the person made them. */
 export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
@@ -39,13 +47,17 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
   const [activityDay, setActivityDay] = useState<string>()
   // Everywhere else Activity takes turns with the details, and is there once the person asks for it.
   const [isWorkShown, setWorkShown] = usePanelShown('work', false)
-  // The apps take turns with both, everywhere.
+  // The questions take turns with both in a project, and nothing else has any.
+  const [areQuestionsOn, setQuestionsOn] = usePanelShown('questions', false)
+  const areQuestionsShown = areQuestionsOn && hasProject
+  // The apps take turns with all of them, everywhere.
   const [areAppsShown, showApps] = usePanelShown('apps', false)
   const sizes = {
     contents: usePanelWidth('contents', 258),
     details: usePanelWidth('details', 290),
     ticket: usePanelWidth('ticket', 360),
     activity: usePanelWidth('activity', 320),
+    questions: usePanelWidth('questions', 290),
     apps: usePanelWidth('apps', 290),
     terminal: usePanelHeight('terminal', 280),
     git: usePanelHeight('git', 348)
@@ -63,6 +75,9 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
     }
     if (isShown) {
       showApps(false)
+      if (hasProject) {
+        setQuestionsOn(false)
+      }
     }
     ;(isOfHome ? setActivityShown : setWorkShown)(isShown)
   }
@@ -88,10 +103,13 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
     },
     switchTerminal: () => (terminal.isShown ? terminals.hide() : terminals.show()),
     setDetailsShown,
-    /** What is at the right: the apps before Activity, and Activity before the details. Home has no details. */
+    /** What is at the right: the apps before the questions, these before Activity, and Activity before the details. Home has no details. */
     atRight: (isOfHome: boolean) => {
       if (areAppsShown) {
         return 'apps'
+      }
+      if (areQuestionsShown) {
+        return 'questions'
       }
       if (isOfHome ? isActivityShown : isWorkShown) {
         return 'activity'
@@ -100,6 +118,11 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
     },
     /** Shows or hides Activity: that of Home, or the one that takes turns with the details. */
     showActivity,
+    /** Shows or hides the questions, which take the place of the others. */
+    showQuestions: (areShown: boolean) => {
+      setQuestionsOn(areShown)
+      showApps(false)
+    },
     showApps,
     activityDay,
     /** Shows what was done on one day, or without one what was done last. */
@@ -112,6 +135,7 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
     showDetails: (isShown: boolean) => {
       setDetailsShown(isShown)
       setWorkShown(false)
+      setQuestionsOn(false)
       showApps(false)
     },
     /** Hides every panel, or shows the ones again that were there before. */
@@ -125,6 +149,7 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
         left,
         isDetails: at.areDetailsShown,
         isActivity: at.isActivityThere,
+        isQuestions: areQuestionsShown,
         isApps: areAppsShown,
         isTerminal: terminal.isShown,
         isGit: isGitShown
@@ -139,6 +164,9 @@ export const usePanels = ({ hasProject, hasGit, terminals }: PanelsOptions) => {
         setDetailsShown(next.isDetails)
       }
       showActivity(at.isOwnHome, next.isActivity)
+      if (hasProject) {
+        setQuestionsOn(next.isQuestions)
+      }
       showApps(next.isApps)
       if (next.isTerminal) {
         terminals.show()

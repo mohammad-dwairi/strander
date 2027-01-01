@@ -97,6 +97,11 @@ pub enum ActivityOfPlace {
         id: Id,
         title: String,
     },
+    Question {
+        #[ts(type = "string")]
+        id: Id,
+        title: String,
+    },
 }
 
 /// What was done.
@@ -127,6 +132,13 @@ pub enum Did {
     Finish {
         is_done: bool,
     },
+    /// An answer to a question was suggested, and perhaps the question changed otherwise too.
+    SuggestAnswer,
+    /// The person decided a question so.
+    Decide {
+        answer: String,
+    },
+    Reopen,
     Comment,
     ChangeComment,
     AddCriterion,
@@ -188,6 +200,7 @@ pub enum TakenBack {
     Scratch,
     Reminder,
     PinnedNote,
+    Question,
     Tracker,
     Sprint,
     Story,

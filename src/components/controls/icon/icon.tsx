@@ -53,6 +53,7 @@ const paths = {
   pen: 'M3 13c.3-2 .8-3 1.8-4L10.5 3.3a1.5 1.5 0 0 1 2.2 2.2L7 11.2C6 12.2 5 12.7 3 13zM9.3 4.5l2.2 2.2',
   pointer: 'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9M8 7.4a.6.6 0 1 0 0 1.2a.6.6 0 1 0 0-1.2',
   eraser: 'M6.5 13L3 9.5l6-6 4.5 4.5-5 5zM6 6.5l4.5 4.5M6.5 13H13',
+  question: 'M8 2a6 6 0 1 0 0 12a6 6 0 1 0 0-12M6.3 6.5a1.75 1.75 0 1 1 2.7 1.5c-.6.4-1 .7-1 1.3M8 11.3v.05',
   info: 'M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11M8 7.4v3.3M8 5.2h.01',
   bulb: 'M6 11c0-1.3-2-2.2-2-4.7a4 4 0 0 1 8 0C12 8.8 10 9.7 10 11zM6.3 13.5h3.4',
   answer:
@@ -146,6 +147,8 @@ export type IconName = keyof typeof paths
 
 /** The icons of the bars around the panels, drawn for a square of 20, because a scaled one would be blurred and thin. */
 export const largePaths = {
+  question:
+    'M10 2.75a7.25 7.25 0 1 0 0 14.5a7.25 7.25 0 1 0 0-14.5M7.9 8.1a2.15 2.15 0 1 1 3.3 1.8c-.75.5-1.2.9-1.2 1.6M10 14v.05',
   left: 'M16.5 10h-13M8.75 4.75L3.5 10l5.25 5.25',
   right: 'M3.5 10h13M11.25 4.75L16.5 10l-5.25 5.25',
   find: 'M9 3.25a5.75 5.75 0 1 0 0 11.5a5.75 5.75 0 1 0 0-11.5M13.25 13.25l4 4',

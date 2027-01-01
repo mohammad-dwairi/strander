@@ -1,0 +1,107 @@
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  outline: none;
+  background: transparent;
+  text-align: left;
+}
+
+/* The labels stand under the words there, at the same edge. */
+.row[data-in-panel] {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  line-height: 19px;
+}
+
+.row[data-hovered] {
+  background: var(--bg-row-hover);
+}
+
+.row[aria-current] {
+  background: var(--bg-row-selected);
+}
+
+.row[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.sign {
+  display: flex;
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+
+.sign[data-is='suggested'] {
+  color: var(--waiting);
+}
+
+.sign[data-is='decided'] {
+  color: var(--done);
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.row[data-in-panel] .words {
+  flex-basis: calc(100% - 24px);
+}
+
+.question {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.row[data-in-panel] .question {
+  font-weight: 400;
+}
+
+.answer {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.suggested {
+  color: var(--waiting);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.row[aria-current] :is(.notes, .suggested) {
+  color: var(--text-default);
+}
+
+.labels {
+  display: flex;
+  flex: none;
+  max-width: 40%;
+  margin-top: 1px;
+}
+
+.row[data-in-panel] .labels {
+  max-width: 100%;
+  margin: 0;
+  padding-left: 24px;
+}

@@ -21,6 +21,7 @@ use super::projects::{ChangeProject, CreateProject};
 use super::pull_requests::ReadPullRequestFile;
 use super::pull_requests::commenting::{ChangeReviewComment, CommentOnPullRequest};
 use super::pull_requests::linking::PullRequestOfTicket;
+use super::questions::{AddQuestion, ChangeQuestion, ListQuestions, ReadQuestion, SuggestAnswer};
 use super::refusal::Refusal;
 use super::search::Search;
 use super::tickets::comments::{ChangeComment, CommentOnTicket};
@@ -93,7 +94,11 @@ actions! {
     ReadTracker(ReadTracker), "read_tracker", "Read a tracker", true,
         "Reads a tracker: its columns, its sprints and its tickets in the order of the person, with who has taken which. A ticket is a story, a task, a bug, an epic or a subtask, with a name such as PAY-12. With `with_details` each has its description, criteria and comments too. A long answer comes in parts and says how many tickets are left. `as_of` of an answer goes into `changed_since` of a later call, which then has only what changed meanwhile.";
     ReadTicket(ReadTicket), "read_ticket", "Read a ticket", true,
-        "Reads a ticket: its description, acceptance criteria, comments, subtasks and what it is linked to.";
+        "Reads a ticket: its description, acceptance criteria, comments, subtasks, what it is linked to and the questions that it waits for. Do not begin while one of these is open.";
+    ListQuestions(ListQuestions), "list_questions", "List questions", true,
+        "Lists the questions of a project: what is still open, with what was suggested, and what the person decided, with the reason. Go by what is decided. Look here before you ask something or decide it yourself.";
+    ReadQuestion(ReadQuestion), "read_question", "Read a question", true,
+        "Reads a question: what one has to know to answer it, the answers to choose from, the tickets that wait for it, and what was decided before it was opened again.";
     ListChanges(ListChanges), "list_changes", "List what was changed", true,
         "Lists the last changes in a project or a workspace, by the person, by you and by other apps, the last first. Of the person only what they wrote is listed.";
     ReadChange(OneChange), "read_change", "Read what a change did", true,
@@ -124,6 +129,12 @@ actions! {
         "Takes something from a home page that it is pinned to. It stays where it is. list_contents says what is pinned.";
     UndoChange(OneChange), "undo_change", "Undo a change of yours", false,
         "Takes back one change that you made, as long as nobody changed the same since. What you created is gone by it. list_changes has their numbers.";
+    AddQuestion(AddQuestion), "add_question", "Add a question to a project", false,
+        "Adds something that is still open to the questions of a project, for the person to decide when they come to it. Use it for what can wait and is hard to change later, instead of guessing, and go on with what does not depend on it. When you cannot go on at all, use ask_person. Look with list_questions first whether it is there. Offer answers to choose from, and suggest one with your reason.";
+    ChangeQuestion(ChangeQuestion), "change_question", "Change a question", false,
+        "Changes what is asked, what one has to know for it, its labels, the answers to choose from or the tickets that wait. Of a question that is decided only the labels change. Read it first and name its revision.";
+    SuggestAnswer(SuggestAnswer), "suggest_answer", "Suggest an answer to a question", false,
+        "Suggests an answer to an open question, with your reason, in the place of the one that was suggested before. Only the person decides. Read it first and name its revision.";
     CreateDocument(CreateDocument), "create_document", "Create a document", false,
         "Creates a document of Markdown, such as a plan, a decision or the notes of a meeting. For a quick note of the person alone there is create_scratch. It can link to a file of the code, as in [Price.java](strander://code/shop/src/Price.java): get_context says what the links of a codebase start with, then comes the path in it, with %20 for a space.";
     CreateScratch(CreateScratch), "create_scratch", "Create a scratch", false,
@@ -191,7 +202,7 @@ actions! {
     ReportStatus(ReportStatus), "report_status", "Say what you are doing", false,
         "Shows the person in Strander what you are doing. Say \"working\" with what you work on when you start or turn to something else, and \"finished\" with a short summary when the work is done. The person may not look at your own window, so always say when you finished.";
     AskPerson(AskPerson), "ask_person", "Ask the person", false,
-        "Asks the person a question in Strander and waits for the answer. Use it when you cannot go on without them, and offer choices where you can. If the answer says that there is none yet, call wait_for_answer.";
+        "Asks the person a question in Strander and waits for the answer. Use it when you cannot go on without them, and offer choices where you can. What can wait goes into the questions of the project with add_question. If the answer says that there is none yet, call wait_for_answer.";
     WaitForAnswer(WaitForAnswer), "wait_for_answer", "Wait for an answer", true,
         "Waits for the answer to a question that ask_person asked.";
 }

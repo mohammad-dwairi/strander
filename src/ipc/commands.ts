@@ -91,6 +91,7 @@ import type { NewItem } from './types/new-item'
 import type { NewPinnedNote } from './types/new-pinned-note'
 import type { NewProject } from './types/new-project'
 import type { NewPullRequestLink } from './types/new-pull-request-link'
+import type { NewQuestion } from './types/new-question'
 import type { NewReminder } from './types/new-reminder'
 import type { NewReviewComment } from './types/new-review-comment'
 import type { NewSprint } from './types/new-sprint'
@@ -105,6 +106,7 @@ import type { NumbersOfPullRequests } from './types/numbers-of-pull-requests'
 import type { OneAttachment } from './types/one-attachment'
 import type { OnePlace } from './types/one-place'
 import type { OneProject } from './types/one-project'
+import type { OneQuestion } from './types/one-question'
 import type { OneTicket } from './types/one-ticket'
 import type { OneTracker } from './types/one-tracker'
 import type { OneWorkspace } from './types/one-workspace'
@@ -124,6 +126,7 @@ import type { PinnedNoteDeletion } from './types/pinned-note-deletion'
 import type { Project } from './types/project'
 import type { ProjectChange } from './types/project-change'
 import type { ProjectDeletion } from './types/project-deletion'
+import type { ProjectQuestion } from './types/project-question'
 import type { Pull } from './types/pull'
 import type { PullRequest } from './types/pull-request'
 import type { PullRequestAccess } from './types/pull-request-access'
@@ -136,6 +139,9 @@ import type { PullRequestToCreate } from './types/pull-request-to-create'
 import type { PullRequests } from './types/pull-requests'
 import type { Pulse } from './types/pulse'
 import type { PulseOf } from './types/pulse-of'
+import type { QuestionChange } from './types/question-change'
+import type { QuestionDecision } from './types/question-decision'
+import type { QuestionsOfProject } from './types/questions-of-project'
 import type { RecentItem } from './types/recent-item'
 import type { RecentItems } from './types/recent-items'
 import type { RecordOfWorkspace } from './types/record-of-workspace'
@@ -221,6 +227,12 @@ export interface Commands {
   change_folder: { args: FolderChange; result: Folder }
   change_item: { args: ItemChange; result: Item }
   change_project: { args: ProjectChange; result: Project }
+  ask_question: { args: NewQuestion; result: ProjectQuestion }
+  change_question: { args: QuestionChange; result: ProjectQuestion }
+  decide_question: { args: QuestionDecision; result: ProjectQuestion }
+  delete_question: { args: OneQuestion; result: null }
+  list_questions: { args: QuestionsOfProject; result: ProjectQuestion[] }
+  reopen_question: { args: OneQuestion; result: ProjectQuestion }
   change_reminder: { args: ReminderChange; result: Reminder }
   change_workspace: { args: WorkspaceChange; result: Workspace }
   close_terminal: { args: OpenTerminal; result: null }
@@ -463,6 +475,12 @@ export const changesRecords: Record<CommandName, boolean> = {
   change_folder: true,
   change_item: true,
   change_project: true,
+  ask_question: true,
+  change_question: true,
+  decide_question: true,
+  delete_question: true,
+  list_questions: false,
+  reopen_question: true,
   change_reminder: true,
   change_workspace: true,
   close_terminal: false,

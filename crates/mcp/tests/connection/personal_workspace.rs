@@ -45,6 +45,10 @@ async fn fill_personal(mac: &Mac) -> (Id, Value) {
     let note = serde_json::from_value(note).unwrap();
     let note = (mac.records).create_pinned_note(mine, Some(project), Id::new(), note);
     let note = note.await.unwrap().id;
+    let question = json!({ "question": "Secret color?", "context": "", "labels": ["secret"], "answers": [], "waiting": [] });
+    let question = serde_json::from_value(question).unwrap();
+    let question = (mac.records).ask_question(mine, project, Id::new(), question, None);
+    let question = question.await.unwrap().id;
     let reminder = json!({ "text": "Secret call", "day": "2027-01-11", "time": null });
     let reminder = serde_json::from_value(reminder).unwrap();
     let reminder = mac.records.create_reminder(mine, Id::new(), reminder).await;
@@ -68,7 +72,7 @@ async fn fill_personal(mac: &Mac) -> (Id, Value) {
     (
         mine,
         json!({ "workspace": mine, "project": project, "scratch": scratch, "document": document,
-            "canvas": canvas, "page": page, "tour": tour, "folder": folder, "note": note, "tracker": at.id, "ticket": ticket, "reminder": reminder.unwrap().id, "change": change }),
+            "canvas": canvas, "page": page, "tour": tour, "folder": folder, "note": note, "question": question, "tracker": at.id, "ticket": ticket, "reminder": reminder.unwrap().id, "change": change }),
     )
 }
 
@@ -200,6 +204,23 @@ async fn should_keep_personal_from_an_app_until_the_person_lets_it_in() {
         (
             "change_pinned_note",
             json!({ "note": there["note"], "revision": 1, "title": "New" }),
+            "project",
+        ),
+        ("list_questions", json!({}), "project"),
+        (
+            "read_question",
+            json!({ "question": there["question"] }),
+            "project",
+        ),
+        ("add_question", json!({ "question": "New?" }), "project"),
+        (
+            "change_question",
+            json!({ "id": there["question"], "revision": 1, "question": "New?" }),
+            "project",
+        ),
+        (
+            "suggest_answer",
+            json!({ "question": there["question"], "revision": 1, "answer": "New", "why": "" }),
             "project",
         ),
         ("unpin", json!({ "page": "home" }), "id"),

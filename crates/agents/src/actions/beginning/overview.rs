@@ -23,6 +23,14 @@ pub(super) const LONGEST_NAME: usize = 70;
 
 const MOST_PINNED_NOTES: usize = 3;
 
+/// How many are taken at most by the questions that are open, and by those that are decided, so that the work that is under
+/// way has room beside them.
+const ROOM_FOR_QUESTIONS: usize = 200;
+
+const LONGEST_QUESTION: usize = 60;
+
+const LONGEST_ANSWER: usize = 40;
+
 const MOST_TRACKERS: usize = 2;
 
 const MOST_UNDER_WAY: usize = 5;
@@ -50,6 +58,21 @@ pub(super) async fn overview(
         "project": cut(details.name.as_str(), LONGEST_NAME),
         "goal": cut(details.description.as_str(), LONGEST_DESCRIPTION),
     }));
+    let questions = records.list_questions(workspace, project).await?;
+    let open = questions.iter().filter(|one| one.decision.is_none());
+    let open = open.map(|one| json!(cut(one.details.question.as_str(), LONGEST_QUESTION)));
+    overview.add_within("open_questions", ROOM_FOR_QUESTIONS, open.collect());
+    let mut decided: Vec<_> = (questions.iter())
+        .filter_map(|one| Some((one, one.decision.as_ref()?)))
+        .collect();
+    decided.sort_by_key(|(_, decision)| std::cmp::Reverse(decision.at));
+    let decided = decided.iter().map(|(one, decision)| {
+        let question = cut(one.details.question.as_str(), LONGEST_QUESTION);
+        let answer = cut(decision.says.answer.as_str(), LONGEST_ANSWER);
+        json!(format!("{question} {answer}"))
+    });
+    overview.add_within("decided", ROOM_FOR_QUESTIONS, decided.collect());
+
     let notes = records.list_pinned_notes(workspace, Some(project)).await?;
     let titles = notes
         .iter()
@@ -146,6 +169,19 @@ fn tickets(board: &Board, claims: &Holders, is: ColumnMeaning) -> Vec<Value> {
 struct Overview(Value);
 
 impl Overview {
+    /// Adds as many of `parts` as `room` has space for, one at least, and says how many the others are.
+    fn add_within(&mut self, name: &str, room: usize, parts: Vec<Value>) {
+        let mut left = room;
+        let fits = parts.iter().enumerate().take_while(|(at, part)| {
+            let length = part.to_string().chars().count() + 1;
+            let is_in = *at == 0 || length <= left;
+            left = left.saturating_sub(length);
+            is_in
+        });
+        let most = fits.count();
+        self.add(name, most, parts);
+    }
+
     /// Adds the first `most` of `parts`, or as many as there is room for, and says how many. Of the others it says how many they
     /// are. Without any, the overview does not name them.
     fn add(&mut self, name: &str, most: usize, parts: Vec<Value>) -> usize {

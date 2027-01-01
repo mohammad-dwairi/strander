@@ -28,6 +28,7 @@ const show = (running: unknown[]) => {
     writings: nothing,
     codeFiles: nothing,
     ticketWritings: nothing,
+    questionDrafts: { lost: () => [] },
     terminals: { state: () => ({ list: [{ id: 'one', name: 'Local' }] }) },
     onClose: vi.fn()
   } as unknown as UpdatingProps

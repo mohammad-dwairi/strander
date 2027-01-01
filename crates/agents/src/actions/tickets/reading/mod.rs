@@ -16,7 +16,7 @@ use super::{column_of, meaning};
 use crate::actions::done::{Done, moment};
 use crate::actions::places::name_of;
 use crate::actions::refusal::Refusal;
-use crate::actions::{places, pull_requests, trackers};
+use crate::actions::{places, pull_requests, questions, trackers};
 use crate::claims::Holders;
 use crate::open::OpenNow;
 
@@ -168,6 +168,10 @@ pub(in crate::actions) async fn read(
         .filter(|other| other.parent_id == Some(id))
         .map(|other| describe_summary(&board, claims, other))
         .collect();
+    let waits_for = questions::of_ticket(records, at.workspace_id, at.project_id, id).await?;
+    if !waits_for.is_empty() {
+        says["waits_for"] = waits_for.into();
+    }
     Ok(Done::read(says))
 }
 

@@ -10,17 +10,22 @@ import { boardKey, readAll, ticketKey, type TicketTask, write } from './cache'
 /** The end of the order of a tracker. */
 const last: TicketSpot = { beforeId: null }
 
-const send = (tracker: TrackerAt, id: string, task: TicketTask) => {
+const send = async (tracker: TrackerAt, id: string, task: TicketTask) => {
   const of = { tracker, ticketId: id }
   switch (task.do) {
-    case 'create':
-      return call('create_ticket', {
+    case 'create': {
+      const ticket = await call('create_ticket', {
         tracker,
         id,
         start: task.start,
         properties: [...(task.properties ?? [])],
         spot: task.spot ?? last
       })
+      const { revision, title } = ticket.summary
+      return task.description
+        ? call('change_ticket', { tracker, id, revision, text: { title, description: task.description } })
+        : ticket
+    }
     case 'arrange':
       return call('arrange_ticket', {
         tracker,

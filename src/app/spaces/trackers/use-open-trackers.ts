@@ -32,6 +32,8 @@ export interface TrackerSpaceOptions {
   readonly now: Date
   /** What the menu of a tracker offers to pin it to a home page. */
   readonly pinsOf: (id: string) => ReactNode
+  /** The questions whose answers a ticket waits for. */
+  readonly questionsOf: (ticketId: string) => ReactNode
   /** Goes to a tab, of a tracker, of a ticket or of an item. */
   readonly onOpen: (id: string) => void
   /** Opens a tab in another window too. */
@@ -46,6 +48,9 @@ type Ask =
       readonly do: 'new-ticket'
       readonly kind: TicketKind
       readonly properties: readonly TicketProperty[]
+      /** The tracker that it is for, when that is not the one on screen. */
+      readonly trackerId?: string
+      readonly description?: string
     }
   | {
       readonly do: 'delete-ticket'
@@ -94,6 +99,9 @@ export const useOpenTrackers = (options: TrackerSpaceOptions) => {
     newTracker: () => setAsk({ do: 'new-tracker' }),
     newTicket: (kind: TicketKind, properties: readonly TicketProperty[] = []) =>
       setAsk({ do: 'new-ticket', kind, properties }),
+    /** Asks for a ticket of a tracker that is not on screen, with something said in it already. */
+    newTicketIn: (trackerId: string, description: string) =>
+      setAsk({ do: 'new-ticket', kind: 'task', properties: [], trackerId, description }),
     askToDelete: (trackerId: string, id: string) => setAsk({ do: 'delete-ticket', trackerId, id }),
     open: (trackerId: string, ticketId?: string) => onOpen(trackerTabId({ trackerId, ticketId }))
   }

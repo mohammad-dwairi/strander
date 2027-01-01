@@ -13,7 +13,7 @@ export type PlaceInTrackers = ReturnType<typeof placeAt>
 
 /** What is known of the tracker or the ticket whose tab has that id. */
 export const placeAt = (space: OpenTrackers, id?: string) => {
-  const { workspaceId, projectId, works, views, now, writings, items, pulls, onOpen } = space
+  const { workspaceId, projectId, works, views, now, writings, items, pulls, questionsOf, onOpen } = space
   const place = trackerTabAt(id)
   const work = place && works.get(place.trackerId)
   const ticket = work?.ticket(place?.ticketId)
@@ -33,6 +33,6 @@ export const placeAt = (space: OpenTrackers, id?: string) => {
     /** The ticket that is open beside its board. */
     beside: isOpen && !isPage ? work?.ticket(view.besideId) : undefined,
     /** What every view of a ticket takes. */
-    shared: at && work && { tracker: at, work, now, writings, items, onOpenItem: onOpen, pulls }
+    shared: at && work && { tracker: at, work, now, writings, items, onOpenItem: onOpen, pulls, questionsOf }
   }
 }

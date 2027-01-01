@@ -26,6 +26,8 @@ export interface TicketBodyProps {
   readonly properties?: ReactNode
   /** What it is linked to, which the details have beside a page. */
   readonly links?: ReactNode
+  /** The questions whose answers it waits for. */
+  readonly questionsOf: (id: string) => ReactNode
   readonly onOpen: (id: string) => void
 }
 
@@ -39,6 +41,7 @@ export const TicketBody: FC<TicketBodyProps> = ({
   isBeside = false,
   properties,
   links,
+  questionsOf,
   onOpen
 }) => {
   const { id, kind } = summary
@@ -56,6 +59,7 @@ export const TicketBody: FC<TicketBodyProps> = ({
     <div className={styles.body} data-beside={isBeside || undefined}>
       {failure && <Banner onRetry={onRetry}>{errorWords(failure)}</Banner>}
       {writing && <TicketText id={id} draft={writing.draft} writings={writings} isBeside={isBeside} />}
+      {questionsOf(id)}
       {properties}
       {task.error && <Banner>{errorWords(task.error)}</Banner>}
       {ticket && kind !== 'epic' && <Criteria criteria={ticket.criteria} onTask={run} />}

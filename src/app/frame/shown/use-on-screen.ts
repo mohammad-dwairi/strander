@@ -1,6 +1,13 @@
 import type { Listed } from '@app/contents'
 import type { Stop } from '@app/places'
-import { useAgentSpace, useLinkedFolderSpace, usePullRequestSpace, useTrackerSpace } from '@app/spaces'
+import {
+  type TrackerSpace,
+  useAgentSpace,
+  useLinkedFolderSpace,
+  usePullRequestSpace,
+  useQuestionSpace,
+  useTrackerSpace
+} from '@app/spaces'
 import type { OpenNow } from '@ipc/types/open-now'
 import { useChosenLines } from '@records/codebase'
 import { createdKinds } from '@records/item'
@@ -49,20 +56,49 @@ export const useOnScreen = (
   state: FrameState,
   { onOpen, onPresent, onOpenElsewhere, onClose, onGone }: OnScreenOptions
 ) => {
-  const { workspace, places, records, code, panels, tasks, now, codeFiles, ticketWritings, terminals, asks } = state
+  const {
+    workspace,
+    places,
+    records,
+    code,
+    panels,
+    tasks,
+    now,
+    codeFiles,
+    ticketWritings,
+    questionDrafts,
+    terminals,
+    asks
+  } = state
   const { projects, project, itemList } = records
   const { codebases, codebase, git } = code
-  const trackers = useTrackerSpace({
+  const shownIds = places.sides.flatMap((side) => side?.itemId ?? [])
+  const questions = useQuestionSpace({
+    workspaceId: workspace.id,
+    projectId: project?.id,
+    shownIds,
+    openId: places.itemId,
+    now,
+    drafts: questionDrafts,
+    isShown: panels.atRight(false) === 'questions',
+    onShow: panels.showQuestions,
+    onOpen,
+    onOpenWindow: (tabId) => tasks.openWindow({ tabId }),
+    onClose,
+    onNewTicket: (trackerId, description) => trackers.newTicketIn(trackerId, description)
+  })
+  const trackers: TrackerSpace = useTrackerSpace({
     workspaceId: workspace.id,
     projectId: project?.id,
     tabs: places.tabs,
-    shownIds: places.sides.flatMap((side) => side?.itemId ?? []),
+    shownIds,
     openId: places.itemId,
     items: itemList,
     codebases: codebases.data,
     writings: ticketWritings,
     now,
     pinsOf: tasks.pinning.menuOf,
+    questionsOf: questions.ofTicket,
     onOpen,
     onOpenWindow: (tabId) => tasks.openWindow({ tabId }),
     onClose
@@ -103,9 +139,9 @@ export const useOnScreen = (
     onOpenIn: (id, app) => tasks.inApp.mutate({ id, app })
   })
   // A step leads to nothing that is gone.
-  const isStopGone = (stop: Stop) => isGone(stop, records, code, { trackers, folders })
+  const isStopGone = (stop: Stop) => isGone(stop, records, code, { trackers, questions, folders })
   places.forget(isStopGone)
-  const sides = sidesOf({ places, records, code, trackers, pulls, folders })
+  const sides = sidesOf({ places, records, code, trackers, questions, pulls, folders })
   const { used, isOwnHome, detailed } = sides
   const atRight = panels.atRight(isOwnHome)
   const lines = useChosenLines(codeFiles, used.file && places.itemId)
@@ -128,6 +164,7 @@ export const useOnScreen = (
   })
   return {
     trackers,
+    questions,
     pulls,
     folders,
     agents,
@@ -137,7 +174,7 @@ export const useOnScreen = (
     /** Whether what a tab of what is on screen shows is gone. */
     isGone: (itemId: string) => isStopGone({ projectId: places.projectId, itemId }),
     /** The tab with that id, as far as it is known by now. */
-    tabOf: (id: string) => tabOf(id, { tabs: places.tabs, records, code, trackers, pulls, folders, agents }),
+    tabOf: (id: string) => tabOf(id, { tabs: places.tabs, records, code, trackers, questions, pulls, folders, agents }),
     areDetailsShown: detailed !== undefined && atRight === 'details',
     /** What nobody can create now. */
     blocked: blockedBy(records)

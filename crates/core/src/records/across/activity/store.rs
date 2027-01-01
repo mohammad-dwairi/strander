@@ -20,7 +20,7 @@ use crate::records::tracker::{board, sprint};
 /// Which changes are told: the first one of each operation about one record alone. Of the person it is what they wrote and not
 /// each choice.
 const TOLD: &str = "undoes IS NULL
-    AND (record IN ('item', 'ticket') AND action IN ('create', 'change') OR actor <> 'person')
+    AND (record IN ('item', 'ticket', 'question') AND action IN ('create', 'change') OR actor <> 'person')
     AND NOT EXISTS (SELECT 1 FROM changes other WHERE other.operation_id = operations.id
       AND other.number <> changes.number
       AND (other.number < changes.number OR other.record_id IS NOT changes.record_id)
@@ -155,9 +155,11 @@ fn activity_of(
         Record::Criterion => of_part(transaction, "criteria", id)?,
         Record::Comment => of_part(transaction, "comments", id)?,
         Record::ReviewComment => review_place(transaction, id)?,
-        Record::Project | Record::Folder | Record::Reminder | Record::PinnedNote => {
-            named_place(transaction, kept.record, id)?
-        }
+        Record::Project
+        | Record::Folder
+        | Record::Reminder
+        | Record::PinnedNote
+        | Record::Question => named_place(transaction, kept.record, id)?,
         _ => None,
     };
     told(transaction, kept, place)
@@ -262,7 +264,7 @@ fn review_place(
         .optional()?)
 }
 
-/// A project, a folder, a reminder or a pinned note.
+/// A project, a folder, a reminder, a pinned note or a question.
 fn named_place(
     transaction: &Transaction<'_>,
     record: Record,
@@ -272,6 +274,7 @@ fn named_place(
         Record::Project => "SELECT name FROM projects WHERE id = ?1",
         Record::Folder => "SELECT name FROM folders WHERE id = ?1",
         Record::PinnedNote => "SELECT title FROM pinned_notes WHERE id = ?1",
+        Record::Question => "SELECT question FROM questions WHERE id = ?1",
         _ => "SELECT text FROM reminders WHERE id = ?1",
     };
     let title: Option<String> = transaction
@@ -282,6 +285,7 @@ fn named_place(
         Record::Project => ActivityOfPlace::Project { id, title },
         Record::Folder => ActivityOfPlace::Folder { id, title },
         Record::PinnedNote => ActivityOfPlace::PinnedNote { id, title },
+        Record::Question => ActivityOfPlace::Question { id, title },
         _ => ActivityOfPlace::Reminder { id, title },
     }))
 }

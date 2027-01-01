@@ -3,9 +3,16 @@ import { useEffect, useEffectEvent } from 'react'
 import { codeTabAt, codeTabId } from '@records/codebase'
 import { isUnsaved } from '@records/item'
 import { fileIdOf, folderTabAt } from '@records/linked-folder'
+import { isTyped, questionTabAt } from '@records/question'
 import { isTicketUnsaved, trackerTabAt } from '@records/tracker'
 import type { FrameState } from '../state'
 import type { FrameModel } from './frame-model'
+
+/** Whether an answer, which only the person decides, is typed in a tab. */
+const isAnswered = ({ questionDrafts }: FrameState, id: string) => {
+  const answer = questionDrafts.answers().get(questionTabAt(id) ?? '')
+  return answer !== undefined && isTyped(answer.draft)
+}
 
 /** Whether something is typed in a tab that is not saved, or could not be. */
 const isHeld = ({ writings, codeFiles, ticketWritings }: FrameState, id: string) => {
@@ -31,7 +38,7 @@ export const useTabLimit = ({ state, ways }: Pick<FrameModel, 'state' | 'ways'>)
   const { sides } = places
   const close = useEffectEvent(() => {
     for (const side of [0, 1] as const) {
-      const ids = places.tooMany(side, (id) => isHeld(state, id))
+      const ids = places.tooMany(side, (id) => isHeld(state, id) || isAnswered(state, id))
       if (ids.length > 0) {
         ways.closeTabs(ids, side)
       }

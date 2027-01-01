@@ -235,6 +235,19 @@ async fn should_keep_what_a_large_project_says_at_the_start_short() {
         }
     }
 
+    for number in 0..12 {
+        let question =
+            json!({ "project": mac.project, "question": format!("{number} {}", &long[..90]) });
+        let asked = done(&app, "add_question", question).await;
+        if number < 6 {
+            let id = serde_json::from_value(asked["id"].clone()).unwrap();
+            let answer = json!({ "answer": long, "why": "" });
+            let answer = serde_json::from_value(answer).unwrap();
+            let decided = (mac.records).decide_question(mac.workspace, mac.project, id, 1, answer);
+            decided.await.unwrap();
+        }
+    }
+
     let told = told_in(&mac, &shop).await;
 
     let length = told.chars().count();
@@ -246,6 +259,10 @@ async fn should_keep_what_a_large_project_says_at_the_start_short() {
             + overview["under_way"].as_array().unwrap().len() as u64,
         24
     );
+    for (name, all) in [("open_questions", 6), ("decided", 6)] {
+        let shown = overview[name].as_array().unwrap().len() as u64;
+        assert_eq!(overview["left_out"][name], all - shown);
+    }
     let items = overview["pinned_and_newest"].as_array().unwrap();
     assert_eq!(
         (&items[0]["id"], &items[0]["pinned"]),

@@ -1,23 +1,27 @@
-import { type FC, useState } from 'react'
+import { type FC, type ReactNode, useState } from 'react'
 import { Button, Checkbox, Dialog, DialogTrigger, Popover } from 'react-aria-components'
 
 import { Icon } from '@components/controls'
 import { findStyles as finding } from '@components/lists'
-import styles from './ticket-properties.module.css'
+import styles from './labels.module.css'
 
 /** The most labels that the core takes, and the most signs of one. */
 const MOST_LABELS = 20
 
 const MOST_LABEL = 40
 
-interface LabelPickerProps {
+export interface LabelPickerProps {
+  /** The button that opens it. */
+  readonly trigger: ReactNode
+  /** The ones that are chosen. */
   readonly labels: readonly string[]
+  /** The ones there are to choose from. */
   readonly known: readonly string[]
   readonly onChange: (labels: readonly string[]) => void
 }
 
-/** The labels of a ticket: the ones that the tracker knows are ticked, and Return makes a new one of what is typed. */
-export const LabelPicker: FC<LabelPickerProps> = ({ labels, known, onChange }) => {
+/** Chooses the labels of something: the known ones can be ticked, and Return makes a new one of what is typed. */
+export const LabelPicker: FC<LabelPickerProps> = ({ trigger, labels, known, onChange }) => {
   const [typed, setTyped] = useState('')
   const words = typed.trim().toLowerCase()
   const shown = known.filter((label) => label.toLowerCase().includes(words))
@@ -40,19 +44,7 @@ export const LabelPicker: FC<LabelPickerProps> = ({ labels, known, onChange }) =
         }
       }}
     >
-      <Button aria-label="Labels" className={styles.value}>
-        {labels.length === 0 ? (
-          'None'
-        ) : (
-          <span className={styles.chips}>
-            {labels.map((label) => (
-              <span key={label} className={styles.chip}>
-                {label}
-              </span>
-            ))}
-          </span>
-        )}
-      </Button>
+      {trigger}
       <Popover className={finding.popover} placement="bottom start">
         <Dialog aria-label="Labels" className={finding.picker}>
           <input

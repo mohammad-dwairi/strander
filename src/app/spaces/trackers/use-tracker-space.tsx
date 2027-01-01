@@ -13,7 +13,20 @@ import { viewOf } from './view-of'
  */
 export const useTrackerSpace = (options: TrackerSpaceOptions) => {
   const space = useOpenTrackers(options)
-  const { workspaceId, projectId, openId, trackers, list, ask, newTracker, newTicket, open, onOpenWindow, now } = space
+  const {
+    workspaceId,
+    projectId,
+    openId,
+    trackers,
+    list,
+    ask,
+    newTracker,
+    newTicket,
+    newTicketIn,
+    open,
+    onOpenWindow,
+    now
+  } = space
   const { place, work, isOpen } = placeAt(space, openId)
   return {
     viewOf: (id?: string) => viewOf(space, id),
@@ -62,6 +75,7 @@ export const useTrackerSpace = (options: TrackerSpaceOptions) => {
     all: list,
 
     newTracker,
+    newTicketIn,
 
     list: <TrackerList trackers={list} today={dayOf(now)} onOpen={open} onNew={newTracker} />,
 

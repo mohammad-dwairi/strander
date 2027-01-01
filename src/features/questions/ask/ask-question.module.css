@@ -1,0 +1,49 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 2px 8px 10px;
+  padding: 8px;
+  border-radius: 9px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  max-height: 40vh;
+  padding: 4px 8px;
+  border: 1px solid var(--line-field);
+  border-radius: 6px;
+  background: var(--bg-field);
+  color: var(--text-strong);
+  line-height: 20px;
+  resize: vertical;
+  user-select: text;
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input[data-focused] {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
