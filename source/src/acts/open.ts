@@ -24,10 +24,11 @@ const PLACES_NARROW = [
 ]
 
 /** The first words, the notes below them that hang on the strands, and the icon that winds these into one. */
-export const startOpen = (): Act => {
-  const list = find('.notes')
+export const startOpen = (page: ParentNode, isPhone = false): Act => {
+  const section = find('.open', page)
+  const list = find('.notes', section)
   const notes = [...list.querySelectorAll<HTMLElement>('li')]
-  const tile = find('.wound .tile')
+  const tile = find('.wound .tile', section)
 
   const placesOf = ({ width, isNarrow }: Room): End[] => {
     const { top, height } = list.getBoundingClientRect()
@@ -35,8 +36,10 @@ export const startOpen = (): Act => {
   }
 
   return {
-    section: find('.open'),
-    at: (room) => {
+    section,
+    at: (whole) => {
+      // A phone on its side has the strands below the words too.
+      const room = isPhone ? { ...whole, isNarrow: true } : whole
       const places = placesOf(room)
       const { top } = list.getBoundingClientRect()
       notes.forEach((note, index) => {
@@ -48,7 +51,7 @@ export const startOpen = (): Act => {
       return {
         shape: gathered(
           room,
-          room.isNarrow ? top - room.height : find('.open').getBoundingClientRect().top,
+          room.isNarrow ? top + 10 - room.height * 0.76 : section.getBoundingClientRect().top,
           places,
           machine
         )

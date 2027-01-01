@@ -193,21 +193,3 @@
     text-align: center;
   }
 }
-
-@media (max-width: 600px) {
-  .sights figcaption {
-    top: var(--yn);
-    left: var(--xn);
-    width: var(--wn);
-    height: var(--hn);
-  }
-
-  .sights figcaption span {
-    font-size: 13px;
-  }
-
-  /* Its box fills the picture. */
-  .sights figure:nth-child(4) figcaption span {
-    display: none;
-  }
-}

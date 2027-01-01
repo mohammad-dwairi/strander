@@ -15,13 +15,10 @@ const APPS = [
 ]
 
 /** Another AI app takes the place of the one before, and what is written down stays as it is. */
-export const startSwitch = (): Act => {
-  const section = find('.switch')
+export const startApps = (section: HTMLElement) => {
   const card = find('.desk .card', section)
   const [name, state, says] = ['b', '.state', '.says'].map((part) => find(part, card))
-  const list = find('.apps ul', section)
-  const names = [...section.querySelectorAll<HTMLElement>('li button')]
-  const across = startGliding(0)
+  const names = [...section.querySelectorAll<HTMLElement>('.apps button')]
   let chosen = 0
 
   const choose = (next: number) => {
@@ -44,12 +41,22 @@ export const startSwitch = (): Act => {
   })
   choose(0)
 
+  return { card, chosen: () => names[chosen] }
+}
+
+/** The same on a large screen, with a cable from the chosen name to its card. */
+export const startSwitch = (): Act => {
+  const section = find('.switch')
+  const list = find('.apps ul', section)
+  const { card, chosen } = startApps(section)
+  const across = startGliding(0)
+
   return {
     section,
     at: (whole) => {
       const room = { ...whole, thick: whole.thick * 0.7 }
       const { left, right, top } = card.getBoundingClientRect()
-      const x = across(names[chosen].offsetLeft + names[chosen].offsetWidth / 2) + list.getBoundingClientRect().left
+      const x = across(chosen().offsetLeft + chosen().offsetWidth / 2) + list.getBoundingClientRect().left
       const from = { x, y: list.getBoundingClientRect().bottom - 12 }
       return { shape: between(room, from, { x: clamp(x, left + 60, right - 60), y: top + 20 }, true) }
     }

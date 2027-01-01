@@ -1,9 +1,9 @@
 import { clamp, find } from '../../scroll/timeline'
 import { linesOf } from './code'
 import { startThread } from './thread'
-import { type Tour } from './tours'
+import { type Step, type Tour } from './tours'
 
-const make = <Tag extends keyof HTMLElementTagNameMap>(tag: Tag, text = '', name = '') => {
+export const make = <Tag extends keyof HTMLElementTagNameMap>(tag: Tag, text = '', name = '') => {
   const element = document.createElement(tag)
   element.textContent = text
   element.className = name
@@ -11,7 +11,7 @@ const make = <Tag extends keyof HTMLElementTagNameMap>(tag: Tag, text = '', name
 }
 
 /** The words of a step. Those in brackets lead to the lines. */
-const textOf = (text: string) => {
+export const textOf = (text: string) => {
   const said = make('p')
   const [before, linked, after] = text.split(/[[\]]/)
   said.append(before)
@@ -19,6 +19,19 @@ const textOf = (text: string) => {
     said.append(make('u', linked), after)
   }
   return said
+}
+
+/** The name of a file, and the folders that it is in. */
+export const pathOf = (file: string) => {
+  const [short, ...folders] = file.replace('change:', '').split('/').reverse()
+  return [make('b', short), ` ${['shop', 'src', ...folders.reverse()].join('/')}`]
+}
+
+/** Only the lines that a step is about stay light. */
+export const light = (code: HTMLElement, [first, last]: Step['lines']) => {
+  ;[...code.children].forEach((line, index) => {
+    ;(line as HTMLElement).dataset.is = index + 1 >= first && index + 1 <= last ? 'lit' : 'dim'
+  })
 }
 
 /** Starts an animation anew on something that is there already. */
@@ -58,14 +71,11 @@ export const startStage = (stage: HTMLElement, onClose: () => void): Stage => {
     words.replaceChildren(make('h3', title), textOf(text))
     if (shownFile !== file) {
       shownFile = file
-      const [short, ...folders] = file.replace('change:', '').split('/').reverse()
-      path.replaceChildren(make('b', short), ` ${['shop', 'src', ...folders.reverse()].join('/')}`)
+      path.replaceChildren(...pathOf(file))
       code.replaceChildren(...linesOf(file))
       comeAgain(code)
     }
-    ;[...code.children].forEach((line, index) => {
-      ;(line as HTMLElement).dataset.is = index + 1 >= lines[0] && index + 1 <= lines[1] ? 'lit' : 'dim'
-    })
+    light(code, lines)
   }
   const go = (to: number) => {
     if (!tour) {

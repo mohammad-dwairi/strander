@@ -468,20 +468,13 @@
 }
 
 /* The window is high and narrow, and the code is below what is said of it. */
-@media (max-width: 640px), (max-width: 859px) and (orientation: portrait) {
+@media (max-width: 859px) and (orientation: portrait) {
   .plays-itself {
     margin-bottom: 52px;
   }
 
   .frame {
     width: min(100% - 28px, 420px);
-    min-height: 670px;
-    aspect-ratio: 1 / 2;
-  }
-
-  /* On the smallest phones the window is higher than its picture would be, so its right edge is cut off. */
-  .project {
-    right: auto;
     aspect-ratio: 1 / 2;
   }
 
@@ -547,13 +540,5 @@
 
   .dots li {
     width: 30px;
-  }
-}
-
-/* A phone on its side. */
-@container tour (max-height: 500px) and (min-width: 600px) {
-  .code {
-    font-size: 0.68em;
-    line-height: 1.55;
   }
 }

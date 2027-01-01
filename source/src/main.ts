@@ -1,24 +1,28 @@
 import './styles/index.css'
 
-import { startAgents } from './acts/agents'
-import { startCompare } from './acts/compare'
+import { startDesktop } from './acts'
 import { startDownload } from './acts/download'
-import { startInside } from './acts/inside'
-import { startLast } from './acts/last'
-import { startMenu } from './acts/menu'
-import { startName } from './acts/name'
-import { startOpen } from './acts/open'
-import { startSwitch } from './acts/switch'
-import { startTies } from './acts/ties'
-import { startTour } from './acts/tour'
+import { startPhone } from './phone'
 import { find } from './scroll/timeline'
 import { startStage } from './stage'
 import { startStrands } from './strands'
 
-startName()
-startMenu()
+/** The same is in `styles/phone.css`. */
+const PHONE = '(max-width: 640px), (max-width: 960px) and (max-height: 500px)'
+
 startDownload()
-startInside()
-startCompare()
-startTour()
-startStage(startStrands(find('.strands')), [startOpen(), ...startTies(), startAgents(), startSwitch(), startLast()])
+const add = startStage(startStrands(find('.strands')))
+
+/** Each page is started when it is shown first, because it measures itself. A phone that is turned keeps its page. */
+const phone = window.matchMedia(PHONE)
+const waiting = new Map([
+  [true, startPhone],
+  [false, startDesktop]
+])
+const show = () => {
+  const start = waiting.get(phone.matches)
+  waiting.delete(phone.matches)
+  add(start?.() ?? [])
+}
+phone.addEventListener('change', show)
+show()

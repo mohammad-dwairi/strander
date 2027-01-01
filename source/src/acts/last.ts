@@ -3,8 +3,8 @@ import { type Act } from '../stage'
 import { coiled } from '../strands'
 
 /** Everything is wound around Strander. */
-export const startLast = (): Act => {
-  const section = find('.act.last')
+export const startLast = (page: ParentNode): Act => {
+  const section = find('.act.last', page)
   const tile = find('.tile', section)
   return {
     section,

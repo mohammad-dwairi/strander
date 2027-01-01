@@ -130,21 +130,3 @@
     --wide: min(84vw, 640px);
   }
 }
-
-/* All names do not fit in one line. */
-@media (max-width: 600px) {
-  .kinds {
-    flex-wrap: wrap;
-  }
-}
-
-/* A finger goes from one to the next. */
-@media (max-width: 600px) {
-  .below .round {
-    display: none;
-  }
-
-  .below {
-    padding-inline: 20px;
-  }
-}

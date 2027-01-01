@@ -23,8 +23,9 @@ const roomNow = (seconds: number): Room => {
   }
 }
 
-/** Draws the strands of each act in sight, for as long as the page is looked at. */
-export const startStage = (strands: Strands, acts: readonly Act[]) => {
+/** Draws the strands of each act in sight, for as long as the page is looked at. Answers how more acts are added. */
+export const startStage = (strands: Strands) => {
+  const acts: Act[] = []
   const began = performance.now()
   /** When each act was seen first. Its strands grow from then on. */
   const seen = new Map<Act, number>()
@@ -51,4 +52,7 @@ export const startStage = (strands: Strands, acts: readonly Act[]) => {
     }
   }
   requestAnimationFrame(draw)
+  return (more: readonly Act[]) => {
+    acts.push(...more)
+  }
 }
