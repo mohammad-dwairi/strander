@@ -42,22 +42,6 @@
   opacity: 0.4;
 }
 
-.level {
-  width: 44px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-strong);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.level[data-hovered] {
-  background: color-mix(in srgb, var(--text-strong) 9%, transparent);
-}
-
 .colors {
   overflow: visible;
 }
