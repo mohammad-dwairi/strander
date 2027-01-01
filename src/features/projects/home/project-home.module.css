@@ -35,14 +35,6 @@
   white-space: pre-wrap;
 }
 
-.instructions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 14px;
-  color: var(--text-muted);
-}
-
 .nothing {
   margin: 12px 0 22px;
   color: var(--text-muted);
